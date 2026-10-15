@@ -49,6 +49,14 @@ fn scalar_to_string(x: &Robj) -> Option<String> {
 }
 
 impl ResponseSpec {
+    pub fn error(status: u16, msg: &str) -> Self {
+        ResponseSpec {
+            status,
+            headers: vec![("Content-Type".into(), "text/plain; charset=UTF-8".into())],
+            body: BodySpec::Bytes(Bytes::from(format!("{msg}\n"))),
+        }
+    }
+
     fn ok(content_type: &str, body: Bytes) -> Self {
         ResponseSpec {
             status: 200,

@@ -3,6 +3,7 @@ use std::time::Duration;
 use extendr_api::prelude::*;
 use extendr_api::Result;
 
+mod cache;
 mod error;
 mod events;
 mod filecache;

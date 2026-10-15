@@ -135,7 +135,9 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'}
 #'
 #'\subsection{Method `handler`}{
-#'Route `method path` to R handler number `id`.
+#'Route `method path` to R handler number `id`. With `cache_ttl > 0`,
+#'successful responses are cached for that many seconds, keyed by path
+#'and query string, in at most `cache_max_bytes`.
 #'}
 #'
 #'\subsection{Method `fixed`}{
@@ -152,7 +154,7 @@ HttpRouter$new <- function() .Call(wrap__HttpRouter__new)
 
 HttpRouter$channel <- function(method, path, channel) .Call(wrap__HttpRouter__channel, self, method, path, channel)
 
-HttpRouter$handler <- function(method, path, id) .Call(wrap__HttpRouter__handler, self, method, path, id)
+HttpRouter$handler <- function(method, path, id, cache_ttl = 0, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__handler, self, method, path, id, cache_ttl, cache_max_bytes)
 
 HttpRouter$fixed <- function(method, path, status, content_type, body) .Call(wrap__HttpRouter__fixed, self, method, path, status, content_type, body)
 

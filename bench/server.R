@@ -59,6 +59,18 @@ if (impl == "router") {
       )
     }) |>
     ns$route("GET", "/fixed", ns$fixed_response("Hello world!")) |>
+    ns$route("GET", "/hello-cached", function(req) text("Hello world!"), cache = 60) |>
+    ns$route(
+      "GET",
+      "/json-cached",
+      function(req) {
+        ns$http_response(
+          yyjsonr::write_json_raw(datasets::penguins),
+          type = "application/json"
+        )
+      },
+      cache = 60
+    ) |>
     ns$route_static("/static", site)
   s <- ns$serve(app_router, port = port, block = FALSE)
 } else {

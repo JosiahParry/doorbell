@@ -1,6 +1,6 @@
 use std::convert::Infallible;
 use std::net::SocketAddr;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use extendr_api::prelude::*;
@@ -26,9 +26,10 @@ use tokio_util::sync::CancellationToken;
 use crate::error::{Error, Result};
 use crate::queue::{self, Event};
 use crate::request::{Reply, RequestInner};
-use crate::response::{error_response, status_response, Body};
+use crate::cache::{CachedResponse, RouteCache};
+use crate::response::{error_response, status_response, Body, ResponseSpec};
 use crate::router::{method_not_allowed, HttpRouter, Match, RouteTable, Target};
-use crate::runtime::runtime;
+use crate::runtime::{lock, runtime};
 use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
 use crate::sse;
 use crate::ws;
@@ -120,29 +121,101 @@ async fn routed(
     body: Incoming,
     ctx: &ConnCtx,
 ) -> Response<Body> {
-    let (id, params) = match router.lookup(&parts.method, parts.uri.path()) {
+    let (id, cache, params) = match router.lookup(&parts.method, parts.uri.path()) {
         Match::NotFound => return status_response(404),
         Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
         Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD),
         Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
-        Match::Found(Target::R(id), params) => (id, params),
+        Match::Found(Target::R { id, cache }, params) => (id, cache, params),
     };
+    let cacheable = parts.method == Method::GET || parts.method == Method::HEAD;
+    // Cache hits skip building the request entirely.
+    if let (Some(c), true) = (&cache, cacheable) {
+        if let Some(hit) = c.get(&cache_key(&parts)).await {
+            return hit.response(parts.method == Method::HEAD, true);
+        }
+    }
     let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
     let bytes = match body.collect().await {
         Ok(b) => b.to_bytes(),
         Err(_) => return status_response(400),
     };
     let _ = inner.body.set(bytes);
+
+    match cache {
+        Some(cache) if cacheable => cached(&cache, &parts, id, params, inner).await,
+        _ => match ask_route(id, params, inner).await {
+            Some(spec) => spec.into_response().await,
+            None => error_response(500, "request was dropped"),
+        },
+    }
+}
+
+/// Run R handler `id` for a request and wait for its response.
+async fn ask_route(
+    id: i32,
+    params: Vec<(String, String)>,
+    inner: Arc<RequestInner>,
+) -> Option<ResponseSpec> {
     let ev = Event::Route {
-        server: ctx.server.id,
+        server: inner.server,
         route: id,
         req: inner.clone(),
         params,
     };
-    match ask(ev, &inner).await {
-        Some(Reply::Respond(spec)) => spec.into_response().await,
-        Some(Reply::Proceed) => error_response(500, "no response from handler"),
-        None => error_response(500, "request was dropped"),
+    match ask(ev, &inner).await? {
+        Reply::Respond(spec) => Some(spec),
+        Reply::Proceed => Some(ResponseSpec::error(500, "no response from handler")),
+    }
+}
+
+/// Serve from the route's cache, running the R handler on a miss. Concurrent
+/// misses for the same URL share one R call.
+async fn cached(
+    cache: &RouteCache,
+    parts: &Parts,
+    id: i32,
+    params: Vec<(String, String)>,
+    inner: Arc<RequestInner>,
+) -> Response<Body> {
+    let head = parts.method == Method::HEAD;
+    let key = cache_key(parts);
+    if let Some(hit) = cache.get(&key).await {
+        return hit.response(head, true);
+    }
+
+    // A response that can't be cached is handed back through this slot, but
+    // only to the request whose handler produced it.
+    let slot: Arc<Mutex<Option<ResponseSpec>>> = Arc::new(Mutex::new(None));
+    let fetch = {
+        let slot = slot.clone();
+        let params = params.clone();
+        let inner = inner.clone();
+        async move {
+            let spec = ask_route(id, params, inner).await.ok_or(())?;
+            match CachedResponse::from_spec(&spec) {
+                Some(c) => Ok(Arc::new(c)),
+                None => {
+                    *lock(&slot) = Some(spec);
+                    Err(())
+                }
+            }
+        }
+    };
+    match cache.try_get_with(key, fetch).await {
+        Ok(c) => c.response(head, false),
+        Err(_) => {
+            let own = lock(&slot).take();
+            match own {
+                Some(spec) => spec.into_response().await,
+                // Another request's handler ran and its response was not
+                // cacheable; run ours.
+                None => match ask_route(id, params, inner).await {
+                    Some(spec) => spec.into_response().await,
+                    None => error_response(500, "request was dropped"),
+                },
+            }
+        }
     }
 }
 
@@ -417,4 +490,12 @@ fn start_pipe(_settings: Settings, _name: &str, _mask: i32) -> Result<HttpServer
 extendr_module! {
     mod server;
     impl HttpServer;
+}
+
+/// Responses are cached per path and query string.
+fn cache_key(parts: &Parts) -> String {
+    parts
+        .uri
+        .path_and_query()
+        .map_or_else(|| parts.uri.path().to_string(), |pq| pq.as_str().to_string())
 }

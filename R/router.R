@@ -21,6 +21,13 @@
 #' @param method An HTTP method, e.g. `"GET"`.
 #' @param path The path pattern.
 #' @param handler A function, a [fixed_response()], or an [sse_channel()].
+#' @param cache Seconds to cache a function handler's responses, or `NULL`
+#'   for no caching. Successful (2xx) responses to `GET` and `HEAD` are kept
+#'   in Rust, keyed by path and query string, and served without calling R
+#'   until they expire. If many requests miss at once, R runs the handler
+#'   once and they all get its response. Each route holds at most
+#'   `getOption("httprs.cache_max_bytes")` (64 MB by default). Responses
+#'   carry an `x-httprs-cache: HIT` or `MISS` header.
 #' @return The router, so calls can be piped.
 #' @examples
 #' app <- router() |>
@@ -39,7 +46,7 @@ router <- function() {
 
 #' @rdname router
 #' @export
-route <- function(router, method, path, handler) {
+route <- function(router, method, path, handler, cache = NULL) {
   check_router(router)
   if (!is.function(handler) && !inherits(handler, c("httprs_fixed", "SseChannel"))) {
     stop(
@@ -47,10 +54,19 @@ route <- function(router, method, path, handler) {
       call. = FALSE
     )
   }
+  if (!is.null(cache)) {
+    if (!is.function(handler)) {
+      stop("`cache` only applies to function handlers.", call. = FALSE)
+    }
+    if (!is.numeric(cache) || length(cache) != 1 || is.na(cache) || cache <= 0) {
+      stop("`cache` must be a positive number of seconds.", call. = FALSE)
+    }
+  }
   router$routes[[length(router$routes) + 1L]] <- list(
     method = toupper(method),
     path = path,
-    handler = handler
+    handler = handler,
+    cache = cache
   )
   router
 }
@@ -132,7 +148,13 @@ compile_router <- function(router) {
       table$channel(r$method, r$path, h)
     } else {
       fns[[length(fns) + 1L]] <- h
-      table$handler(r$method, r$path, length(fns))
+      table$handler(
+        r$method,
+        r$path,
+        length(fns),
+        if (is.null(r$cache)) 0 else r$cache,
+        getOption("httprs.cache_max_bytes", 64 * 1024^2)
+      )
     }
   }
   if (!is.null(router$fallback)) {

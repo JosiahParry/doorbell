@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::time::Duration;
 
 use bytes::Bytes;
 use extendr_api::prelude::*;
@@ -15,6 +16,7 @@ use hyper::header::{HeaderValue, ALLOW, CONTENT_TYPE};
 use hyper::{Method, Response, StatusCode};
 use tokio::sync::broadcast;
 
+use crate::cache::{route_cache, RouteCache};
 use crate::error::Error;
 use crate::response::{empty, full, status_response, Body};
 use crate::sse::SseChannel;
@@ -43,8 +45,9 @@ impl Fixed {
 
 #[derive(Clone)]
 pub enum Target {
-    /// Index into the R-side handler list.
-    R(i32),
+    /// Index into the R-side handler list, and the route's response cache
+    /// if it has one.
+    R { id: i32, cache: Option<RouteCache> },
     Fixed(Arc<Fixed>),
     /// Subscribe the client to a broadcast event stream.
     Channel(broadcast::Sender<Bytes>),
@@ -91,7 +94,7 @@ impl RouteTable {
             return Match::Found(m.value.clone(), params);
         }
         if let Some(id) = self.fallback {
-            return Match::Found(Target::R(id), Vec::new());
+            return Match::Found(Target::R { id, cache: None }, Vec::new());
         }
         let allowed: Vec<Method> = self
             .by_method
@@ -142,9 +145,24 @@ impl HttpRouter {
             .insert(method, path, Target::Channel(channel.tx.clone()))?)
     }
 
-    /// Route `method path` to R handler number `id`.
-    fn handler(&mut self, method: &str, path: &str, id: i32) -> Result<()> {
-        Ok(self.table.insert(method, path, Target::R(id))?)
+    /// Route `method path` to R handler number `id`. With `cache_ttl > 0`,
+    /// successful responses are cached for that many seconds, keyed by path
+    /// and query string, in at most `cache_max_bytes`.
+    fn handler(
+        &mut self,
+        method: &str,
+        path: &str,
+        id: i32,
+        #[extendr(default = "0")] cache_ttl: f64,
+        #[extendr(default = "67108864")] cache_max_bytes: f64,
+    ) -> Result<()> {
+        let cache = (cache_ttl.is_finite() && cache_ttl > 0.0).then(|| {
+            route_cache(
+                Duration::from_secs_f64(cache_ttl),
+                cache_max_bytes.max(0.0) as u64,
+            )
+        });
+        Ok(self.table.insert(method, path, Target::R { id, cache })?)
     }
 
     /// Route `method path` to a response that never involves R.

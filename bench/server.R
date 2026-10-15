@@ -44,6 +44,7 @@ app <- list(
 
 if (impl == "router") {
   text <- function(body) ns$http_response(body, type = "text/plain")
+  news <- ns$sse_channel(capacity = 4096L)
   app_router <- ns$router() |>
     ns$route("GET", "/", function(req) text("Hello world!")) |>
     ns$route("GET", "/header", function(req) {
@@ -59,6 +60,10 @@ if (impl == "router") {
       )
     }) |>
     ns$route("GET", "/fixed", ns$fixed_response("Hello world!")) |>
+    ns$route("GET", "/news", news) |>
+    ns$route("POST", "/publish", function(req) {
+      text(as.character(news$publish(rawToChar(req$body()))))
+    }) |>
     ns$route("GET", "/hello-cached", function(req) text("Hello world!"), cache = 60) |>
     ns$route(
       "GET",

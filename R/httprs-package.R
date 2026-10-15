@@ -15,6 +15,7 @@
 .httprs$paused <- FALSE
 .httprs$version <- NULL
 .httprs$all <- list()
+.httprs$masked <- list()
 
 httprs_version <- function() {
   if (is.null(.httprs$version)) {

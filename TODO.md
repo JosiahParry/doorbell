@@ -83,14 +83,7 @@ rules out the slower string lookup and `dlsym` fallback.
   sometimes misses that window. Input handlers (above) would fix the cause.
 - `print.staticPath` and friends are defined by both httprs and httpuv, so
   loading both prints "S3 methods overwritten". Consider not registering them.
-- Stress test findings to investigate (`bench/stress.sh`):
-  - About 24% of requests fail when every request opens a new connection
-    (64 at a time). Suspects: client ephemeral ports, macOS listen backlog
-    of 128 (`kern.ipc.somaxconn`).
-  - The 1M-request soak had 98.1% success; find what the ~19k failures were.
-  - SSE fan-out test: the POST /publish requests failed, so no events
-    reached the 500 subscribers.
-  - Memory stays near 1 GB after 50 MB uploads; check whether it is the
-    allocator keeping freed memory or a leak.
-  - The script's `wait` after killing subscribers also waits on the server
-    and hangs.
+- Large uploads: four simultaneous 50 MB bodies peak near 1.2 GB RSS (freed
+  afterwards). Collecting into a buffer sized from `Content-Length` would
+  avoid the extra copy, and a `max_body` setting answering 413 would protect
+  servers from oversized bodies.

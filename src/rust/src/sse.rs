@@ -19,6 +19,7 @@ use tokio::sync::{broadcast, mpsc};
 
 use crate::queue::{self, Event};
 use crate::response::Body;
+use crate::runtime::runtime;
 
 /// Idle time before a keep-alive comment, so proxies keep the connection.
 const KEEPALIVE: Duration = Duration::from_secs(15);
@@ -228,6 +229,9 @@ impl SseStream {
 #[extendr]
 pub struct SseChannel {
     pub(crate) tx: broadcast::Sender<Bytes>,
+    /// Events from R, broadcast in order by one tokio task so `publish()`
+    /// never wakes subscribers on R's thread.
+    outbox: mpsc::UnboundedSender<Bytes>,
 }
 
 #[extendr]
@@ -240,10 +244,19 @@ impl SseChannel {
             .filter(|c| *c > 0)
             .ok_or_else(|| Error::Other("`capacity` must be positive".into()))?;
         let (tx, _) = broadcast::channel(capacity);
-        Ok(SseChannel { tx })
+        let (outbox, mut inbox) = mpsc::unbounded_channel::<Bytes>();
+        let fanout = tx.clone();
+        runtime()
+            .map_err(|e| Error::Other(e.to_string()))?
+            .spawn(async move {
+                while let Some(event) = inbox.recv().await {
+                    let _ = fanout.send(event);
+                }
+            });
+        Ok(SseChannel { tx, outbox })
     }
 
-    /// Send an event to every subscriber. Returns how many received it.
+    /// Send an event to every subscriber. Returns how many are subscribed.
     fn publish(
         &self,
         data: Robj,
@@ -253,11 +266,10 @@ impl SseChannel {
         let text = data_text(&data)?;
         let event = event.into_option();
         let id = id.into_option();
-        let n = self
-            .tx
-            .send(format_event(&text, event.as_deref(), id.as_deref(), None))
-            .unwrap_or(0);
-        Ok(i32::try_from(n).unwrap_or(i32::MAX))
+        let _ = self
+            .outbox
+            .send(format_event(&text, event.as_deref(), id.as_deref(), None));
+        Ok(i32::try_from(self.tx.receiver_count()).unwrap_or(i32::MAX))
     }
 
     fn subscribers(&self) -> i32 {

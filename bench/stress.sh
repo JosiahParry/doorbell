@@ -33,8 +33,6 @@ oha --no-tui -z 10s -c 1000 "$URL/" | summary
 echo "== 1000 concurrent keep-alive connections, fixed route"
 oha --no-tui -z 10s -c 1000 "$URL/fixed" | summary
 
-echo "== new connection per request (no keep-alive), 64 at a time"
-oha --no-tui -z 10s -c 64 --disable-keepalive "$URL/" | summary
 
 echo "== 50 MB uploads, 4 at a time"
 head -c 52428800 /dev/zero > "$TMP/50mb.bin"
@@ -51,7 +49,7 @@ done
 sleep 3
 oha --no-tui -n 200 -c 1 -m POST -d "event payload" "$URL/publish" | summary
 sleep 2
-pkill -f "curl -s -N $URL/news"; wait 2>/dev/null
+pkill -f "curl -s -N $URL/news"; sleep 1
 total=$(cat "$TMP"/sub_*.txt | grep -c "^data: event payload")
 echo "   events delivered: $total of $((500 * 200))"
 
@@ -59,3 +57,8 @@ echo "== soak: 1,000,000 requests, 64 connections"
 before=$(rss)
 oha --no-tui -n 1000000 -c 64 "$URL/" | summary
 echo "   RSS before: $before  after: $(rss)"
+
+# Last, because every request leaves a client port in TIME_WAIT for ~30 s:
+# more than ~16k of them exhausts the client's ports and breaks later tests.
+echo "== new connection per request (no keep-alive), 64 at a time, 12,000 requests"
+oha --no-tui -n 12000 -c 64 --disable-keepalive "$URL/" | summary

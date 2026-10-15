@@ -52,7 +52,7 @@ test_that("a close message with no payload is processed", {
     later::run_now(0.5)
   }
 
-  # Run ws$onClose. httprs: keep running the loop for up to a second, as
+  # Run ws$onClose. doorbell: keep running the loop for up to a second, as
   # other callbacks can make a single run_now() return before the close
   # event arrives; the bound on `elapsed` is unchanged.
   close_start <- as.numeric(Sys.time())

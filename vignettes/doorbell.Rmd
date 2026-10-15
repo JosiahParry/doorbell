@@ -11,7 +11,7 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-httprs serves HTTP from Rust threads and hands R only the requests your
+doorbell serves HTTP from Rust threads and hands R only the requests your
 code needs to see. This article covers the native API: a router of routes,
 served with `serve()`. If you have an existing Shiny, plumber2, fiery or
 ambiorix app, see `vignette("frameworks")` instead.
@@ -22,7 +22,7 @@ A router is a list of routes. Each route is an HTTP method, a path and a
 handler:
 
 ```{r}
-library(httprs)
+library(doorbell)
 
 app <- router() |>
   route("GET", "/", function(req) "Hello from R") |>
@@ -135,7 +135,7 @@ app <- router() |>
 ```
 
 Only successful (`2xx`) responses to `GET` and `HEAD` are cached, keyed by
-path and query string. Responses carry an `x-httprs-cache` header saying
+path and query string. Responses carry an `x-doorbell-cache` header saying
 `HIT` or `MISS`.
 
 **Static files** are served from a directory:
@@ -150,7 +150,7 @@ Larger files, and range requests, are streamed from disk.
 
 ## Asynchronous handlers
 
-A handler can return a promise. httprs sends the response when it resolves
+A handler can return a promise. doorbell sends the response when it resolves
 and keeps serving other requests in the meantime:
 
 ```{r}
@@ -170,7 +170,7 @@ Anything that produces promises works: `promises`, `mirai`, `future`, or
 R is single threaded, so handlers run one at a time on R's main thread.
 Everything else (accepting connections, parsing, routing, static files,
 cache hits, compression) runs on a pool of Rust threads. Set
-`HTTPRS_THREADS` before the first server starts to change its size; the
+`DOORBELL_THREADS` before the first server starts to change its size; the
 default is the number of cores, up to four.
 
 While `serve()` or `service()` runs, R waits for requests directly. When

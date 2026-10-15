@@ -22,7 +22,7 @@
 #' chunked transfer encoding.
 #'
 #' `stream_upgrade()` does the same from inside a framework running on
-#' httprs, like [sse_upgrade()].
+#' doorbell, like [sse_upgrade()].
 #'
 #' @param setup A function of one argument, the stream.
 #' @param type The `Content-Type` of the response.
@@ -72,7 +72,7 @@ stream_response <- function(
   headers[["Content-Type"]] <- type
   structure(
     list(setup = setup, response = list(status = status, headers = headers)),
-    class = "httprs_stream"
+    class = "doorbell_stream"
   )
 }
 
@@ -85,15 +85,20 @@ stream_upgrade <- function(
   status = 200L,
   headers = list()
 ) {
-  req <- httprs_request(request)
+  req <- doorbell_request(request)
   if (is.null(req)) {
     stop(
-      "Streamed responses need the app to run on httprs. ",
+      "Streamed responses need the app to run on doorbell. ",
       "Call mask_fiery() or mask_plumber2() before starting it.",
       call. = FALSE
     )
   }
-  resp <- stream_response(setup, type = type, status = status, headers = headers)
+  resp <- stream_response(
+    setup,
+    type = type,
+    status = status,
+    headers = headers
+  )
   start_stream(req, resp)
   invisible(TRUE)
 }
@@ -108,16 +113,16 @@ run_stream <- function(stream, setup, what) {
   if (!stream$is_open()) {
     return(invisible())
   }
-  assign(stream$id(), stream, envir = .httprs$streams)
+  assign(stream$id(), stream, envir = .doorbell$streams)
   result <- tryCatch(setup(stream), error = function(e) {
-    message("httprs: error in ", what, " setup: ", conditionMessage(e))
+    message("doorbell: error in ", what, " setup: ", conditionMessage(e))
     stream$close()
     NULL
   })
   if (is.object(result) && promises::is.promising(result)) {
     promises::finally(
       promises::catch(result, function(e) {
-        message("httprs: error in ", what, " stream: ", conditionMessage(e))
+        message("doorbell: error in ", what, " stream: ", conditionMessage(e))
       }),
       function() stream$close()
     )
@@ -127,11 +132,11 @@ run_stream <- function(stream, setup, what) {
 
 # Run a closed stream's on_close callbacks and forget it.
 close_stream <- function(id) {
-  stream <- .httprs$streams[[id]]
+  stream <- .doorbell$streams[[id]]
   if (is.null(stream)) {
     return(invisible())
   }
-  rm(list = id, envir = .httprs$streams)
+  rm(list = id, envir = .doorbell$streams)
   for (callback in stream$close_callbacks()) {
     try(callback())
   }

@@ -651,7 +651,7 @@ test_that("Paths with backslash", {
   # Raw backslash
   res <- http_request_con("GET /static\\index.html", "127.0.0.1", s$getPort())
   expect_identical(res[1], "HTTP/1.1 400 Bad Request")
-  # httprs: a raw backslash is not a valid request target, so hyper rejects it
+  # doorbell: a raw backslash is not a valid request target, so hyper rejects it
   # before routing; httpuv passed it to R.
 
   # Escaped backslash
@@ -666,7 +666,7 @@ test_that("Paths with backslash", {
     s$getPort()
   )
   expect_identical(res[1], "HTTP/1.1 400 Bad Request")
-  # httprs: rejected by hyper before routing, as above.
+  # doorbell: rejected by hyper before routing, as above.
 
   # Escaped backslash with ..
   res <- http_request_con(
@@ -815,7 +815,7 @@ test_that("Last-Modified and If-Modified-Since headers", {
     local_url("/mtcars.csv", s$getPort()),
     handle_setheaders(
       new_handle(),
-      # httprs: 1 Jan 2038 is a Friday; invalid dates are ignored (RFC 9110).
+      # doorbell: 1 Jan 2038 is a Friday; invalid dates are ignored (RFC 9110).
       "If-Modified-Since" = "Fri, 01 Jan 2038 12:00:00 GMT"
     )
   )

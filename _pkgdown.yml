@@ -1,4 +1,4 @@
-url: https://josiahparry.github.io/httprs/
+url: https://josiahparry.github.io/doorbell/
 
 template:
   bootstrap: 5
@@ -15,7 +15,7 @@ template:
     headings-font-weight: 600
 
 home:
-  title: "httprs: a fast HTTP server for R, written in Rust"
+  title: "doorbell: a fast HTTP server for R, written in Rust"
   description: >
     Run Shiny, plumber2, fiery and ambiorix apps faster without changing
     them, or build new apps with routing, caching and server-sent events
@@ -23,29 +23,32 @@ home:
 
 navbar:
   structure:
-    left: [intro, frameworks, sse, articles, reference]
+    left: [articles, reference]
     right: [search, github, lightswitch]
   components:
-    frameworks:
-      text: Existing frameworks
-      href: articles/frameworks.html
-    sse:
-      text: Server-sent events
-      href: articles/sse.html
     articles:
-      text: More
+      text: Articles
       menu:
-        - text: How httprs works
+        - text: Get started
+          href: articles/doorbell.html
+        - text: Existing frameworks
+          href: articles/frameworks.html
+        - text: Server-sent events
+          href: articles/sse.html
+        - text: Benchmarks
+          href: articles/benchmarks.html
+        - text: How doorbell works
           href: articles/architecture.html
 
 articles:
   - title: Guides
     navbar: ~
     contents:
-      - httprs
+      - doorbell
       - frameworks
       - sse
       - architecture
+      - articles/benchmarks
 
 reference:
   - title: Build an app
@@ -72,7 +75,7 @@ reference:
 
   - title: Existing frameworks
     desc: >
-      Run apps built on httpuv on httprs, and serve some of their routes
+      Run apps built on httpuv on doorbell, and serve some of their routes
       from Rust.
     contents:
       - mask_fiery
@@ -81,7 +84,7 @@ reference:
 
   - title: httpuv-compatible API
     desc: >
-      The functions and classes httpuv provides, implemented on httprs.
+      The functions and classes httpuv provides, implemented on doorbell.
     contents:
       - startServer
       - stopServer
@@ -99,7 +102,7 @@ reference:
 
   - title: Internals
     contents:
-      - httprs-package
+      - doorbell-package
       - Server
       - WebServer
       - PipeServer

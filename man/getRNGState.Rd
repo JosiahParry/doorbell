@@ -7,7 +7,7 @@
 getRNGState()
 }
 \description{
-httpuv needs this to restore \code{.Random.seed} after Rcpp calls; httprs does
+httpuv needs this to restore \code{.Random.seed} after Rcpp calls; doorbell does
 not, so it does nothing.
 }
 \keyword{internal}

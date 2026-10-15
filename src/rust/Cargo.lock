@@ -179,6 +179,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "doorbell"
+version = "0.1.0"
+dependencies = [
+ "bytes",
+ "constant_time_eq",
+ "extendr-api",
+ "flate2",
+ "futures-util",
+ "http-body-util",
+ "httpdate",
+ "hyper",
+ "hyper-util",
+ "libc",
+ "matchit",
+ "mime_guess",
+ "moka",
+ "percent-encoding",
+ "thiserror",
+ "tokio",
+ "tokio-tungstenite",
+ "tokio-util",
+ "tower",
+ "tower-http",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -348,32 +374,6 @@ name = "httpdate"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "df3b46402a9d5adb4c86a0cf463f42e19994e3ee891101b1841f30a545cb49a9"
-
-[[package]]
-name = "httprs"
-version = "0.1.0"
-dependencies = [
- "bytes",
- "constant_time_eq",
- "extendr-api",
- "flate2",
- "futures-util",
- "http-body-util",
- "httpdate",
- "hyper",
- "hyper-util",
- "libc",
- "matchit",
- "mime_guess",
- "moka",
- "percent-encoding",
- "thiserror",
- "tokio",
- "tokio-tungstenite",
- "tokio-util",
- "tower",
- "tower-http",
-]
 
 [[package]]
 name = "hybrid-array"

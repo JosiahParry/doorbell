@@ -17,7 +17,7 @@ through `EventSource`, they work through proxies, and they reconnect on
 their own. They suit live dashboards, notifications, progress updates and
 streaming text from a language model.
 
-httprs gives you two tools:
+doorbell gives you two tools:
 
 - `sse()` streams events to one client, from R code you control.
 - `sse_channel()` broadcasts the same events to any number of clients,
@@ -25,11 +25,11 @@ httprs gives you two tools:
 
 ## One client: `sse()`
 
-Return `sse(setup)` from a handler. httprs sends the response headers,
+Return `sse(setup)` from a handler. doorbell sends the response headers,
 then calls `setup(stream)`:
 
 ```{r}
-library(httprs)
+library(doorbell)
 
 app <- router() |>
   route("GET", "/ticks", function(req) {
@@ -142,12 +142,12 @@ delivers it to every open page. The complete example, including
 `form_text()` and `escape_html()`, ships with the package:
 
 ```{r}
-source(system.file("examples/chat.R", package = "httprs"))
+source(system.file("examples/chat.R", package = "doorbell"))
 ```
 
 ## Server-sent events in plumber2
 
-On a plumber2 API running on httprs (see `vignette("frameworks")`), the
+On a plumber2 API running on doorbell (see `vignette("frameworks")`), the
 `@sse` tag turns a route into an event stream. The handler receives the
 stream first, then any plumber2 arguments it names:
 
@@ -164,18 +164,18 @@ In code, wrap the handler with `sse_handler()`:
 
 ```{r}
 library(plumber2)
-httprs::mask_plumber2()
+doorbell::mask_plumber2()
 
-news <- httprs::sse_channel()
+news <- doorbell::sse_channel()
 
 api() |>
-  api_get("/progress", httprs::sse_handler(function(stream, query) {
+  api_get("/progress", doorbell::sse_handler(function(stream, query) {
     stream$send(paste("started", query$job))
     stream$close()
   })) |>
-  httprs::api_channel("/news", news) |>
+  doorbell::api_channel("/news", news) |>
   api_run(port = 8080)
 ```
 
-Inside any framework running on httprs, `sse_upgrade(request, setup)`
+Inside any framework running on doorbell, `sse_upgrade(request, setup)`
 starts a stream from the framework's request object.

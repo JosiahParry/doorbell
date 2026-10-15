@@ -2,7 +2,7 @@
 # nolint start
 
 #' @usage NULL
-#' @useDynLib httprs, .registration = TRUE
+#' @useDynLib doorbell, .registration = TRUE
 NULL
 
 #' Take up to `max` pending events, waiting up to `timeout` seconds for

@@ -1,4 +1,4 @@
-# httprs 0.0.0.9000
+# doorbell 0.0.0.9000
 
 First version.
 
@@ -15,12 +15,12 @@ First version.
 
 * `startServer()`, `startPipeServer()`, `stopServer()`, `service()`,
   `runServer()`, the `WebSocket` class, static paths and the utility
-  functions behave like httpuv's. httprs passes httpuv's test suite.
+  functions behave like httpuv's. doorbell passes httpuv's test suite.
 * `startPipeServer()` listens on a Unix domain socket, or a named pipe on
   Windows.
 * Requests without a body run `onHeaders` and `call` in a single trip to R.
 * `mask_shiny()`, `mask_plumber2()`, `mask_fiery()`, `mask_ambiorix()` and
-  `mask_httpuv()` run existing apps on httprs without changing them.
+  `mask_httpuv()` run existing apps on doorbell without changing them.
 * `mask_shiny(cache_page = )` serves Shiny's rendered UI page from Rust.
 
 ## Native API

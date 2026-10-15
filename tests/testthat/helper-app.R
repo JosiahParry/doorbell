@@ -45,9 +45,13 @@ http_request_con_async <- function(request, host, port) {
     resolve_fun <<- resolve
     reject_fun <<- reject
     con <<- socketConnection(host, port)
-    # httprs (hyper) rejects HTTP/0.9 request lines, so name a version.
+    # doorbell (hyper) rejects HTTP/0.9 request lines, so name a version.
     if (!grepl(" HTTP/[0-9.]+$", request[1])) {
-      request <- c(paste(request[1], "HTTP/1.1"), "Connection: close", request[-1])
+      request <- c(
+        paste(request[1], "HTTP/1.1"),
+        "Connection: close",
+        request[-1]
+      )
     }
     writeLines(c(request, ""), con)
   })

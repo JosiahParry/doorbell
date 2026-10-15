@@ -1,9 +1,9 @@
-# httprs <img src="man/figures/logo.svg" align="right" height="139" alt="" />
+# doorbell <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 <!-- badges: start -->
 <!-- badges: end -->
 
-httprs is an HTTP and WebSocket server for R written in Rust. Networking,
+doorbell is an HTTP and WebSocket server for R written in Rust. Networking,
 request parsing, routing, static files, caching, compression and WebSocket
 framing all run on [tokio](https://tokio.rs) threads, built on
 [hyper](https://hyper.rs) and [tower](https://github.com/tower-rs/tower). R
@@ -11,7 +11,7 @@ only runs your handlers.
 
 It does three things:
 
-- **Runs existing apps faster, unchanged.** httprs implements httpuv's API.
+- **Runs existing apps faster, unchanged.** doorbell implements httpuv's API.
   Shiny, plumber2, fiery and ambiorix run on it with one call such as
   `mask_shiny()`.
 - **Adds what httpuv can't do.** Routing in Rust, responses cached in Rust,
@@ -20,17 +20,17 @@ It does three things:
 
 ## Installation
 
-httprs needs a Rust toolchain ([rustup.rs](https://rustup.rs)).
+doorbell needs a Rust toolchain ([rustup.rs](https://rustup.rs)).
 
 ``` r
 # install.packages("pak")
-pak::pak("JosiahParry/httprs")
+pak::pak("JosiahParry/doorbell")
 ```
 
 ## A native app
 
 ``` r
-library(httprs)
+library(doorbell)
 
 app <- router() |>
   route("GET", "/", function(req) "Hello from R") |>
@@ -51,16 +51,16 @@ hits are answered from memory by the server threads.
 ## Existing apps
 
 ``` r
-httprs::mask_shiny(cache_page = 60)   # cache the rendered UI page in Rust
+doorbell::mask_shiny(cache_page = 60)   # cache the rendered UI page in Rust
 shiny::runApp("my-app")
 ```
 
 ``` r
 library(plumber2)
-httprs::mask_plumber2()
+doorbell::mask_plumber2()
 
 api("api.R") |>
-  httprs::api_cache("GET", "/report/<id>", seconds = 300) |>
+  doorbell::api_cache("GET", "/report/<id>", seconds = 300) |>
   api_run(port = 8080)
 ```
 
@@ -111,7 +111,7 @@ WebSockets take binary messages too: `ws$send(raw_vector)`.
 Measured on an Apple Silicon laptop with one R process, 32 keep-alive
 connections, against httpuv in its fastest mode. Requests per second.
 
-| Workload | httpuv | httprs (drop-in) | httprs (router) |
+| Workload | httpuv | doorbell (drop-in) | doorbell (router) |
 |:---|---:|---:|---:|
 | Text response from R | 35,700 | 57,000 | 82,900 |
 | 10 KB upload | 5,600 | 24,300 | 67,400 |
@@ -120,7 +120,7 @@ connections, against httpuv in its fastest mode. Requests per second.
 
 Existing frameworks, unchanged code:
 
-| Framework | httpuv | httprs | With Rust caching |
+| Framework | httpuv | doorbell | With Rust caching |
 |:---|---:|---:|---:|
 | Shiny UI page | 208 | 271 | 41,700 |
 | plumber2 JSON endpoint (45 KB) | 833 | 870 | 37,700 |
@@ -129,10 +129,10 @@ Existing frameworks, unchanged code:
 
 Under 1,000 concurrent connections every request succeeds, and a broadcast
 channel delivered 100,000 events to 500 subscribers without a loss. See the
-[performance article](https://josiahparry.github.io/httprs/articles/architecture.html)
+[benchmarks article](https://josiahparry.github.io/doorbell/articles/benchmarks.html)
 for methods and caveats.
 
 ## Status
 
-httprs is experimental. It passes httpuv's own test suite, and Shiny,
+doorbell is experimental. It passes httpuv's own test suite, and Shiny,
 plumber2, fiery and ambiorix apps run on it, but the API may change.

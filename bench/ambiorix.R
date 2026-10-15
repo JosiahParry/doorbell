@@ -1,12 +1,12 @@
-# An ambiorix app, on httpuv or (masked) httprs. Usage:
-#   Rscript bench/ambiorix.R <httpuv|httprs> <port>
+# An ambiorix app, on httpuv or (masked) doorbell. Usage:
+#   Rscript bench/ambiorix.R <httpuv|doorbell> <port>
 args <- commandArgs(trailingOnly = TRUE)
 impl <- args[[1]]
 port <- as.integer(args[[2]])
 
 library(ambiorix)
-if (impl == "httprs") {
-  httprs::mask_ambiorix()
+if (impl == "doorbell") {
+  doorbell::mask_ambiorix()
 }
 
 app <- Ambiorix$new(host = "127.0.0.1", port = port, log = FALSE)

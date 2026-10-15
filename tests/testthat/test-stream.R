@@ -85,7 +85,9 @@ test_that("chunks reach the client before the stream closes", {
   r <- read_raw(
     local_url("/live", s$getPort()),
     until = function(b) {
-      if (length(b) > 0) open_on_arrival <<- stream$is_open()
+      if (length(b) > 0) {
+        open_on_arrival <<- stream$is_open()
+      }
       length(b) > 0
     },
     timeout = 2
@@ -129,10 +131,13 @@ test_that("a promise returned by setup closes the stream when it settles", {
         stream_response(function(stream) {
           stream$write("a")
           promises::promise(function(resolve, reject) {
-            later::later(function() {
-              stream$write("b")
-              resolve(NULL)
-            }, 0.1)
+            later::later(
+              function() {
+                stream$write("b")
+                resolve(NULL)
+              },
+              0.1
+            )
           })
         })
       }),
@@ -152,7 +157,9 @@ test_that("buffered() counts bytes not yet sent", {
       route("GET", "/big", function(req) {
         stream_response(function(stream) {
           expect_identical(stream$buffered(), 0)
-          for (i in 1:20) stream$write(raw(1e6))
+          for (i in 1:20) {
+            stream$write(raw(1e6))
+          }
           expect_gt(stream$buffered(), 0)
           stream$close()
         })
@@ -165,14 +172,24 @@ test_that("buffered() counts bytes not yet sent", {
 })
 
 test_that("streams work from httpuv-style apps", {
-  s <- startServer("127.0.0.1", 0, list(call = function(req) {
-    stream_response(function(stream) {
-      stream$write("hello")
-      stream$close()
-    }, type = "text/plain")
-  }))
+  s <- startServer(
+    "127.0.0.1",
+    0,
+    list(call = function(req) {
+      stream_response(
+        function(stream) {
+          stream$write("hello")
+          stream$close()
+        },
+        type = "text/plain"
+      )
+    })
+  )
   on.exit(stopServer(s))
-  expect_identical(rawToChar(fetch(local_url("/", s$getPort()))$content), "hello")
+  expect_identical(
+    rawToChar(fetch(local_url("/", s$getPort()))$content),
+    "hello"
+  )
 })
 
 test_that("an Arrow IPC stream arrives intact in chunks", {

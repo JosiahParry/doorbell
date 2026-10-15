@@ -1,4 +1,4 @@
-# Rook adapter: turns httprs requests into the Rook environments that
+# Rook adapter: turns doorbell requests into the Rook environments that
 # httpuv apps expect, and runs the app's handlers.
 
 # A Rook input stream over the request body. The body stays in Rust until
@@ -47,7 +47,7 @@ body_stream <- function(req) {
     invisible()
   }
   self$close <- function() invisible()
-  class(self) <- "httprs_input_stream"
+  class(self) <- "doorbell_input_stream"
   self
 }
 
@@ -57,7 +57,7 @@ null_stream <- local({
   self$read_lines <- function(n = -1L) character()
   self$rewind <- function() invisible()
   self$close <- function() invisible()
-  class(self) <- "httprs_input_stream"
+  class(self) <- "doorbell_input_stream"
   self
 })
 
@@ -67,7 +67,7 @@ error_stream <- local({
     base::cat(..., sep = sep, fill = fill, labels = labels, file = stderr())
   }
   self$flush <- function() base::flush(stderr())
-  class(self) <- "httprs_error_stream"
+  class(self) <- "doorbell_error_stream"
   self
 })
 
@@ -77,9 +77,9 @@ rook_env <- function(req) {
   env$HEADERS <- r$headers
   env$rook.input <- if (r$has_body) body_stream(req) else null_stream
   env$rook.errors <- error_stream
-  env$httpuv.version <- httprs_version()
-  # Lets apps reach httprs features, e.g. sse_upgrade() from a reqres request.
-  env$httprs.request <- req
+  env$httpuv.version <- doorbell_version()
+  # Lets apps reach doorbell features, e.g. sse_upgrade() from a reqres request.
+  env$doorbell.request <- req
   env
 }
 
@@ -123,9 +123,9 @@ answer <- function(req, f, ...) {
   tryCatch(
     {
       resp <- f(...)
-      if (inherits(resp, "httprs_sse")) {
+      if (inherits(resp, "doorbell_sse")) {
         run_stream(req$start_sse(), resp$setup, "sse()")
-      } else if (inherits(resp, "httprs_stream")) {
+      } else if (inherits(resp, "doorbell_stream")) {
         start_stream(req, resp)
       } else if (is.object(resp) && promises::is.promising(resp)) {
         # is.object() first: a plain list is the common case, and it skips
@@ -145,9 +145,9 @@ answer <- function(req, f, ...) {
 }
 
 take_pending <- function(id) {
-  env <- .httprs$pending[[id]]
+  env <- .doorbell$pending[[id]]
   if (!is.null(env)) {
-    rm(list = id, envir = .httprs$pending)
+    rm(list = id, envir = .doorbell$pending)
   }
   env
 }
@@ -220,7 +220,7 @@ rook_handlers <- function(app) {
         assign(
           req$id(),
           env,
-          envir = .httprs$pending
+          envir = .doorbell$pending
         )
         if (!req$proceed()) take_pending(req$id())
       } else {
@@ -234,7 +234,7 @@ rook_handlers <- function(app) {
         env <- rook_env(req)
       }
       ws <- WebSocket$new(handle, env)
-      assign(conn, ws, envir = .httprs$ws)
+      assign(conn, ws, envir = .doorbell$ws)
       result <- try(on_ws_open(ws))
       if (inherits(result, "try-error")) {
         ws$close(1011L, "Error in onWSOpen")
@@ -242,13 +242,15 @@ rook_handlers <- function(app) {
     },
 
     ws_message = function(conn, binary, data) {
-      ws <- .httprs$ws[[conn]]
+      ws <- .doorbell$ws[[conn]]
       if (is.null(ws)) {
         return(invisible())
       }
       # One tryCatch around all callbacks: this runs for every message.
       tryCatch(
-        for (handler in ws$messageCallbacks) handler(binary, data),
+        for (handler in ws$messageCallbacks) {
+          handler(binary, data)
+        },
         error = function(e) {
           message("Error in onWSMessage: ", conditionMessage(e))
           ws$close(1011L, "Error executing onWSMessage")
@@ -259,11 +261,11 @@ rook_handlers <- function(app) {
 
     ws_close = function(conn) {
       key <- conn
-      ws <- .httprs$ws[[key]]
+      ws <- .doorbell$ws[[key]]
       if (is.null(ws)) {
         return(invisible())
       }
-      rm(list = key, envir = .httprs$ws)
+      rm(list = key, envir = .doorbell$ws)
       ws$handle <- NULL
       for (handler in ws$closeCallbacks) {
         try(handler())

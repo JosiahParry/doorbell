@@ -5,7 +5,7 @@ test_that("Large HTTP header values are preserved", {
   # This is a test for https://github.com/rstudio/httpuv/issues/275
   # When there is a very large header, it may span multiple TCP messages.
   # Previously, these headers would get truncated.
-  s <- httprs::startServer(
+  s <- doorbell::startServer(
     "0.0.0.0",
     randomPort(),
     list(
@@ -76,7 +76,7 @@ test_that("Multiple Cookie headers are joined with semicolon", {
   # When multiple Cookie headers are present, they should be joined with "; "
   # instead of "," which is used for other headers.
   headers_received <- NULL
-  s <- httprs::startServer(
+  s <- doorbell::startServer(
     "0.0.0.0",
     randomPort(),
     list(
@@ -144,7 +144,7 @@ test_that("Large HTTP header field names are preserved", {
   # Also for https://github.com/rstudio/httpuv/issues/275
   # This tests for field names that are split across messages.
   headers_received <- NULL
-  s <- httprs::startServer(
+  s <- doorbell::startServer(
     "0.0.0.0",
     randomPort(),
     list(

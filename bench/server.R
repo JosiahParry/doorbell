@@ -1,5 +1,5 @@
 # Benchmark server. Usage:
-#   Rscript bench/server.R <httprs|httpuv> <port> <service|later>
+#   Rscript bench/server.R <doorbell|httpuv> <port> <service|later>
 #
 # `service` drives the server with service(0) (R blocks waiting for
 # requests); `later` spins the later event loop, which is what an idle R
@@ -10,8 +10,8 @@ impl <- args[[1]]
 port <- as.integer(args[[2]])
 mode <- if (length(args) >= 3) args[[3]] else "service"
 
-ns <- asNamespace(if (impl == "router") "httprs" else impl)
-site <- system.file("example-static-site", package = "httprs")
+ns <- asNamespace(if (impl == "router") "doorbell" else impl)
+site <- system.file("example-static-site", package = "doorbell")
 payload <- paste(rep("x", 10000), collapse = "")
 
 app <- list(
@@ -52,7 +52,9 @@ if (impl == "router") {
       text(if (is.null(ua)) "none" else ua)
     }) |>
     ns$route("GET", "/big", function(req) text(payload)) |>
-    ns$route("POST", "/echo", function(req) text(as.character(req$body_length()))) |>
+    ns$route("POST", "/echo", function(req) {
+      text(as.character(req$body_length()))
+    }) |>
     ns$route("GET", "/json", function(req) {
       ns$http_response(
         yyjsonr::write_json_raw(datasets::penguins),
@@ -64,7 +66,12 @@ if (impl == "router") {
     ns$route("POST", "/publish", function(req) {
       text(as.character(news$publish(rawToChar(req$body()))))
     }) |>
-    ns$route("GET", "/hello-cached", function(req) text("Hello world!"), cache = 60) |>
+    ns$route(
+      "GET",
+      "/hello-cached",
+      function(req) text("Hello world!"),
+      cache = 60
+    ) |>
     ns$route(
       "GET",
       "/json-cached",
@@ -82,12 +89,12 @@ if (impl == "router") {
   s <- ns$startServer("127.0.0.1", port, app)
 }
 
-# HTTPRS_PROF=out.prof records an R profile; summarise with
+# DOORBELL_PROF=out.prof records an R profile; summarise with
 # Rscript bench/profile.R out.prof
-prof <- Sys.getenv("HTTPRS_PROF")
+prof <- Sys.getenv("DOORBELL_PROF")
 if (nzchar(prof)) {
   Rprof(prof, interval = 0.001, gc.profiling = TRUE)
-  seconds <- as.numeric(Sys.getenv("HTTPRS_PROF_SECONDS", "10"))
+  seconds <- as.numeric(Sys.getenv("DOORBELL_PROF_SECONDS", "10"))
   later::later(
     function() {
       Rprof(NULL)
@@ -99,7 +106,9 @@ if (nzchar(prof)) {
 message(impl, " listening on ", port, " (", mode, ")")
 
 if (mode == "later") {
-  repeat later::run_now(1)
+  repeat {
+    later::run_now(1)
+  }
 } else {
   ns$service(0)
 }

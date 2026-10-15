@@ -60,7 +60,7 @@ Streamed responses are never compressed or cached, and are sent with
 chunked transfer encoding.
 
 \code{stream_upgrade()} does the same from inside a framework running on
-httprs, like \code{\link[=sse_upgrade]{sse_upgrade()}}.
+doorbell, like \code{\link[=sse_upgrade]{sse_upgrade()}}.
 }
 \examples{
 app <- router() |>

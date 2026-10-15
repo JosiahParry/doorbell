@@ -37,7 +37,7 @@ sse <- function(setup) {
   if (!is.function(setup)) {
     stop("`setup` must be a function.", call. = FALSE)
   }
-  structure(list(setup = setup), class = "httprs_sse")
+  structure(list(setup = setup), class = "doorbell_sse")
 }
 
 #' Broadcast event streams
@@ -65,7 +65,7 @@ sse_channel <- function(capacity = 256L) {
 #' Server-sent events in existing frameworks
 #'
 #' `sse_upgrade()` answers the current request with an event stream from
-#' inside any framework running on httprs (see [mask_fiery()],
+#' inside any framework running on doorbell (see [mask_fiery()],
 #' [mask_plumber2()]). `request` is a Rook environment or anything holding one
 #' as `$origin`, such as a reqres request in fiery and plumber2. `setup` works
 #' as in [sse()]. Whatever response the framework sends afterwards is ignored.
@@ -74,7 +74,7 @@ sse_channel <- function(capacity = 256L) {
 #' does this. The function is called with the stream plus any of plumber2's
 #' handler arguments it names (`request`, `query`, path parameters, ...).
 #'
-#' With httprs loaded, plumber2 annotation files can also use the `@sse` tag:
+#' With doorbell loaded, plumber2 annotation files can also use the `@sse` tag:
 #'
 #' ```
 #' #* @get /ticks
@@ -91,10 +91,10 @@ sse_channel <- function(capacity = 256L) {
 #'   plumber2 handler.
 #' @export
 sse_upgrade <- function(request, setup) {
-  req <- httprs_request(request)
+  req <- doorbell_request(request)
   if (is.null(req)) {
     stop(
-      "Server-sent events need the app to run on httprs. ",
+      "Server-sent events need the app to run on doorbell. ",
       "Call mask_fiery() or mask_plumber2() before starting it.",
       call. = FALSE
     )
@@ -115,11 +115,13 @@ sse_handler <- function(handler) {
   wrapper <- function(request, ...) {
     env <- environment()
     named <- setdiff(names(formals(sys.function())), "...")
-    present <- named[!vapply(
-      named,
-      function(nm) do.call(missing, list(as.name(nm)), envir = env),
-      logical(1)
-    )]
+    present <- named[
+      !vapply(
+        named,
+        function(nm) do.call(missing, list(as.name(nm)), envir = env),
+        logical(1)
+      )
+    ]
     args <- mget(present, envir = env)
     pass <- args[names(args) %in% wanted]
     if (takes_dots) {
@@ -138,17 +140,22 @@ sse_handler <- function(handler) {
   wrapper
 }
 
-# The httprs request behind a framework's request object.
-httprs_request <- function(x) {
+# The doorbell request behind a framework's request object.
+doorbell_request <- function(x) {
   if (inherits(x, "HttpRequest")) {
     return(x)
   }
-  if (is.environment(x) && exists("httprs.request", envir = x, inherits = FALSE)) {
-    return(get("httprs.request", envir = x))
+  if (
+    is.environment(x) && exists("doorbell.request", envir = x, inherits = FALSE)
+  ) {
+    return(get("doorbell.request", envir = x))
   }
   origin <- tryCatch(x$origin, error = function(e) NULL)
-  if (is.environment(origin) && exists("httprs.request", envir = origin, inherits = FALSE)) {
-    return(get("httprs.request", envir = origin))
+  if (
+    is.environment(origin) &&
+      exists("doorbell.request", envir = origin, inherits = FALSE)
+  ) {
+    return(get("doorbell.request", envir = origin))
   }
   NULL
 }

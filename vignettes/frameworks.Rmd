@@ -11,16 +11,16 @@ vignette: >
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 ```
 
-httprs implements the httpuv API: `startServer()`, `service()`, the
+doorbell implements the httpuv API: `startServer()`, `service()`, the
 `WebSocket` class, static paths and the rest. Frameworks built on httpuv
-can run on httprs without changing their code.
+can run on doorbell without changing their code.
 
-## Switching a framework to httprs
+## Switching a framework to doorbell
 
 Call the framework's `mask_*()` function before starting the app:
 
 ```{r}
-httprs::mask_shiny()
+doorbell::mask_shiny()
 shiny::runApp("my-app")
 ```
 
@@ -32,10 +32,10 @@ shiny::runApp("my-app")
 | ambiorix | `mask_ambiorix()` |
 | Anything importing httpuv | `mask_httpuv("pkg")` |
 
-A mask rebinds the httpuv functions the framework uses to their httprs
+A mask rebinds the httpuv functions the framework uses to their doorbell
 versions for the rest of the session; `unmask_httpuv()` puts them back.
 It changes another package's namespace at runtime, so treat it as a way to
-try httprs, not something to ship inside a package.
+try doorbell, not something to ship inside a package.
 
 ambiorix calls httpuv as `httpuv::startServer()`, so `mask_ambiorix()`
 masks httpuv itself, which redirects those calls for every package in the
@@ -47,7 +47,7 @@ The framework still handles every request in R exactly as before, so how
 much faster it gets depends on how much of each request was the server's
 work. In our benchmarks:
 
-| Framework | httpuv | httprs |
+| Framework | httpuv | doorbell |
 |:---|---:|---:|
 | fiery | 4,160 req/s | 5,650 req/s |
 | ambiorix | 6,020 req/s | 7,050 req/s |
@@ -68,17 +68,17 @@ which needs a little help from you.
 
 ## plumber2: serving routes from Rust
 
-For an API on httprs, `api_cache()` caches an endpoint's responses in Rust.
+For an API on doorbell, `api_cache()` caches an endpoint's responses in Rust.
 The first request for a URL runs plumber2 as usual; repeats are answered
 from memory:
 
 ```{r}
 library(plumber2)
-httprs::mask_plumber2()
+doorbell::mask_plumber2()
 
 api("api.R") |>
-  httprs::api_cache("GET", "/penguins", seconds = 60) |>
-  httprs::api_fixed("GET", "/health", httprs::fixed_response("ok")) |>
+  doorbell::api_cache("GET", "/penguins", seconds = 60) |>
+  doorbell::api_fixed("GET", "/health", doorbell::fixed_response("ok")) |>
   api_run(port = 8080)
 ```
 
@@ -105,10 +105,10 @@ plumber2 can also stream server-sent events, with the `@sse` tag or
 ## Shiny: caching the UI page
 
 Shiny renders its UI page in R on every visit. If your `ui` doesn't depend
-on the request, httprs can cache the rendered page:
+on the request, doorbell can cache the rendered page:
 
 ```{r}
-httprs::mask_shiny(cache_page = 60)
+doorbell::mask_shiny(cache_page = 60)
 shiny::runApp("my-app")
 ```
 
@@ -119,7 +119,7 @@ request, for example to show different content to different users.
 
 ## Compatibility notes
 
-httprs passes httpuv's own test suite, with two deliberate differences:
+doorbell passes httpuv's own test suite, with two deliberate differences:
 
 - hyper rejects malformed requests that httpuv's parser accepted, such as
   HTTP/0.9 request lines and raw backslashes in the path.
@@ -127,5 +127,5 @@ httprs passes httpuv's own test suite, with two deliberate differences:
   through tower-http. An `If-Modified-Since` date with the wrong weekday is
   ignored, as RFC 9110 requires.
 
-httprs adds an `httprs.request` field to the Rook environment it passes
+doorbell adds a `doorbell.request` field to the Rook environment it passes
 to apps, which is how `sse_upgrade()` reaches the underlying request.

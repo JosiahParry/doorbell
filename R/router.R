@@ -26,8 +26,8 @@
 #'   in Rust, keyed by path and query string, and served without calling R
 #'   until they expire. If many requests miss at once, R runs the handler
 #'   once and they all get its response. Each route holds at most
-#'   `getOption("httprs.cache_max_bytes")` (64 MB by default). Responses
-#'   carry an `x-httprs-cache: HIT` or `MISS` header.
+#'   `getOption("doorbell.cache_max_bytes")` (64 MB by default). Responses
+#'   carry an `x-doorbell-cache: HIT` or `MISS` header.
 #' @return The router, so calls can be piped.
 #' @examples
 #' app <- router() |>
@@ -40,7 +40,7 @@
 router <- function() {
   structure(
     list(routes = list(), fallback = NULL, static = list()),
-    class = "httprs_router"
+    class = "doorbell_router"
   )
 }
 
@@ -48,7 +48,9 @@ router <- function() {
 #' @export
 route <- function(router, method, path, handler, cache = NULL) {
   check_router(router)
-  if (!is.function(handler) && !inherits(handler, c("httprs_fixed", "SseChannel"))) {
+  if (
+    !is.function(handler) && !inherits(handler, c("doorbell_fixed", "SseChannel"))
+  ) {
     stop(
       "`handler` must be a function, a fixed_response(), or an sse_channel().",
       call. = FALSE
@@ -58,7 +60,9 @@ route <- function(router, method, path, handler, cache = NULL) {
     if (!is.function(handler)) {
       stop("`cache` only applies to function handlers.", call. = FALSE)
     }
-    if (!is.numeric(cache) || length(cache) != 1 || is.na(cache) || cache <= 0) {
+    if (
+      !is.numeric(cache) || length(cache) != 1 || is.na(cache) || cache <= 0
+    ) {
       stop("`cache` must be a positive number of seconds.", call. = FALSE)
     }
   }
@@ -93,7 +97,7 @@ route_fallback <- function(router, handler) {
 }
 
 check_router <- function(x) {
-  if (!inherits(x, "httprs_router")) {
+  if (!inherits(x, "doorbell_router")) {
     stop("Expected a router(); got ", class(x)[1], ".", call. = FALSE)
   }
 }
@@ -110,7 +114,12 @@ check_router <- function(x) {
 #' @param type The `Content-Type`. Defaults to `text/plain` for strings and
 #'   `application/octet-stream` for raw vectors.
 #' @export
-http_response <- function(body = NULL, status = 200L, headers = list(), type = NULL) {
+http_response <- function(
+  body = NULL,
+  status = 200L,
+  headers = list(),
+  type = NULL
+) {
   if (!is.null(type)) {
     headers[["Content-Type"]] <- type
   }
@@ -131,7 +140,7 @@ fixed_response <- function(body, status = 200L, type = NULL) {
   }
   structure(
     list(body = body, status = as.integer(status), type = type),
-    class = "httprs_fixed"
+    class = "doorbell_fixed"
   )
 }
 
@@ -142,7 +151,7 @@ compile_router <- function(router) {
   fns <- list()
   for (r in router$routes) {
     h <- r$handler
-    if (inherits(h, "httprs_fixed")) {
+    if (inherits(h, "doorbell_fixed")) {
       table$fixed(r$method, r$path, h$status, h$type, h$body)
     } else if (inherits(h, "SseChannel")) {
       table$channel(r$method, r$path, h)
@@ -153,7 +162,7 @@ compile_router <- function(router) {
         r$path,
         length(fns),
         if (is.null(r$cache)) 0 else r$cache,
-        getOption("httprs.cache_max_bytes", 64 * 1024^2)
+        getOption("doorbell.cache_max_bytes", 64 * 1024^2)
       )
     }
   }
@@ -190,7 +199,12 @@ compile_router <- function(router) {
 #'   server, which then serves whenever R is idle or [service()] runs.
 #' @return A server object, invisibly when `block` is `FALSE`.
 #' @export
-serve <- function(router, host = "127.0.0.1", port = 8080L, block = !interactive()) {
+serve <- function(
+  router,
+  host = "127.0.0.1",
+  port = 8080L,
+  block = !interactive()
+) {
   check_router(router)
   server <- RouterServer$new(router, host, port)
   if (!block) {

@@ -170,7 +170,7 @@ rawToBase64 <- function(x) b64::encode(x)
 
 #' Compatibility no-op
 #'
-#' httpuv needs this to restore `.Random.seed` after Rcpp calls; httprs does
+#' httpuv needs this to restore `.Random.seed` after Rcpp calls; doorbell does
 #' not, so it does nothing.
 #'
 #' @keywords internal

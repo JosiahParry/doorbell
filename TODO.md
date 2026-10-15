@@ -2,7 +2,7 @@
 
 ## extendr
 
-Findings from building httprs that would help every extendr package.
+Findings from building doorbell that would help every extendr package.
 
 ### Safe input handlers (wake R from a file descriptor)
 
@@ -11,8 +11,8 @@ descriptors registered with `addInputHandler()` (`R_ext/eventloop.h`). When a
 registered descriptor becomes readable, R calls the handler on its main
 thread. This is how later itself wakes R.
 
-httprs needs to wake R when a request arrives while the console is idle.
-Today that goes through `later::later_fd()`: httprs's doorbell socket wakes
+doorbell needs to wake R when a request arrives while the console is idle.
+Today that goes through `later::later_fd()`: doorbell's doorbell socket wakes
 later's polling thread, which writes to later's own pipe, which wakes R. An
 input handler would let R watch the doorbell directly: one hop instead of
 two, no polling thread, and no need for a private later loop to keep
@@ -53,7 +53,7 @@ The wrapper extendr generates for `#[extendr] impl` types,
 ```
 
 copies the method closure and sets its environment on every `obj$method()`
-call. In a hot path (httprs calls request methods several times per request)
+call. In a hot path (doorbell calls request methods several times per request)
 that is measurable. Caching bound methods per object, or another dispatch
 scheme, would speed up every extendr class.
 
@@ -70,17 +70,17 @@ protect-stack style scope) would avoid the global table.
 call `.Call(wrap__fn, ...)` with symbols; forcing symbol-only registration
 rules out the slower string lookup and `dlsym` fallback.
 
-## httprs
+## doorbell
 
 - CRAN readiness: vendor the crates (`rextendr::vendor_pkgs()`) and depend on
   an extendr release from crates.io instead of git. `R CMD check` passes with
   one NOTE, for the `unlockBinding()` that `mask_httpuv()` needs.
-- `print.staticPath` and friends are defined by both httprs and httpuv, so
+- `print.staticPath` and friends are defined by both doorbell and httpuv, so
   loading both prints "S3 methods overwritten". Consider not registering them.
 
 ## Ideas
 
-### A reactive web framework on httprs (signals + htmx)
+### A reactive web framework on doorbell (signals + htmx)
 
 Sketch only. The pieces exist: `sse_channel()` pushes HTML fragments to
 every open page, ordinary routes receive input, and htmx swaps fragments
@@ -97,8 +97,8 @@ in without custom JavaScript (see `inst/examples/chat.R`).
   Setting a signal re-renders only the views that depend on it.
 - **Per-user state.** A channel per session (cookie), or one shared channel
   for global state such as a live dashboard.
-- **Why httprs.** Rendering happens once per change, not per viewer: one
+- **Why doorbell.** Rendering happens once per change, not per viewer: one
   `publish()` reaches every subscriber from Rust threads, and the
   page shell can be a `fixed_response()` or a cached route.
 - **htmxr.** Its tag helpers could generate the `hx-*` and `sse-*`
-  attributes, with httprs providing the transport.
+  attributes, with doorbell providing the transport.

@@ -52,7 +52,7 @@ fn doorbell_fd() -> Result<i32> {
 }
 
 extendr_module! {
-    mod httprs;
+    mod doorbell;
     fn poll_events;
     fn doorbell_fd;
     use request;

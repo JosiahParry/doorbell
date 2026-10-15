@@ -1,4 +1,4 @@
-httprs::mask_shiny(cache_page = 60)
+doorbell::mask_shiny(cache_page = 60)
 
 shiny::shinyApp(
   shiny::fluidPage(shiny::textOutput("out")),

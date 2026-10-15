@@ -29,8 +29,8 @@ for no caching. Successful (2xx) responses to \code{GET} and \code{HEAD} are kep
 in Rust, keyed by path and query string, and served without calling R
 until they expire. If many requests miss at once, R runs the handler
 once and they all get its response. Each route holds at most
-\code{getOption("httprs.cache_max_bytes")} (64 MB by default). Responses
-carry an \code{x-httprs-cache: HIT} or \code{MISS} header.}
+\code{getOption("doorbell.cache_max_bytes")} (64 MB by default). Responses
+carry an \code{x-doorbell-cache: HIT} or \code{MISS} header.}
 
 \item{dir}{A directory to serve under \code{path}; see \code{\link[=staticPath]{staticPath()}}.}
 

@@ -1,11 +1,11 @@
 # A live chat in one file: htmx sends messages with ordinary POSTs, and a
 # broadcast channel pushes each one to every open page as a server-sent event.
 #
-#   Rscript -e 'source(system.file("examples/chat.R", package = "httprs"))'
+#   Rscript -e 'source(system.file("examples/chat.R", package = "doorbell"))'
 #
 # then open http://127.0.0.1:8080 in two browser windows.
 
-library(httprs)
+library(doorbell)
 
 chat <- sse_channel()
 
@@ -13,7 +13,7 @@ page <- '<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>httprs chat</title>
+  <title>doorbell chat</title>
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
   <script src="https://unpkg.com/htmx-ext-sse@2.2.2"></script>
   <style>
@@ -59,7 +59,10 @@ app <- router() |>
   route("POST", "/send", function(req) {
     text <- form_text(rawToChar(req$body()))
     if (nzchar(text)) {
-      chat$publish(paste0("<li>", escape_html(text), "</li>"), event = "message")
+      chat$publish(
+        paste0("<li>", escape_html(text), "</li>"),
+        event = "message"
+      )
     }
     http_response(NULL, status = 204L)
   })

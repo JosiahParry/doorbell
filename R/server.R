@@ -16,7 +16,7 @@ Server <- R6Class(
       private$running <- FALSE
       private$handle$stop()
       deregister_server(private$id)
-      .httprs$all <- Filter(function(s) !identical(s, self), .httprs$all)
+      .doorbell$all <- Filter(function(s) !identical(s, self), .doorbell$all)
       invisible()
     },
     #' @description Is the server running?
@@ -130,7 +130,7 @@ Server <- R6Class(
         }
       )
       private$running <- TRUE
-      .httprs$all <- c(.httprs$all, self)
+      .doorbell$all <- c(.doorbell$all, self)
       arm_doorbell()
     }
   )
@@ -225,9 +225,9 @@ PipeServer <- R6Class(
   private = list(name = NULL, mask = NULL)
 )
 
-use_gzip <- function() isTRUE(getOption("httprs.gzip", TRUE))
+use_gzip <- function() isTRUE(getOption("doorbell.gzip", TRUE))
 
-max_body_bytes <- function() as.numeric(getOption("httprs.max_body_bytes", Inf))
+max_body_bytes <- function() as.numeric(getOption("doorbell.max_body_bytes", Inf))
 
 #' Create an HTTP/WebSocket server
 #'
@@ -285,7 +285,7 @@ stopDaemonizedServer <- stopServer
 #' @rdname stopServer
 #' @export
 stopAllServers <- function() {
-  for (s in .httprs$all) {
+  for (s in .doorbell$all) {
     s$stop()
   }
   invisible()
@@ -294,7 +294,7 @@ stopAllServers <- function() {
 #' @rdname stopServer
 #' @export
 listServers <- function() {
-  .httprs$all
+  .doorbell$all
 }
 
 #' Run a server until interrupted

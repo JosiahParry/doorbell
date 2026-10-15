@@ -6,7 +6,7 @@ skip_if_not_installed("callr")
 start_fiery <- function(port) {
   callr::r_bg(
     function(port) {
-      httprs::mask_fiery()
+      doorbell::mask_fiery()
       app <- fiery::Fire$new(host = "127.0.0.1", port = port)
       app$on("request", function(server, request, ...) {
         response <- request$respond()
@@ -20,7 +20,7 @@ start_fiery <- function(port) {
   )
 }
 
-test_that("fiery apps run on httprs with mask_fiery()", {
+test_that("fiery apps run on doorbell with mask_fiery()", {
   port <- randomPort()
   proc <- start_fiery(port)
   on.exit(proc$kill())
@@ -31,7 +31,9 @@ test_that("fiery apps run on httprs with mask_fiery()", {
       curl::curl_fetch_memory(local_url("/hello", port)),
       error = function(e) NULL
     )
-    if (!is.null(r)) break
+    if (!is.null(r)) {
+      break
+    }
     Sys.sleep(0.1)
   }
   expect_false(is.null(r))
@@ -50,16 +52,21 @@ wait_for_server <- function(url, tries = 100) {
   NULL
 }
 
-# Start a Shiny app on httprs and run one session over WebSocket. Returns
+# Start a Shiny app on doorbell and run one session over WebSocket. Returns
 # the page response and the session's messages.
 shiny_session <- function(cache_page = NULL, app_dir = NULL) {
   port <- randomPort()
   proc <- callr::r_bg(
     function(port, cache_page, app_dir) {
       if (!is.null(app_dir)) {
-        return(shiny::runApp(app_dir, port = port, launch.browser = FALSE, quiet = TRUE))
+        return(shiny::runApp(
+          app_dir,
+          port = port,
+          launch.browser = FALSE,
+          quiet = TRUE
+        ))
       }
-      httprs::mask_shiny(cache_page = cache_page)
+      doorbell::mask_shiny(cache_page = cache_page)
       app <- shiny::shinyApp(
         shiny::fluidPage(shiny::textOutput("out")),
         function(input, output, session) {
@@ -98,7 +105,7 @@ shiny_session <- function(cache_page = NULL, app_dir = NULL) {
   list(page = page, again = again, messages = messages)
 }
 
-test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
+test_that("Shiny apps run on doorbell with mask_shiny(), including sessions", {
   skip_if_not_installed("shiny")
   skip_if_not_installed("websocket")
   s <- shiny_session()
@@ -114,27 +121,31 @@ test_that("mask_shiny(cache_page = ) serves the page from Rust and sessions stil
   skip_if_not_installed("websocket")
   s <- shiny_session(cache_page = 60)
   headers <- curl::parse_headers_list(s$again$headers)
-  expect_identical(headers$`x-httprs-cache`, "HIT")
+  expect_identical(headers$`x-doorbell-cache`, "HIT")
   expect_identical(s$again$content, s$page$content)
   expect_true(any(grepl("hello from shiny", s$messages, fixed = TRUE)))
 })
 
-test_that("mask_shiny() in app.R runs a deployed-style app on httprs", {
+test_that("mask_shiny() in app.R runs a deployed-style app on doorbell", {
   skip_if_not_installed("shiny")
   skip_if_not_installed("websocket")
   s <- shiny_session(app_dir = normalizePath(test_path("apps/shiny")))
   headers <- curl::parse_headers_list(s$again$headers)
-  expect_identical(headers$`x-httprs-cache`, "HIT")
+  expect_identical(headers$`x-doorbell-cache`, "HIT")
   expect_true(any(grepl("hello from shiny", s$messages, fixed = TRUE)))
 })
 
-test_that("ambiorix apps run on httprs with mask_ambiorix()", {
+test_that("ambiorix apps run on doorbell with mask_ambiorix()", {
   skip_if_not_installed("ambiorix")
   port <- randomPort()
   proc <- callr::r_bg(
     function(port) {
-      httprs::mask_ambiorix()
-      app <- ambiorix::Ambiorix$new(host = "127.0.0.1", port = port, log = FALSE)
+      doorbell::mask_ambiorix()
+      app <- ambiorix::Ambiorix$new(
+        host = "127.0.0.1",
+        port = port,
+        log = FALSE
+      )
       app$get("/users/:id", function(req, res) {
         res$send(paste("user", req$params$id))
       })
@@ -155,7 +166,7 @@ test_that("mask_httpuv('httpuv') redirects httpuv:: calls and can be undone", {
   masked <- mask_httpuv("httpuv")
   on.exit(unmask_httpuv("httpuv"))
   expect_true("startServer" %in% masked)
-  expect_identical(httpuv::startServer, httprs::startServer)
+  expect_identical(httpuv::startServer, doorbell::startServer)
   unmask_httpuv("httpuv")
   expect_identical(httpuv::startServer, original)
 })
@@ -165,7 +176,7 @@ test_that("mask_httpuv() rebinds fiery's imports and unmask_httpuv() restores th
   masked <- mask_httpuv("fiery")
   on.exit(unmask_httpuv("fiery"))
   expect_true(all(c("startServer", "service", "stopServer") %in% masked))
-  expect_identical(get("startServer", envir = imports), httprs::startServer)
+  expect_identical(get("startServer", envir = imports), doorbell::startServer)
   unmask_httpuv("fiery")
   expect_identical(get("startServer", envir = imports), httpuv::startServer)
 })

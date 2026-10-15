@@ -11,7 +11,10 @@ i <- 0L
 sent_at <- 0
 done <- FALSE
 
-ws <- websocket::WebSocket$new(sprintf("ws://127.0.0.1:%d/", port), autoConnect = FALSE)
+ws <- websocket::WebSocket$new(
+  sprintf("ws://127.0.0.1:%d/", port),
+  autoConnect = FALSE
+)
 send_next <- function() {
   i <<- i + 1L
   sent_at <<- as.numeric(Sys.time())
@@ -24,11 +27,17 @@ ws$onMessage(function(event) {
 })
 ws$connect()
 start <- as.numeric(Sys.time())
-while (!done && as.numeric(Sys.time()) - start < 60) later::run_now(0.01)
+while (!done && as.numeric(Sys.time()) - start < 60) {
+  later::run_now(0.01)
+}
 ws$close()
 
 us <- times[seq_len(i)] * 1e6
 cat(sprintf(
   "%d messages of %d bytes: p50 %.0f us, p90 %.0f us, %.0f round trips/s\n",
-  i, size, stats::median(us), stats::quantile(us, 0.9), i / (as.numeric(Sys.time()) - start)
+  i,
+  size,
+  stats::median(us),
+  stats::quantile(us, 0.9),
+  i / (as.numeric(Sys.time()) - start)
 ))

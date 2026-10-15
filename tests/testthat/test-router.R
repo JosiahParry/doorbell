@@ -151,11 +151,15 @@ test_that("static directories are served alongside routes", {
 
 test_that("invalid routes are rejected when serving", {
   expect_error(
-    serve(router() |> route("GET", "/a/{x", function(req) "x"), port = 0, block = FALSE)
+    serve(
+      router() |> route("GET", "/a/{x", function(req) "x"),
+      port = 0,
+      block = FALSE
+    )
   )
 })
 
-test_that("request methods work from code defined outside httprs", {
+test_that("request methods work from code defined outside doorbell", {
   # Handlers written by users live outside the package namespace, where
   # `req$...` only works if the S3 methods are registered.
   handler <- evalq(
@@ -169,10 +173,11 @@ test_that("request methods work from code defined outside httprs", {
   expect_identical(rawToChar(r$content), "GET /who")
 })
 
-test_that("bodies over httprs.max_body_bytes get 413", {
-  withr::local_options(httprs.max_body_bytes = 1000)
+test_that("bodies over doorbell.max_body_bytes get 413", {
+  withr::local_options(doorbell.max_body_bytes = 1000)
   s <- serve(
-    router() |> route("POST", "/up", function(req) as.character(req$body_length())),
+    router() |>
+      route("POST", "/up", function(req) as.character(req$body_length())),
     port = 0,
     block = FALSE
   )

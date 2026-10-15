@@ -22,7 +22,7 @@ plumber2 handler.
 }
 \description{
 \code{sse_upgrade()} answers the current request with an event stream from
-inside any framework running on httprs (see \code{\link[=mask_fiery]{mask_fiery()}},
+inside any framework running on doorbell (see \code{\link[=mask_fiery]{mask_fiery()}},
 \code{\link[=mask_plumber2]{mask_plumber2()}}). \code{request} is a Rook environment or anything holding one
 as \verb{$origin}, such as a reqres request in fiery and plumber2. \code{setup} works
 as in \code{\link[=sse]{sse()}}. Whatever response the framework sends afterwards is ignored.
@@ -32,7 +32,7 @@ as in \code{\link[=sse]{sse()}}. Whatever response the framework sends afterward
 does this. The function is called with the stream plus any of plumber2's
 handler arguments it names (\code{request}, \code{query}, path parameters, ...).
 
-With httprs loaded, plumber2 annotation files can also use the \verb{@sse} tag:
+With doorbell loaded, plumber2 annotation files can also use the \verb{@sse} tag:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{#* @get /ticks
 #* @sse

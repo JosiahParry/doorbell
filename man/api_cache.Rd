@@ -29,8 +29,8 @@ api_channel(api, path, channel)
 The API, so calls can be piped.
 }
 \description{
-These add routes that httprs answers before plumber2 sees the request,
-for an API running on httprs (see \code{\link[=mask_plumber2]{mask_plumber2()}}). Everything else is
+These add routes that doorbell answers before plumber2 sees the request,
+for an API running on doorbell (see \code{\link[=mask_plumber2]{mask_plumber2()}}). Everything else is
 handled by plumber2 exactly as before.
 }
 \details{
@@ -52,13 +52,13 @@ API starts.
 \examples{
 \dontrun{
 library(plumber2)
-httprs::mask_plumber2()
-news <- httprs::sse_channel()
+doorbell::mask_plumber2()
+news <- doorbell::sse_channel()
 api() |>
   api_get("/penguins", function() datasets::penguins) |>
-  httprs::api_cache("GET", "/penguins", 60) |>
-  httprs::api_fixed("GET", "/health", httprs::fixed_response("ok")) |>
-  httprs::api_channel("/news", news) |>
+  doorbell::api_cache("GET", "/penguins", 60) |>
+  doorbell::api_fixed("GET", "/health", doorbell::fixed_response("ok")) |>
+  doorbell::api_channel("/news", news) |>
   api_run(port = 8080)
 }
 }

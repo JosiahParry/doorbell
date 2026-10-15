@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Compare httprs and httpuv with oha (cargo install oha).
+# Compare doorbell and httpuv with oha (cargo install oha).
 #   sh bench/run.sh [requests] [concurrency]
 # RUNS=3 repeats each throughput measurement and reports the median.
 set -eu
@@ -37,7 +37,7 @@ p50() {
 
 printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %8s %9s\n" \
   impl mode hello header big10k post10k json static fixed "p50(us)"
-for impl in ${IMPLS:-httpuv httprs}; do
+for impl in ${IMPLS:-httpuv doorbell}; do
   for mode in service later; do
     Rscript bench/server.R "$impl" "$PORT" "$mode" 2>/dev/null &
     pid=$!

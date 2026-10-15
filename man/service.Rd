@@ -20,7 +20,7 @@ callbacks. When the R console is idle this happens on its own; call
 \code{service()} when R is busy running code.
 }
 \details{
-Unlike httpuv, \code{service()} waits on httprs's event channel directly, so
+Unlike httpuv, \code{service()} waits on doorbell's event channel directly, so
 while it runs requests are handed to R without going through the later
 event loop.
 }

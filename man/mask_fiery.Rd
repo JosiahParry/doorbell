@@ -5,7 +5,7 @@
 \alias{mask_plumber2}
 \alias{mask_shiny}
 \alias{mask_ambiorix}
-\title{Run a web framework on httprs}
+\title{Run a web framework on doorbell}
 \usage{
 mask_fiery()
 
@@ -25,14 +25,14 @@ apps started after the call.}
 The names of the rebound functions, invisibly.
 }
 \description{
-Convenience wrappers around \code{\link[=mask_httpuv]{mask_httpuv()}} for the frameworks httprs has
+Convenience wrappers around \code{\link[=mask_httpuv]{mask_httpuv()}} for the frameworks doorbell has
 been tested with. Call one before starting the app. plumber2 runs on fiery,
 so \code{mask_plumber2()} masks fiery. ambiorix calls \code{httpuv::fn()} directly, so
 \code{mask_ambiorix()} masks httpuv itself, for every package in the session.
 }
 \examples{
 \dontrun{
-httprs::mask_shiny()
+doorbell::mask_shiny()
 shiny::runApp("my-app")
 }
 }

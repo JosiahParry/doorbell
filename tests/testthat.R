@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(httprs)
+library(doorbell)
 
-test_check("httprs")
+test_check("doorbell")

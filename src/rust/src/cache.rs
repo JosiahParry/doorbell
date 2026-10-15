@@ -15,7 +15,7 @@ use moka::future::Cache;
 use crate::precompressed::{gzip_headers, Gzipped};
 use crate::response::{empty, full, Body, BodySpec, ResponseSpec};
 
-pub const CACHE_HEADER: &str = "x-httprs-cache";
+pub const CACHE_HEADER: &str = "x-doorbell-cache";
 
 /// A response in a form that can be replayed any number of times.
 pub struct CachedResponse {

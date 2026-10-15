@@ -1,10 +1,10 @@
 // We need to forward routine registration from C to Rust
 // to avoid the linker removing the static library.
 
-void R_init_httprs_extendr(void *dll);
+void R_init_doorbell_extendr(void *dll);
 void register_extendr_panic_hook(void);
 
-void R_init_httprs(void *dll) {
+void R_init_doorbell(void *dll) {
     register_extendr_panic_hook();
-    R_init_httprs_extendr(dll);
+    R_init_doorbell_extendr(dll);
 }

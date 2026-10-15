@@ -9,7 +9,7 @@ A server listening on a Unix domain socket or Windows named pipe. Create with
 }
 \keyword{internal}
 \section{Super class}{
-\code{\link[httprs:Server]{Server}} -> \code{PipeServer}
+\code{\link[doorbell:Server]{Server}} -> \code{PipeServer}
 }
 \section{Methods}{
 \subsection{Public methods}{
@@ -21,13 +21,13 @@ A server listening on a Unix domain socket or Windows named pipe. Create with
 }
 \if{html}{\out{<details><summary>Inherited methods</summary>
 <ul>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="getStaticPathOptions"><a href='../../httprs/html/Server.html#method-Server-getStaticPathOptions'><code>Server$getStaticPathOptions()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="getStaticPaths"><a href='../../httprs/html/Server.html#method-Server-getStaticPaths'><code>Server$getStaticPaths()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="isRunning"><a href='../../httprs/html/Server.html#method-Server-isRunning'><code>Server$isRunning()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="removeStaticPath"><a href='../../httprs/html/Server.html#method-Server-removeStaticPath'><code>Server$removeStaticPath()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="setStaticPath"><a href='../../httprs/html/Server.html#method-Server-setStaticPath'><code>Server$setStaticPath()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="setStaticPathOption"><a href='../../httprs/html/Server.html#method-Server-setStaticPathOption'><code>Server$setStaticPathOption()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="httprs" data-topic="Server" data-id="stop"><a href='../../httprs/html/Server.html#method-Server-stop'><code>Server$stop()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="getStaticPathOptions"><a href='../../doorbell/html/Server.html#method-Server-getStaticPathOptions'><code>Server$getStaticPathOptions()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="getStaticPaths"><a href='../../doorbell/html/Server.html#method-Server-getStaticPaths'><code>Server$getStaticPaths()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="isRunning"><a href='../../doorbell/html/Server.html#method-Server-isRunning'><code>Server$isRunning()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="removeStaticPath"><a href='../../doorbell/html/Server.html#method-Server-removeStaticPath'><code>Server$removeStaticPath()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="setStaticPath"><a href='../../doorbell/html/Server.html#method-Server-setStaticPath'><code>Server$setStaticPath()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="setStaticPathOption"><a href='../../doorbell/html/Server.html#method-Server-setStaticPathOption'><code>Server$setStaticPathOption()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="stop"><a href='../../doorbell/html/Server.html#method-Server-stop'><code>Server$stop()</code></a></span></li>
 </ul>
 </details>}}
 \if{html}{\out{<hr>}}

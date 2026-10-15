@@ -166,12 +166,12 @@ fn spin_recv(rx: &mut mpsc::UnboundedReceiver<Event>) -> Option<Event> {
     None
 }
 
-/// `HTTPRS_SPIN_US` microseconds, default 200: long enough to catch the next
+/// `DOORBELL_SPIN_US` microseconds, default 200: long enough to catch the next
 /// message of a WebSocket conversation without parking.
 fn spin_duration() -> Duration {
     static SPIN: OnceLock<Duration> = OnceLock::new();
     *SPIN.get_or_init(|| {
-        let us = std::env::var("HTTPRS_SPIN_US")
+        let us = std::env::var("DOORBELL_SPIN_US")
             .ok()
             .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(200);

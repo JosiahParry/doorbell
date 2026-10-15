@@ -1,7 +1,7 @@
 skip_if_not_installed("curl")
 
 cache_header <- function(r) {
-  curl::parse_headers_list(r$headers)$`x-httprs-cache`
+  curl::parse_headers_list(r$headers)$`x-doorbell-cache`
 }
 
 test_that("cached routes call R once per URL until they expire", {
@@ -117,7 +117,7 @@ test_that("cache must be a positive number for function handlers", {
 })
 
 test_that("cache hits and fixed responses serve a precompressed body to gzip clients", {
-  big <- strrep("httprs ", 2000)
+  big <- strrep("doorbell ", 2000)
   s <- serve(
     router() |>
       route("GET", "/cached", function(req) big, cache = 60) |>

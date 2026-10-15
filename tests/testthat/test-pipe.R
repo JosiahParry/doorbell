@@ -11,7 +11,7 @@ pipe_app <- list(
 test_that("pipe servers answer over a Unix domain socket", {
   skip_on_os("windows")
   skip_if_not_installed("curl")
-  path <- tempfile("httprs-", fileext = ".sock")
+  path <- tempfile("doorbell-", fileext = ".sock")
   s <- startPipeServer(path, NULL, pipe_app)
   on.exit(stopServer(s))
   expect_true(file.exists(path))
@@ -30,7 +30,7 @@ test_that("pipe servers answer over a Unix domain socket", {
 test_that("pipe servers answer over a Windows named pipe", {
   skip_on_os(c("mac", "linux", "solaris"))
   skip_if_not_installed("callr")
-  name <- paste0("\\\\.\\pipe\\httprs-test-", Sys.getpid())
+  name <- paste0("\\\\.\\pipe\\doorbell-test-", Sys.getpid())
   s <- startPipeServer(name, NULL, pipe_app)
   on.exit(stopServer(s))
 
@@ -39,13 +39,17 @@ test_that("pipe servers answer over a Windows named pipe", {
       con <- file(name, "r+b")
       on.exit(close(con))
       writeBin(
-        charToRaw("GET /hello HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"),
+        charToRaw(
+          "GET /hello HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n"
+        ),
         con
       )
       out <- raw()
       repeat {
         chunk <- readBin(con, "raw", 65536)
-        if (length(chunk) == 0) break
+        if (length(chunk) == 0) {
+          break
+        }
         out <- c(out, chunk)
       }
       rawToChar(out)
@@ -53,7 +57,9 @@ test_that("pipe servers answer over a Windows named pipe", {
     args = list(name = name)
   )
   start <- Sys.time()
-  while (client$is_alive() && difftime(Sys.time(), start, units = "secs") < 10) {
+  while (
+    client$is_alive() && difftime(Sys.time(), start, units = "secs") < 10
+  ) {
     later::run_now(0.01)
   }
   response <- client$get_result()

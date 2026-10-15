@@ -11,28 +11,28 @@
 batch_size <- 256L
 
 register_server <- function(handlers) {
-  .httprs$next_id <- .httprs$next_id + 1L
-  id <- .httprs$next_id
-  .httprs$servers[[as.character(id)]] <- handlers
+  .doorbell$next_id <- .doorbell$next_id + 1L
+  id <- .doorbell$next_id
+  .doorbell$servers[[as.character(id)]] <- handlers
   id
 }
 
 deregister_server <- function(id) {
-  .httprs$servers[[as.character(id)]] <- NULL
-  if (length(.httprs$servers) == 0) {
+  .doorbell$servers[[as.character(id)]] <- NULL
+  if (length(.doorbell$servers) == 0) {
     disarm_doorbell()
   }
 }
 
 arm_doorbell <- function() {
-  if (!is.null(.httprs$cancel_doorbell) || length(.httprs$servers) == 0) {
+  if (!is.null(.doorbell$cancel_doorbell) || length(.doorbell$servers) == 0) {
     return(invisible())
   }
-  .httprs$cancel_doorbell <- later::later_fd(
+  .doorbell$cancel_doorbell <- later::later_fd(
     function(ready) {
-      .httprs$cancel_doorbell <- NULL
+      .doorbell$cancel_doorbell <- NULL
       # Handlers must schedule their own work (later::later(), promises)
-      # on the global loop, not on httprs's private doorbell loop.
+      # on the global loop, not on doorbell's private doorbell loop.
       later::with_loop(later::global_loop(), drain())
       arm_doorbell()
     },
@@ -46,15 +46,15 @@ arm_doorbell <- function() {
 # the global loop does, but an idle server doesn't make
 # `later::loop_empty()` FALSE.
 doorbell_loop <- function() {
-  if (is.null(.httprs$loop)) {
-    .httprs$loop <- later::create_loop(parent = later::global_loop())
+  if (is.null(.doorbell$loop)) {
+    .doorbell$loop <- later::create_loop(parent = later::global_loop())
   }
-  .httprs$loop
+  .doorbell$loop
 }
 
 disarm_doorbell <- function() {
-  cancel <- .httprs$cancel_doorbell
-  .httprs$cancel_doorbell <- NULL
+  cancel <- .doorbell$cancel_doorbell
+  .doorbell$cancel_doorbell <- NULL
   if (is.function(cancel)) {
     cancel()
   }
@@ -86,7 +86,9 @@ dispatch_events <- function(batch) {
     events <- batch[[kind]]
     if (kind == "stream_close") {
       # Streams are tracked session-wide, so this works after a server stops.
-      for (ev in events) close_stream(ev$stream)
+      for (ev in events) {
+        close_stream(ev$stream)
+      }
       n <- n + length(events)
     } else if (length(events) > 0) {
       dispatch_kind(event_handlers[[kind]], events)
@@ -106,7 +108,7 @@ dispatch_kind <- function(handle, events) {
       while (i < n) {
         i <- i + 1L
         ev <- events[[i]]
-        h <- .httprs$servers[[as.character(ev$server)]]
+        h <- .doorbell$servers[[as.character(ev$server)]]
         if (is.null(h)) {
           if (!is.null(ev$req)) {
             ev$req$respond(list(status = 503L, body = "Server stopped"))
@@ -116,7 +118,7 @@ dispatch_kind <- function(handle, events) {
         }
       },
       error = function(e) {
-        message("httprs: error while dispatching: ", conditionMessage(e))
+        message("doorbell: error while dispatching: ", conditionMessage(e))
       }
     )
   }
@@ -139,7 +141,7 @@ step <- function(timeout) {
 #' callbacks. When the R console is idle this happens on its own; call
 #' `service()` when R is busy running code.
 #'
-#' Unlike httpuv, `service()` waits on httprs's event channel directly, so
+#' Unlike httpuv, `service()` waits on doorbell's event channel directly, so
 #' while it runs requests are handed to R without going through the later
 #' event loop.
 #'
@@ -152,9 +154,9 @@ service <- function(timeoutMs = ifelse(interactive(), 100, 1000)) {
   if (is.na(timeoutMs)) {
     step(0)
   } else if (timeoutMs == 0 || is.infinite(timeoutMs)) {
-    .httprs$paused <- FALSE
+    .doorbell$paused <- FALSE
     slice <- if (interactive()) 0.1 else 1
-    while (!.httprs$paused) {
+    while (!.doorbell$paused) {
       step(slice)
     }
   } else {
@@ -169,6 +171,6 @@ service <- function(timeoutMs = ifelse(interactive(), 100, 1000)) {
 #'
 #' @export
 interrupt <- function() {
-  .httprs$paused <- TRUE
+  .doorbell$paused <- TRUE
   invisible()
 }

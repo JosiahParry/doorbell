@@ -1,8 +1,8 @@
 ---
-title: "How httprs works"
+title: "How doorbell works"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{How httprs works}
+  %\VignetteIndexEntry{How doorbell works}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
@@ -13,10 +13,10 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
 
 R runs one thing at a time. A web server for R is fast to the extent that
 it keeps work off R's thread, and costs little whenever R has to be
-involved. This article explains how httprs does both, and how we measured
+involved. This article explains how doorbell does both, and how we measured
 it.
 
-![How a request moves through httprs: Rust threads handle connections, parsing, static files, routing and caching; only requests that need R cross the event channel to R's main thread.](../man/figures/architecture.svg){width=100%}
+![How a request moves through doorbell: Rust threads handle connections, parsing, static files, routing and caching; only requests that need R cross the event channel to R's main thread.](../man/figures/architecture.svg){width=100%}
 
 ## Two kinds of threads
 
@@ -24,9 +24,9 @@ it.
 [tokio](https://tokio.rs) runtime accepts connections;
 [hyper](https://hyper.rs) parses HTTP/1.1, handles keep-alive and pipelining,
 and upgrades WebSockets; [tower-http](https://github.com/tower-rs/tower-http)
-compresses responses and serves files. httprs adds the router, the response
+compresses responses and serves files. doorbell adds the router, the response
 cache, the static file cache, and server-sent event streams. All of it runs
-in parallel on a small pool of threads (`HTTPRS_THREADS`, by default the
+in parallel on a small pool of threads (`DOORBELL_THREADS`, by default the
 number of cores up to four).
 
 **R's main thread** runs your handlers, and nothing else.
@@ -51,7 +51,7 @@ R gets requests in one of two ways:
 
 httpuv takes a different approach: every request travels through later
 several times (setting up the request environment, `onHeaders`, each chunk
-of the body, and the call itself). httprs makes one trip per request, and
+of the body, and the call itself). doorbell makes one trip per request, and
 only that trip runs R code.
 
 ## Requests stay in Rust
@@ -62,7 +62,7 @@ reads from Rust when called; nothing is copied into R until a handler asks
 for it. A request body stays in Rust until `req$body()` is called, which is
 why uploads are several times faster than with httpuv.
 
-For httpuv-style apps, httprs still builds the full Rook environment they
+For httpuv-style apps, doorbell still builds the full Rook environment they
 expect, but in a single pass: all the variables come back from Rust as one
 character vector and one call to `list2env()`.
 
@@ -83,67 +83,13 @@ idle or busy running a long computation:
 
 ## Benchmarks
 
-All numbers come from one Apple Silicon laptop, with the load generator on
-the same machine. Each server ran in its own R process. Unless noted,
-[oha](https://github.com/hatoo/oha) sent requests over 32 keep-alive
-connections. httpuv was measured in its faster mode (R spinning the later
-loop), and httprs in `service()`. Treat differences under about 10% as
-noise.
-
-| Workload | httpuv | httprs, drop-in | httprs, router |
-|:---|---:|---:|---:|
-| Text response from R | 35,700 | 57,000 | 82,900 |
-| Read a header | 35,000 | 53,900 | 71,900 |
-| 10 KB response | 30,100 | 48,900 | 77,900 |
-| 10 KB upload | 5,600 | 24,300 | 67,400 |
-| 45 KB JSON built per request | 5,400 | 11,500 | 11,600 |
-| Static file | 31,100 | 182,400 | 182,800 |
-| Fixed response or cache hit | | | 183,800 |
-
-Median latency over a single connection was about 107 µs for httpuv, 60 µs
-for the drop-in path and 54 µs for the router.
-
-For responses over about 40 KB, oha's results depend on how the server
-frames the body, so those comparisons use curl instead: thousands of
-requests, 32 in parallel. Measured that way, a 45 KB plumber2 endpoint
-served 870 requests per second uncached and 37,700 cached, and Shiny's UI
-page 271 uncached and 41,700 cached. Those cached rates are probably
-limited by curl rather than the server.
-
-### WebSockets
-
-An R client sent messages one after another to an echo server and timed
-each round trip:
-
-| Message size | httpuv | httprs |
-|:---|---:|---:|
-| 64 bytes, median round trip | 81 µs | 81 µs |
-| 100 KB, median round trip | 564 µs | 472 µs |
-
-Small messages are limited by the R client and by R running the
-callback, so the servers tie; larger messages benefit from framing on
-Rust threads.
-
-### Under load
-
-| Scenario | Result |
-|:---|:---|
-| 1,000 concurrent connections, R handler | 100% success, 73,500 req/s |
-| 1,000 concurrent connections, fixed route | 100% success, 188,500 req/s |
-| One million requests, 64 connections | 100% success, 69,000 req/s |
-| 50 MB uploads, 4 at a time | 100% success |
-| Broadcast to 500 subscribers, 200 events | all 100,000 events delivered |
-
-The scripts are in the package's `bench/` directory on GitHub:
-`bench/run.sh` for throughput and `bench/stress.sh` for load. When you run
-the load tests, mind the client: a test that opens a new connection for
-every request runs macOS out of local ports after about 16,000 requests,
-and tests run right after it fail for reasons that have nothing to do with
-the server.
+See [Benchmarks](benchmarks.html) for measurements against httpuv and how
+to reproduce them.
 
 ## Limitations
 
-- Pipe servers (`startPipeServer()`) work on Unix only.
+- Windows, including named-pipe servers, has not been tested yet beyond
+  compiling the Rust code for it.
 - HTTP/2 is not enabled yet.
 - When the console is idle, waking R goes through later, which adds tens of
   microseconds per burst of requests compared with `service()`.

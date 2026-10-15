@@ -1,4 +1,4 @@
-Package: httprs
+Package: doorbell
 Title: Fast HTTP and WebSocket Server Built in Rust
 Version: 0.0.0.9000
 Authors@R: 
@@ -43,8 +43,8 @@ Suggests:
     websocket,
     withr
 Config/testthat/edition: 3
-URL: https://josiahparry.github.io/httprs/, https://github.com/JosiahParry/httprs
-BugReports: https://github.com/JosiahParry/httprs/issues
+URL: https://josiahparry.github.io/doorbell/, https://github.com/JosiahParry/doorbell
+BugReports: https://github.com/JosiahParry/doorbell/issues
 VignetteBuilder: knitr
 Config/Needs/website: pkgdown
 Config/roxygen2/version: 8.1.0

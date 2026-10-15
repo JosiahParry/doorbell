@@ -4,7 +4,7 @@ skip_if_not_installed("curl")
 library(curl)
 
 path_example_site <- function(...) {
-  system.file("example-static-site", ..., package = "httprs")
+  system.file("example-static-site", ..., package = "doorbell")
 }
 
 index_file_content <- raw_file_content(path_example_site("index.html"))
@@ -23,8 +23,8 @@ expect_example_site <- function(port, host = "127.0.0.1") {
 start_example_server <- function(port) {
   r <- callr::r_bg(
     function(port) {
-      ex <- system.file("example-static-site", package = "httprs")
-      httprs::runStaticServer(
+      ex <- system.file("example-static-site", package = "doorbell")
+      doorbell::runStaticServer(
         ex,
         port = port,
         background = FALSE,

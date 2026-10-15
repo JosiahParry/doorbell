@@ -5,12 +5,12 @@ skip_if_not_installed("callr")
 start_plumber2 <- function(port, file) {
   callr::r_bg(
     function(port, file) {
-      library(httprs)
-      httprs::mask_plumber2()
+      library(doorbell)
+      doorbell::mask_plumber2()
       plumber2::api(file) |>
         plumber2::api_get(
           "/echo",
-          httprs::sse_handler(function(stream, query) {
+          doorbell::sse_handler(function(stream, query) {
             stream$send(query$x)
             stream$close()
           })
@@ -19,8 +19,8 @@ start_plumber2 <- function(port, file) {
           Sys.sleep(0.05)
           "slow result"
         }) |>
-        httprs::api_cache("GET", "/slow", 60) |>
-        httprs::api_fixed("GET", "/health", httprs::fixed_response("ok")) |>
+        doorbell::api_cache("GET", "/slow", 60) |>
+        doorbell::api_fixed("GET", "/health", doorbell::fixed_response("ok")) |>
         plumber2::api_run(
           port = port,
           block = TRUE,
@@ -43,7 +43,7 @@ wait_for <- function(url, tries = 150) {
   NULL
 }
 
-test_that("plumber2 runs on httprs and streams server-sent events", {
+test_that("plumber2 runs on doorbell and streams server-sent events", {
   port <- randomPort()
   proc <- start_plumber2(
     port,
@@ -81,7 +81,9 @@ test_that("plumber2 routes can be cached and served from Rust", {
   )
   on.exit(proc$kill())
   expect_false(is.null(wait_for(local_url("/hello", port))))
-  cache_header <- function(r) curl::parse_headers_list(r$headers)$`x-httprs-cache`
+  cache_header <- function(r) {
+    curl::parse_headers_list(r$headers)$`x-doorbell-cache`
+  }
 
   # The @cache annotation: one plumber2 call per URL.
   r1 <- curl::curl_fetch_memory(local_url("/cached/a", port))
@@ -94,7 +96,10 @@ test_that("plumber2 routes can be cached and served from Rust", {
   expect_match(rawToChar(hits$content), "2")
 
   # api_cache() in code.
-  expect_identical(cache_header(curl::curl_fetch_memory(local_url("/slow", port))), "MISS")
+  expect_identical(
+    cache_header(curl::curl_fetch_memory(local_url("/slow", port))),
+    "MISS"
+  )
   r <- curl::curl_fetch_memory(local_url("/slow", port))
   expect_identical(cache_header(r), "HIT")
   expect_match(rawToChar(r$content), "slow result")
@@ -106,6 +111,9 @@ test_that("plumber2 routes can be cached and served from Rust", {
 
 test_that("plumber2 paths convert to router paths", {
   expect_identical(plumber2_path("/users/<id>"), "/users/{id}")
-  expect_identical(plumber2_path("/users/<id:int>/posts/<post>"), "/users/{id}/posts/{post}")
+  expect_identical(
+    plumber2_path("/users/<id:int>/posts/<post>"),
+    "/users/{id}/posts/{post}"
+  )
   expect_identical(plumber2_path("/files/*"), "/files/{*rest}")
 })

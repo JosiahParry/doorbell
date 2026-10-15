@@ -11,3 +11,5 @@
 ^TODO\.md$
 ^README\.md$
 ^\.github$
+^justfile$
+^vignettes/articles$

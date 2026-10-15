@@ -14,6 +14,7 @@ use std::time::{Duration, Instant, SystemTime};
 use bytes::Bytes;
 use hyper::header::HeaderValue;
 
+use crate::precompressed::Gzipped;
 use crate::runtime::lock;
 
 const REVALIDATE: Duration = Duration::from_secs(1);
@@ -28,6 +29,7 @@ pub struct CachedFile {
     pub content_type: &'static str,
     pub last_modified: HeaderValue,
     pub mtime: SystemTime,
+    pub gzipped: Gzipped,
 }
 
 /// Where a request's file lives, and its contents if they are cached.
@@ -150,6 +152,7 @@ impl Cache {
             content_type,
             last_modified,
             mtime,
+            gzipped: Gzipped::default(),
         }))
     }
 

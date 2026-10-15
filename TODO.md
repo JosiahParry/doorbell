@@ -72,8 +72,6 @@ rules out the slower string lookup and `dlsym` fallback.
 
 ## httprs
 
-- Cache the gzipped variant of cached responses, so gzip-accepting clients
-  don't re-compress a cached body on every request.
 - Benchmark harness: repeated runs with medians instead of single runs.
 - Windows pipe servers (`startPipeServer()`).
 - CRAN readiness: vendor the crates (`rextendr::vendor_pkgs()`) and depend on

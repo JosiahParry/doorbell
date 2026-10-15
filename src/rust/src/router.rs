@@ -18,6 +18,7 @@ use tokio::sync::broadcast;
 
 use crate::cache::{route_cache, RouteCache};
 use crate::error::Error;
+use crate::precompressed::{gzip_headers, Gzipped};
 use crate::response::{empty, full, status_response, Body};
 use crate::sse::SseChannel;
 
@@ -26,23 +27,28 @@ pub struct Fixed {
     status: StatusCode,
     content_type: HeaderValue,
     body: Bytes,
+    gzipped: Gzipped,
 }
 
 impl Fixed {
-    pub fn response(&self, head: bool) -> Response<Body> {
-        let body = if head {
-            empty()
+    /// With `gzip`, a compressed copy is made once and reused.
+    pub fn response(&self, head: bool, gzip: bool) -> Response<Body> {
+        let gz = if gzip {
+            self.gzipped.get(&self.body, self.content_type.to_str().ok())
         } else {
-            full(self.body.clone())
+            None
         };
-        let mut resp = Response::new(body);
+        let bytes = gz.unwrap_or(&self.body);
+        let mut resp = Response::new(if head { empty() } else { full(bytes.clone()) });
         *resp.status_mut() = self.status;
-        resp.headers_mut()
-            .insert(CONTENT_TYPE, self.content_type.clone());
+        let h = resp.headers_mut();
+        h.insert(CONTENT_TYPE, self.content_type.clone());
+        if gz.is_some() {
+            gzip_headers(h);
+        }
         resp
     }
 }
-
 #[derive(Clone)]
 pub enum Target {
     /// Index into the R-side handler list, and the route's response cache
@@ -205,6 +211,7 @@ impl HttpRouter {
             status,
             content_type,
             body: Bytes::copy_from_slice(body.as_slice()),
+            gzipped: Gzipped::default(),
         };
         Ok(self.table.insert(method, path, Target::Fixed(Arc::new(fixed)))?)
     }

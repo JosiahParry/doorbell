@@ -5,6 +5,7 @@ use extendr_api::Result;
 
 mod cache;
 mod error;
+mod precompressed;
 mod events;
 mod filecache;
 mod queue;

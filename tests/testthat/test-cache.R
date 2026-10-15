@@ -115,3 +115,27 @@ test_that("cache must be a positive number for function handlers", {
   expect_error(route(r, "GET", "/", function(req) "x", cache = "1"), "positive")
   expect_error(route(r, "GET", "/", fixed_response("x"), cache = 5), "function")
 })
+
+test_that("cache hits and fixed responses serve a precompressed body to gzip clients", {
+  big <- strrep("httprs ", 2000)
+  s <- serve(
+    router() |>
+      route("GET", "/cached", function(req) big, cache = 60) |>
+      route("GET", "/fixed", fixed_response(big)),
+    port = 0,
+    block = FALSE
+  )
+  on.exit(s$stop())
+  encoding <- function(r) curl::parse_headers_list(r$headers)$`content-encoding`
+
+  for (path in c("/cached", "/fixed")) {
+    url <- local_url(path, s$getPort())
+    fetch(url)
+    zipped <- fetch(url)
+    plain <- fetch(url, gzip = FALSE)
+    expect_identical(encoding(zipped), "gzip")
+    expect_null(encoding(plain))
+    expect_identical(rawToChar(zipped$content), big)
+    expect_identical(rawToChar(plain$content), big)
+  }
+})

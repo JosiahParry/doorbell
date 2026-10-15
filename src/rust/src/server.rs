@@ -28,6 +28,7 @@ use crate::error::{Error, Result};
 use crate::queue::{self, Event};
 use crate::request::{Reply, RequestInner};
 use crate::cache::{CachedResponse, RouteCache};
+use crate::precompressed::accepts_gzip;
 use crate::response::{error_response, status_response, Body, ResponseSpec};
 use crate::router::{method_not_allowed, HttpRouter, Match, RouteTable, Target};
 use crate::runtime::{lock, runtime};
@@ -73,9 +74,10 @@ async fn handle(
 ) -> std::result::Result<Response<Body>, Infallible> {
     let server = &ctx.server;
     let (parts, body) = req.into_parts();
+    let gzip = server.gzip && accepts_gzip(&parts.headers);
 
     let statics = server.statics.snapshot();
-    if let Some(resp) = crate::statics::serve(&statics, &parts).await {
+    if let Some(resp) = crate::statics::serve(&statics, &parts, gzip).await {
         return Ok(resp);
     }
 
@@ -89,15 +91,15 @@ async fn handle(
         let head = parts.method == Method::HEAD;
         let cacheable = parts.method == Method::GET || head;
         match router.lookup(&parts.method, parts.uri.path()) {
-            Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head)),
+            Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head, gzip)),
             Match::Found(Target::Channel(tx), _) => return Ok(subscribe(&tx)),
             Match::Found(Target::Pass { cache: Some(cache) }, _) if cacheable && !upgrade => {
                 if let Some(hit) = cache.get(&cache_key(&parts)).await {
-                    return Ok(hit.response(head, true));
+                    return Ok(hit.response(head, true, gzip));
                 }
                 let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
                 inner.set_body(Bytes::new());
-                let resp = cached(&cache, &parts, || ask_app(inner.clone(), server.clone())).await;
+                let resp = cached(&cache, &parts, gzip, || ask_app(inner.clone(), server.clone())).await;
                 return Ok(resp);
             }
             _ => {}
@@ -162,10 +164,11 @@ async fn routed(
     body: Incoming,
     ctx: &ConnCtx,
 ) -> Response<Body> {
+    let gzip = ctx.server.gzip && accepts_gzip(&parts.headers);
     let (id, cache, params) = match router.lookup(&parts.method, parts.uri.path()) {
         Match::NotFound => return status_response(404),
         Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
-        Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD),
+        Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD, gzip),
         Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
         Match::Found(Target::R { id, cache }, params) => (id, cache, params),
         Match::Found(Target::Pass { .. }, _) => return status_response(404),
@@ -174,7 +177,7 @@ async fn routed(
     // Cache hits skip building the request entirely.
     if let (Some(c), true) = (&cache, cacheable) {
         if let Some(hit) = c.get(&cache_key(&parts)).await {
-            return hit.response(parts.method == Method::HEAD, true);
+            return hit.response(parts.method == Method::HEAD, true, gzip);
         }
     }
     let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
@@ -186,7 +189,7 @@ async fn routed(
 
     match cache {
         Some(cache) if cacheable => {
-            cached(&cache, &parts, || ask_route(id, params.clone(), inner.clone())).await
+            cached(&cache, &parts, gzip, || ask_route(id, params.clone(), inner.clone())).await
         }
         _ => match ask_route(id, params, inner).await {
             Some(spec) => spec.into_response().await,
@@ -234,7 +237,7 @@ async fn ask_route(
 
 /// Serve from `cache`, calling `fetch` for the response on a miss.
 /// Concurrent misses for the same URL share one call to R.
-async fn cached<F, Fut>(cache: &RouteCache, parts: &Parts, fetch: F) -> Response<Body>
+async fn cached<F, Fut>(cache: &RouteCache, parts: &Parts, gzip: bool, fetch: F) -> Response<Body>
 where
     F: Fn() -> Fut,
     Fut: Future<Output = Option<ResponseSpec>>,
@@ -242,7 +245,7 @@ where
     let head = parts.method == Method::HEAD;
     let key = cache_key(parts);
     if let Some(hit) = cache.get(&key).await {
-        return hit.response(head, true);
+        return hit.response(head, true, gzip);
     }
 
     // A response that can't be cached is handed back through this slot, but
@@ -263,7 +266,7 @@ where
         }
     };
     match cache.try_get_with(key, init).await {
-        Ok(c) => c.response(head, false),
+        Ok(c) => c.response(head, false, gzip),
         Err(_) => {
             let own = lock(&slot).take();
             let spec = match own {

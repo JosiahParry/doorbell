@@ -22,6 +22,7 @@ use tower_http::services::ServeFile;
 
 use crate::error::{Error, Result};
 use crate::filecache::{self, CachedFile, Found};
+use crate::precompressed::gzip_headers;
 use crate::response::{empty, full, status_response, Body};
 
 /// Options for a static path. `None` means "inherit the server default".
@@ -225,7 +226,7 @@ fn has_dotdot(path: &str) -> bool {
 }
 
 /// Try to answer from a static path. `None` means the request belongs to R.
-pub async fn serve(cfg: &StaticConfig, parts: &Parts) -> Option<Response<Body>> {
+pub async fn serve(cfg: &StaticConfig, parts: &Parts, gzip: bool) -> Option<Response<Body>> {
     if cfg.paths.is_empty() || parts.headers.contains_key(UPGRADE) {
         return None;
     }
@@ -267,7 +268,7 @@ pub async fn serve(cfg: &StaticConfig, parts: &Parts) -> Option<Response<Body>> 
 
     match filecache::find(&sp.dir, rest, o.indexhtml == Some(true)).await {
         Some(Found::Cached(f)) if !parts.headers.contains_key(RANGE) => {
-            Some(cached_response(&f, o, parts))
+            Some(cached_response(&f, o, parts, gzip))
         }
         Some(Found::Cached(f)) => Some(serve_file(&f.path, o, parts).await),
         Some(Found::OnDisk(path)) => Some(serve_file(&path, o, parts).await),
@@ -278,7 +279,7 @@ pub async fn serve(cfg: &StaticConfig, parts: &Parts) -> Option<Response<Body>> 
 
 /// Answer from memory. Conditional requests are honoured; range requests
 /// never get here.
-fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts) -> Response<Body> {
+fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool) -> Response<Body> {
     let not_modified = parts
         .headers
         .get(IF_MODIFIED_SINCE)
@@ -292,11 +293,20 @@ fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts) -> Response
     if not_modified {
         *resp.status_mut() = StatusCode::NOT_MODIFIED;
     } else {
+        let gz = if gzip {
+            f.gzipped.get(&f.bytes, Some(f.content_type))
+        } else {
+            None
+        };
+        let bytes = gz.unwrap_or(&f.bytes);
         h.insert(CONTENT_TYPE, HeaderValue::from_static(f.content_type));
         h.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
-        h.insert(CONTENT_LENGTH, HeaderValue::from(f.bytes.len()));
+        h.insert(CONTENT_LENGTH, HeaderValue::from(bytes.len()));
+        if gz.is_some() {
+            gzip_headers(h);
+        }
         if parts.method != Method::HEAD {
-            *resp.body_mut() = full(f.bytes.clone());
+            *resp.body_mut() = full(bytes.clone());
         }
     }
     decorate(resp, o)

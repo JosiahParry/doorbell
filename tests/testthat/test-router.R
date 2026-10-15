@@ -168,3 +168,21 @@ test_that("request methods work from code defined outside httprs", {
   expect_equal(r$status_code, 200)
   expect_identical(rawToChar(r$content), "GET /who")
 })
+
+test_that("bodies over httprs.max_body_bytes get 413", {
+  withr::local_options(httprs.max_body_bytes = 1000)
+  s <- serve(
+    router() |> route("POST", "/up", function(req) as.character(req$body_length())),
+    port = 0,
+    block = FALSE
+  )
+  on.exit(s$stop())
+  post <- function(n) {
+    h <- curl::new_handle(postfields = strrep("x", n))
+    fetch(local_url("/up", s$getPort()), handle = h)
+  }
+  ok <- post(500)
+  expect_equal(ok$status_code, 200)
+  expect_identical(rawToChar(ok$content), "500")
+  expect_equal(post(5000)$status_code, 413)
+})

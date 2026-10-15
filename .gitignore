@@ -10,3 +10,4 @@ tests/testthat/_problems
 tests/testthat/testthat-problems.rds
 .Rproj.user
 .Rhistory
+docs

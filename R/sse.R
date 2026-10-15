@@ -112,7 +112,7 @@ sse_handler <- function(handler) {
   takes_dots <- "..." %in% names(user_formals)
   # plumber2 only passes the arguments a handler names, so the wrapper names
   # the same ones as `handler`.
-  wrapper <- function() {
+  wrapper <- function(request, ...) {
     env <- environment()
     named <- setdiff(names(formals(sys.function())), "...")
     present <- named[!vapply(

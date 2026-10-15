@@ -8,16 +8,20 @@ NULL
 #' Take up to `max` pending events, waiting up to `timeout` seconds for
 #' the first one. Returns `NULL` if there were none, otherwise the events
 #' grouped by kind (see `Batch`).
+#' @noRd
 poll_events <- function(timeout, max) .Call(wrap__poll_events, timeout, max)
 
 #' File descriptor (socket on Windows) that becomes readable when events
 #' are pending, for `later::later_fd()`.
+#' @noRd
 doorbell_fd <- function() .Call(wrap__doorbell_fd)
 
 #' Expects UTF-8 input; see `encodeURI()` in R/utils.R.
+#' @noRd
 encode_uri <- function(value) .Call(wrap__encode_uri, value)
 
 #' Expects UTF-8 input; see `encodeURIComponent()` in R/utils.R.
+#' @noRd
 encode_uri_component <- function(value) .Call(wrap__encode_uri_component, value)
 
 #' @rdname encodeURI
@@ -195,9 +199,9 @@ HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
 #'
 HttpServer <- new.env(parent = emptyenv())
 
-HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app)
+HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body)
 
-HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app)
+HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body)
 
 HttpServer$id <- function() .Call(wrap__HttpServer__id, self)
 

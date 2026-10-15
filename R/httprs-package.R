@@ -1,3 +1,21 @@
+#' @section Options:
+#' Set these before starting a server.
+#'
+#' * `httprs.max_body_bytes`: the largest request body accepted, in bytes.
+#'   Larger requests get a 413 response, before the body is read when the
+#'   client declares its size. Default: no limit.
+#' * `httprs.gzip`: compress responses for clients that accept gzip.
+#'   Default: `TRUE`.
+#' * `httprs.cache_max_bytes`: memory each cached route may use for
+#'   responses. Default: 64 MB.
+#'
+#' Environment variables, read when the first server starts:
+#'
+#' * `HTTPRS_THREADS`: Rust worker threads. Default: the number of cores,
+#'   up to 4.
+#' * `HTTPRS_SPIN_US`: how long R spins waiting for the next request before
+#'   sleeping, in microseconds, while serving. Default: 50.
+#'
 #' @keywords internal
 #' @useDynLib httprs, .registration = TRUE
 #' @importFrom R6 R6Class

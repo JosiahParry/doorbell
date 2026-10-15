@@ -1,0 +1,133 @@
+---
+title: "How httprs works"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{How httprs works}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", eval = FALSE)
+```
+
+R runs one thing at a time. A web server for R is fast to the extent that
+it keeps work off R's thread, and costs little whenever R has to be
+involved. This article explains how httprs does both, and how we measured
+it.
+
+![How a request moves through httprs: Rust threads handle connections, parsing, static files, routing and caching; only requests that need R cross the event channel to R's main thread.](../man/figures/architecture.svg){width=100%}
+
+## Two kinds of threads
+
+**Rust threads** do everything that doesn't need R. A
+[tokio](https://tokio.rs) runtime accepts connections;
+[hyper](https://hyper.rs) parses HTTP/1.1, handles keep-alive and pipelining,
+and upgrades WebSockets; [tower-http](https://github.com/tower-rs/tower-http)
+compresses responses and serves files. httprs adds the router, the response
+cache, the static file cache, and server-sent event streams. All of it runs
+in parallel on a small pool of threads (`HTTPRS_THREADS`, by default the
+number of cores up to four).
+
+**R's main thread** runs your handlers, and nothing else.
+
+## Handing requests to R
+
+When a request needs R, a Rust thread puts it on a channel and waits for a
+reply. R takes requests off the channel in batches, runs the handlers, and
+calls `respond()`, which sends the response back on a one-shot channel to
+the waiting Rust thread. Rust writes it to the client while R moves on.
+
+R gets requests in one of two ways:
+
+- **While serving** (`serve()`, `runServer()`, `service()`), R blocks
+  waiting on the channel itself. A request wakes it directly, and when
+  traffic is heavy it spins briefly before sleeping so the next request
+  doesn't pay for a wake-up.
+- **While the console is idle**, a background server still works. When
+  requests arrive, a Rust task writes a byte to a socket that
+  `later::later_fd()` watches, and later runs a callback that drains the
+  channel. Bursts of requests ring the bell once.
+
+httpuv takes a different approach: every request travels through later
+several times (setting up the request environment, `onHeaders`, each chunk
+of the body, and the call itself). httprs makes one trip per request, and
+only that trip runs R code.
+
+## Requests stay in Rust
+
+The request object R receives is a handle to Rust data, built with
+[extendr](https://extendr.github.io). `req$header("x")` or `req$body()`
+reads from Rust when called; nothing is copied into R until a handler asks
+for it. A request body stays in Rust until `req$body()` is called, which is
+why uploads are several times faster than with httpuv.
+
+For httpuv-style apps, httprs still builds the full Rook environment they
+expect, but in a single pass: all the variables come back from Rust as one
+character vector and one call to `list2env()`.
+
+## What never touches R
+
+Each of these is answered on a Rust thread, at the same speed whether R is
+idle or busy running a long computation:
+
+- static files (small files from a memory cache, checked for changes once
+  a second; large files and range requests streamed from disk);
+- unmatched routes (404) and unsupported methods (405);
+- `fixed_response()` routes;
+- cache hits on routes with `cache =`;
+- subscriptions to an `sse_channel()`, and delivery of each published event;
+- WebSocket framing and keep-alive comments on event streams.
+
+## Benchmarks
+
+All numbers come from one Apple Silicon laptop, with the load generator on
+the same machine. Each server ran in its own R process. Unless noted,
+[oha](https://github.com/hatoo/oha) sent requests over 32 keep-alive
+connections. httpuv was measured in its faster mode (R spinning the later
+loop), and httprs in `service()`. Treat differences under about 10% as
+noise.
+
+| Workload | httpuv | httprs, drop-in | httprs, router |
+|:---|---:|---:|---:|
+| Text response from R | 35,400 | 54,600 | 79,200 |
+| Read a header | 34,800 | 50,300 | 55,700 |
+| 10 KB response | 29,900 | 51,800 | 72,100 |
+| 10 KB upload | 5,400 | 23,300 | 50,500 |
+| 45 KB JSON built per request | 5,400 | 11,900 | 12,500 |
+| Static file | 30,100 | 170,700 | 181,800 |
+| Fixed response or cache hit | | | 183,000 |
+
+Median latency over a single connection was about 106 µs for httpuv, 61 µs
+for the drop-in path and 54 µs for the router.
+
+For responses over about 40 KB, oha's results depend on how the server
+frames the body, so those comparisons use curl instead: thousands of
+requests, 32 in parallel. Measured that way, a 45 KB plumber2 endpoint
+served 870 requests per second uncached and 37,700 cached, and Shiny's UI
+page 271 uncached and 41,700 cached. Those cached rates are probably
+limited by curl rather than the server.
+
+### Under load
+
+| Scenario | Result |
+|:---|:---|
+| 1,000 concurrent connections, R handler | 100% success, 73,500 req/s |
+| 1,000 concurrent connections, fixed route | 100% success, 188,500 req/s |
+| One million requests, 64 connections | 100% success, 69,000 req/s |
+| 50 MB uploads, 4 at a time | 100% success |
+| Broadcast to 500 subscribers, 200 events | all 100,000 events delivered |
+
+The scripts are in the package's `bench/` directory on GitHub:
+`bench/run.sh` for throughput and `bench/stress.sh` for load. When you run
+the load tests, mind the client: a test that opens a new connection for
+every request runs macOS out of local ports after about 16,000 requests,
+and tests run right after it fail for reasons that have nothing to do with
+the server.
+
+## Limitations
+
+- Pipe servers (`startPipeServer()`) work on Unix only.
+- HTTP/2 is not enabled yet.
+- When the console is idle, waking R goes through later, which adds tens of
+  microseconds per burst of requests compared with `service()`.

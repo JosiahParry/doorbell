@@ -63,12 +63,14 @@ fn decode_keep_reserved(s: &str) -> String {
 }
 
 /// Expects UTF-8 input; see `encodeURI()` in R/utils.R.
+/// @noRd
 #[extendr]
 fn encode_uri(value: Strings) -> Strings {
     map_strings(value, |s| utf8_percent_encode(s, URI).to_string())
 }
 
 /// Expects UTF-8 input; see `encodeURIComponent()` in R/utils.R.
+/// @noRd
 #[extendr]
 fn encode_uri_component(value: Strings) -> Strings {
     map_strings(value, |s| utf8_percent_encode(s, COMPONENT).to_string())

@@ -7,14 +7,15 @@ Authors@R:
       person("Posit, PBC", role = "cph",
              comment = "tests and example site adapted from httpuv")
     )
-Description: An HTTP and WebSocket server for R built on 'tokio' and
-    'hyper'. All networking, parsing, static file serving and WebSocket
-    framing run on Rust threads; R only runs application code. Provides
-    a drop-in replacement for the 'httpuv' API.
+Description: An HTTP and WebSocket server for R built on 'tokio', 'hyper'
+    and 'tower'. Networking, routing, static files, response caching,
+    compression and WebSocket framing run on Rust threads, so R only runs
+    application code. Implements the 'httpuv' API, so existing 'shiny',
+    'plumber2', 'fiery' and 'ambiorix' apps run on it unchanged, and adds
+    a native router, cached and fixed routes, and server-sent events.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 8.1.0
 Config/rextendr/version: 0.5.0
 SystemRequirements: Cargo (Rust's package manager), rustc >= 1.80.0, xz
 Depends: 
@@ -26,14 +27,22 @@ Imports:
     stats,
     utils
 Suggests:
+    ambiorix,
     callr,
     coro,
     curl,
     fiery,
-    ambiorix,
     httpuv,
+    knitr,
     plumber2,
+    rmarkdown,
     shiny,
     testthat (>= 3.0.0),
-    websocket
+    websocket,
+    withr
 Config/testthat/edition: 3
+URL: https://josiahparry.github.io/httprs/, https://github.com/JosiahParry/httprs
+BugReports: https://github.com/JosiahParry/httprs/issues
+VignetteBuilder: knitr
+Config/Needs/website: pkgdown
+Config/roxygen2/version: 8.1.0

@@ -76,14 +76,8 @@ rules out the slower string lookup and `dlsym` fallback.
   don't re-compress a cached body on every request.
 - Benchmark harness: repeated runs with medians instead of single runs.
 - Windows pipe servers (`startPipeServer()`).
-- CRAN readiness: vendor crates, man pages, `R CMD check`.
-- `test-frame-completion.R` ("a close message with no payload is processed")
-  is flaky under full-suite load: it allows one `later::run_now(0.5)` for the
-  WebSocket close to reach R, and the `later_fd()` doorbell's extra thread hop
-  sometimes misses that window. Input handlers (above) would fix the cause.
+- CRAN readiness: vendor the crates (`rextendr::vendor_pkgs()`) and depend on
+  an extendr release from crates.io instead of git. `R CMD check` passes with
+  one NOTE, for the `unlockBinding()` that `mask_httpuv()` needs.
 - `print.staticPath` and friends are defined by both httprs and httpuv, so
   loading both prints "S3 methods overwritten". Consider not registering them.
-- Large uploads: four simultaneous 50 MB bodies peak near 1.2 GB RSS (freed
-  afterwards). Collecting into a buffer sized from `Content-Length` would
-  avoid the extra copy, and a `max_body` setting answering 413 would protect
-  servers from oversized bodies.

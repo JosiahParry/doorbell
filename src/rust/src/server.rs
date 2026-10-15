@@ -19,7 +19,7 @@ use tower::ServiceBuilder;
 use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 use tower_http::compression::CompressionLayer;
 use tokio::io::{AsyncRead, AsyncWrite};
-use bytes::Bytes;
+use bytes::{Bytes, BytesMut};
 use hyper::header::HeaderValue;
 use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
@@ -42,6 +42,8 @@ pub struct ServerShared {
     pub on_headers: bool,
     pub websockets: bool,
     pub gzip: bool,
+    /// Largest request body accepted, in bytes; larger ones get 413.
+    pub max_body: u64,
     pub router: Option<RouteTable>,
     /// The router sits in front of an httpuv-style app; unmatched requests
     /// go to the app instead of getting 404.
@@ -94,7 +96,7 @@ async fn handle(
                     return Ok(hit.response(head, true));
                 }
                 let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
-                let _ = inner.body.set(Bytes::new());
+                inner.set_body(Bytes::new());
                 let resp = cached(&cache, &parts, || ask_app(inner.clone(), server.clone())).await;
                 return Ok(resp);
             }
@@ -107,7 +109,7 @@ async fn handle(
     // Without a body there is nothing to wait for between the headers and
     // the request, so R runs `onHeaders` and `call` in one trip.
     if server.on_headers && !upgrade && !has_body(&parts.headers) {
-        let _ = inner.body.set(Bytes::new());
+        inner.set_body(Bytes::new());
         let ev = Event::Full {
             server: server.id,
             req: inner.clone(),
@@ -136,11 +138,11 @@ async fn handle(
         return Ok(ws::upgrade(req, inner, server.clone()));
     }
 
-    let bytes = match body.collect().await {
-        Ok(b) => b.to_bytes(),
-        Err(_) => return Ok(status_response(400)),
+    let bytes = match read_body(body, &parts.headers, server.max_body).await {
+        Ok(b) => b,
+        Err(resp) => return Ok(resp),
     };
-    let _ = inner.body.set(bytes);
+    inner.set_body(bytes);
 
     let ev = Event::Request {
         server: server.id,
@@ -176,11 +178,11 @@ async fn routed(
         }
     }
     let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
-    let bytes = match body.collect().await {
-        Ok(b) => b.to_bytes(),
-        Err(_) => return status_response(400),
+    let bytes = match read_body(body, &parts.headers, ctx.server.max_body).await {
+        Ok(b) => b,
+        Err(resp) => return resp,
     };
-    let _ = inner.body.set(bytes);
+    inner.set_body(bytes);
 
     match cache {
         Some(cache) if cacheable => {
@@ -353,6 +355,7 @@ struct Settings {
     on_headers: bool,
     websockets: bool,
     gzip: bool,
+    max_body: u64,
     router: Option<RouteTable>,
     app: bool,
     statics: StaticConfig,
@@ -366,6 +369,7 @@ impl Settings {
             on_headers: self.on_headers,
             websockets: self.websockets,
             gzip: self.gzip,
+            max_body: self.max_body,
             router: self.router,
             app: self.app,
             shutdown: CancellationToken::new(),
@@ -388,6 +392,7 @@ impl HttpServer {
         static_options: Robj,
         router: Robj,
         app: bool,
+        max_body: f64,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -397,6 +402,7 @@ impl HttpServer {
             statics: build_statics(&static_paths, &static_options)?,
             router: route_table(&router)?,
             app,
+            max_body: body_limit(max_body),
         };
         Ok(start_tcp(settings, host, port)?)
     }
@@ -414,6 +420,7 @@ impl HttpServer {
         static_options: Robj,
         router: Robj,
         app: bool,
+        max_body: f64,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -423,6 +430,7 @@ impl HttpServer {
             statics: build_statics(&static_paths, &static_options)?,
             router: route_table(&router)?,
             app,
+            max_body: body_limit(max_body),
         };
         Ok(start_pipe(settings, name, mask)?)
     }
@@ -571,4 +579,39 @@ fn has_body(headers: &HeaderMap) -> bool {
         || headers
             .get(hyper::header::CONTENT_LENGTH)
             .is_some_and(|v| v.as_bytes() != b"0")
+}
+
+/// `max_body` from R: a positive finite number of bytes, or no limit.
+fn body_limit(max_body: f64) -> u64 {
+    if max_body.is_finite() && max_body > 0.0 {
+        max_body as u64
+    } else {
+        u64::MAX
+    }
+}
+
+/// Read a request body into one buffer, sized from `Content-Length` when
+/// the client sends it. A body over `limit` bytes is answered with 413.
+async fn read_body(body: Incoming, headers: &HeaderMap, limit: u64) -> std::result::Result<Bytes, Response<Body>> {
+    let declared = headers
+        .get(hyper::header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse::<u64>().ok());
+    if declared.is_some_and(|n| n > limit) {
+        return Err(status_response(413));
+    }
+    // Trust Content-Length for the first allocation only up to 64 MB.
+    let capacity = declared.unwrap_or(0).min(64 * 1024 * 1024) as usize;
+    let mut buf = BytesMut::with_capacity(capacity);
+    let mut body = body;
+    while let Some(frame) = body.frame().await {
+        let frame = frame.map_err(|_| status_response(400))?;
+        if let Ok(data) = frame.into_data() {
+            if (buf.len() + data.len()) as u64 > limit {
+                return Err(status_response(413));
+            }
+            buf.extend_from_slice(&data);
+        }
+    }
+    Ok(buf.freeze())
 }

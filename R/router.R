@@ -232,7 +232,8 @@ RouterServer <- R6Class(
             paths,
             opts,
             compiled$table,
-            FALSE
+            FALSE,
+            max_body_bytes()
           )
         }
       )

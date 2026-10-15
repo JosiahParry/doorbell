@@ -23,6 +23,7 @@ use events::Batch;
 /// Take up to `max` pending events, waiting up to `timeout` seconds for
 /// the first one. Returns `NULL` if there were none, otherwise the events
 /// grouped by kind (see `Batch`).
+/// @noRd
 #[extendr]
 fn poll_events(timeout: f64, max: i32) -> Result<Robj> {
     let events = queue::events().map_err(|e| Error::Other(e.to_string()))?;
@@ -41,6 +42,7 @@ fn poll_events(timeout: f64, max: i32) -> Result<Robj> {
 
 /// File descriptor (socket on Windows) that becomes readable when events
 /// are pending, for `later::later_fd()`.
+/// @noRd
 #[extendr]
 fn doorbell_fd() -> Result<i32> {
     let events = queue::events().map_err(|e| Error::Other(e.to_string()))?;

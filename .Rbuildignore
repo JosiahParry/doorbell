@@ -3,3 +3,11 @@
 ^src/rust/target$
 ^src/Makevars$
 ^src/Makevars\.win$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^bench$
+^branding$
+^TODO\.md$
+^README\.md$
+^\.github$

@@ -1,6 +1,6 @@
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
 use extendr_api::prelude::*;
@@ -34,7 +34,9 @@ pub struct RequestInner {
     pub headers: HeaderMap,
     pub local: Option<SocketAddr>,
     pub peer: Option<SocketAddr>,
-    pub body: OnceLock<Bytes>,
+    /// Released once the response is sent: R can keep the request object
+    /// alive long after, and its GC cannot see how large the body is.
+    body: Mutex<Bytes>,
     reply: Mutex<Option<oneshot::Sender<Reply>>>,
 }
 
@@ -59,7 +61,7 @@ impl RequestInner {
             headers: parts.headers.clone(),
             local,
             peer,
-            body: OnceLock::new(),
+            body: Mutex::new(Bytes::new()),
             reply: Mutex::new(None),
         }
     }
@@ -72,6 +74,9 @@ impl RequestInner {
     }
 
     fn reply(&self, r: Reply) -> bool {
+        if matches!(r, Reply::Respond(_)) {
+            self.set_body(Bytes::new());
+        }
         match lock(&self.reply).take() {
             Some(tx) => tx.send(r).is_ok(),
             None => false,
@@ -111,8 +116,12 @@ impl RequestInner {
         )
     }
 
-    pub fn body_bytes(&self) -> &[u8] {
-        self.body.get().map(|b| b.as_ref()).unwrap_or(&[])
+    pub fn set_body(&self, body: Bytes) {
+        *lock(&self.body) = body;
+    }
+
+    pub fn body_bytes(&self) -> Bytes {
+        lock(&self.body).clone()
     }
 }
 
@@ -173,7 +182,7 @@ impl HttpRequest {
 
     /// The request body as a raw vector.
     fn body(&self) -> Raw {
-        Raw::from_bytes(self.inner.body_bytes())
+        Raw::from_bytes(&self.inner.body_bytes())
     }
 
     fn body_length(&self) -> f64 {

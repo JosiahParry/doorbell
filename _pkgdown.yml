@@ -1,0 +1,106 @@
+url: https://josiahparry.github.io/httprs/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    primary: "#a25c29"
+    link-color: "#8a4b1f"
+    body-bg: "#fcfaf9"
+    body-color: "#231a14"
+    border-radius: 0.4rem
+    base_font: {google: "IBM Plex Sans"}
+    heading_font: {google: "IBM Plex Sans"}
+    code_font: {google: "IBM Plex Mono"}
+    headings-font-weight: 600
+
+home:
+  title: "httprs: a fast HTTP server for R, written in Rust"
+  description: >
+    Run Shiny, plumber2, fiery and ambiorix apps faster without changing
+    them, or build new apps with routing, caching and server-sent events
+    in Rust.
+
+navbar:
+  structure:
+    left: [intro, frameworks, sse, articles, reference]
+    right: [search, github, lightswitch]
+  components:
+    frameworks:
+      text: Existing frameworks
+      href: articles/frameworks.html
+    sse:
+      text: Server-sent events
+      href: articles/sse.html
+    articles:
+      text: More
+      menu:
+        - text: How httprs works
+          href: articles/architecture.html
+
+articles:
+  - title: Guides
+    navbar: ~
+    contents:
+      - httprs
+      - frameworks
+      - sse
+      - architecture
+
+reference:
+  - title: Build an app
+    desc: >
+      Routes are matched in Rust; R only runs the handlers that need it.
+    contents:
+      - router
+      - serve
+      - http_response
+      - HttpRequest
+      - RouterServer
+
+  - title: Server-sent events
+    contents:
+      - sse
+      - sse_channel
+      - sse_upgrade
+      - SseStream
+      - SseChannel
+
+  - title: Existing frameworks
+    desc: >
+      Run apps built on httpuv on httprs, and serve some of their routes
+      from Rust.
+    contents:
+      - mask_fiery
+      - mask_httpuv
+      - api_cache
+
+  - title: httpuv-compatible API
+    desc: >
+      The functions and classes httpuv provides, implemented on httprs.
+    contents:
+      - startServer
+      - stopServer
+      - runServer
+      - service
+      - interrupt
+      - WebSocket
+      - staticPath
+      - staticPathOptions
+      - runStaticServer
+      - randomPort
+      - encodeURI
+      - rawToBase64
+      - ipFamily
+
+  - title: Internals
+    contents:
+      - httprs-package
+      - Server
+      - WebServer
+      - PipeServer
+      - HttpServer
+      - HttpRouter
+      - WsHandle
+      - as.staticPath
+      - getRNGState

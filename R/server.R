@@ -164,7 +164,8 @@ WebServer <- R6Class(
           paths,
           opts,
           build_front_router(front_routes(app)),
-          TRUE
+          TRUE,
+          max_body_bytes()
         )
       })
       private$port <- private$handle$port()
@@ -210,7 +211,8 @@ PipeServer <- R6Class(
           paths,
           opts,
           build_front_router(front_routes(app)),
-          TRUE
+          TRUE,
+          max_body_bytes()
         )
       })
       private$name <- normalizePath(name)
@@ -224,6 +226,8 @@ PipeServer <- R6Class(
 )
 
 use_gzip <- function() isTRUE(getOption("httprs.gzip", TRUE))
+
+max_body_bytes <- function() as.numeric(getOption("httprs.max_body_bytes", Inf))
 
 #' Create an HTTP/WebSocket server
 #'

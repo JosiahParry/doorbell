@@ -77,3 +77,9 @@ rules out the slower string lookup and `dlsym` fallback.
 - Benchmark harness: repeated runs with medians instead of single runs.
 - Windows pipe servers (`startPipeServer()`).
 - CRAN readiness: vendor crates, man pages, `R CMD check`.
+- `test-frame-completion.R` ("a close message with no payload is processed")
+  is flaky under full-suite load: it allows one `later::run_now(0.5)` for the
+  WebSocket close to reach R, and the `later_fd()` doorbell's extra thread hop
+  sometimes misses that window. Input handlers (above) would fix the cause.
+- `print.staticPath` and friends are defined by both httprs and httpuv, so
+  loading both prints "S3 methods overwritten". Consider not registering them.

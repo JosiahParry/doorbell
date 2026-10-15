@@ -62,6 +62,105 @@ sse_channel <- function(capacity = 256L) {
   SseChannel$new(as.integer(capacity))
 }
 
+#' Server-sent events in existing frameworks
+#'
+#' `sse_upgrade()` answers the current request with an event stream from
+#' inside any framework running on httprs (see [mask_fiery()],
+#' [mask_plumber2()]). `request` is a Rook environment or anything holding one
+#' as `$origin`, such as a reqres request in fiery and plumber2. `setup` works
+#' as in [sse()]. Whatever response the framework sends afterwards is ignored.
+#'
+#' `sse_handler()` turns `function(stream, ...)` into a plumber2 handler that
+#' does this. The function is called with the stream plus any of plumber2's
+#' handler arguments it names (`request`, `query`, path parameters, ...).
+#'
+#' With httprs loaded, plumber2 annotation files can also use the `@sse` tag:
+#'
+#' ```
+#' #* @get /ticks
+#' #* @sse
+#' function(stream) {
+#'   stream$send("hello")
+#' }
+#' ```
+#'
+#' @param request The framework's request object.
+#' @param setup A function of one argument, the stream.
+#' @param handler A function whose first argument is the stream.
+#' @return `sse_upgrade()` returns `TRUE`, invisibly. `sse_handler()` returns a
+#'   plumber2 handler.
+#' @export
+sse_upgrade <- function(request, setup) {
+  req <- httprs_request(request)
+  if (is.null(req)) {
+    stop(
+      "Server-sent events need the app to run on httprs. ",
+      "Call mask_fiery() or mask_plumber2() before starting it.",
+      call. = FALSE
+    )
+  }
+  start_sse(req, setup)
+  invisible(TRUE)
+}
+
+#' @rdname sse_upgrade
+#' @export
+sse_handler <- function(handler) {
+  force(handler)
+  user_formals <- formals(handler)[-1]
+  wanted <- setdiff(names(user_formals), "...")
+  takes_dots <- "..." %in% names(user_formals)
+  # plumber2 only passes the arguments a handler names, so the wrapper names
+  # the same ones as `handler`.
+  wrapper <- function() {
+    env <- environment()
+    named <- setdiff(names(formals(sys.function())), "...")
+    present <- named[!vapply(
+      named,
+      function(nm) do.call(missing, list(as.name(nm)), envir = env),
+      logical(1)
+    )]
+    args <- mget(present, envir = env)
+    pass <- args[names(args) %in% wanted]
+    if (takes_dots) {
+      pass <- c(pass, list(...))
+    }
+    sse_upgrade(args$request, function(stream) {
+      do.call(handler, c(list(stream), pass))
+    })
+    getExportedValue("plumber2", "Break")
+  }
+  formals(wrapper) <- c(
+    alist(request = ),
+    user_formals[setdiff(wanted, "request")],
+    alist(... = )
+  )
+  wrapper
+}
+
+# The httprs request behind a framework's request object.
+httprs_request <- function(x) {
+  if (inherits(x, "HttpRequest")) {
+    return(x)
+  }
+  if (is.environment(x) && exists("httprs.request", envir = x, inherits = FALSE)) {
+    return(get("httprs.request", envir = x))
+  }
+  origin <- tryCatch(x$origin, error = function(e) NULL)
+  if (is.environment(origin) && exists("httprs.request", envir = origin, inherits = FALSE)) {
+    return(get("httprs.request", envir = origin))
+  }
+  NULL
+}
+
+register_plumber2_tag <- function(...) {
+  add_tag <- getExportedValue("plumber2", "add_plumber2_tag")
+  add_tag("sse", function(block, call, tags, values, env) {
+    block$handler <- sse_handler(block$handler)
+    block
+  })
+}
+
 start_sse <- function(req, setup) {
   stream <- req$start_sse()
   if (!stream$is_open()) {

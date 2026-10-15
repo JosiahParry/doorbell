@@ -78,6 +78,8 @@ rook_env <- function(req) {
   env$rook.input <- if (r$has_body) body_stream(req) else null_stream
   env$rook.errors <- error_stream
   env$httpuv.version <- httprs_version()
+  # Lets apps reach httprs features, e.g. sse_upgrade() from a reqres request.
+  env$httprs.request <- req
   env
 }
 

@@ -154,3 +154,17 @@ test_that("invalid routes are rejected when serving", {
     serve(router() |> route("GET", "/a/{x", function(req) "x"), port = 0, block = FALSE)
   )
 })
+
+test_that("request methods work from code defined outside httprs", {
+  # Handlers written by users live outside the package namespace, where
+  # `req$...` only works if the S3 methods are registered.
+  handler <- evalq(
+    function(req) paste(req$method(), req$path()),
+    new.env(parent = globalenv())
+  )
+  s <- serve(router() |> route("GET", "/who", handler), port = 0, block = FALSE)
+  on.exit(s$stop())
+  r <- fetch(local_url("/who", s$getPort()))
+  expect_equal(r$status_code, 200)
+  expect_identical(rawToChar(r$content), "GET /who")
+})

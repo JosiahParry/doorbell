@@ -39,6 +39,65 @@ test_that("fiery apps run on httprs with mask_fiery()", {
   expect_identical(rawToChar(r$content), "fiery on /hello")
 })
 
+wait_for_server <- function(url, tries = 100) {
+  for (i in seq_len(tries)) {
+    r <- tryCatch(curl::curl_fetch_memory(url), error = function(e) NULL)
+    if (!is.null(r)) {
+      return(r)
+    }
+    Sys.sleep(0.1)
+  }
+  NULL
+}
+
+test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("websocket")
+  port <- randomPort()
+  proc <- callr::r_bg(
+    function(port) {
+      httprs::mask_shiny()
+      app <- shiny::shinyApp(
+        shiny::fluidPage(shiny::textOutput("out")),
+        function(input, output, session) {
+          output$out <- shiny::renderText("hello from shiny")
+        }
+      )
+      shiny::runApp(app, port = port, launch.browser = FALSE, quiet = TRUE)
+    },
+    args = list(port = port)
+  )
+  on.exit(proc$kill())
+
+  page <- wait_for_server(local_url("/", port))
+  expect_false(is.null(page))
+  expect_equal(page$status_code, 200)
+  expect_match(rawToChar(page$content), "shiny", fixed = TRUE)
+
+  # A Shiny session: the server answers a WebSocket connection with its
+  # config, then renders outputs once the client sends its inputs.
+  messages <- character()
+  ws <- websocket::WebSocket$new(
+    sprintf("ws://127.0.0.1:%d/websocket/", port),
+    autoConnect = FALSE
+  )
+  ws$onMessage(function(event) messages <<- c(messages, event$data))
+  ws$onOpen(function(event) {
+    ws$send('{"method":"init","data":{".clientdata_output_out_hidden":false}}')
+  })
+  ws$connect()
+  start <- Sys.time()
+  while (
+    !any(grepl("hello from shiny", messages, fixed = TRUE)) &&
+      difftime(Sys.time(), start, units = "secs") < 10
+  ) {
+    later::run_now(0.05)
+  }
+  ws$close()
+  expect_true(any(grepl("config", messages, fixed = TRUE)))
+  expect_true(any(grepl("hello from shiny", messages, fixed = TRUE)))
+})
+
 test_that("mask_httpuv() rebinds fiery's imports and unmask_httpuv() restores them", {
   imports <- parent.env(asNamespace("fiery"))
   masked <- mask_httpuv("fiery")

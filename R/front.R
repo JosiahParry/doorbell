@@ -9,7 +9,7 @@
 # (see api_cache()).
 
 front_routes <- function(app) {
-  routes <- app_member(app, "httprsRoutes")
+  routes <- c(app_member(app, "httprsRoutes"), .httprs$front_extra)
   fire <- tryCatch(environment(app_member(app, "call"))$self, error = function(e) NULL)
   if (inherits(fire, "Fire")) {
     routes <- c(routes, fire$get_data("httprs_routes"))

@@ -66,6 +66,9 @@ unmask_httpuv <- function(pkg) {
     rebind(env, name, masked[[name]])
   }
   .httprs$masked[[pkg]] <- NULL
+  if (pkg == "shiny") {
+    .httprs$front_extra <- NULL
+  }
   invisible(names(masked))
 }
 
@@ -75,6 +78,11 @@ unmask_httpuv <- function(pkg) {
 #' been tested with. Call one before starting the app. plumber2 runs on fiery,
 #' so `mask_plumber2()` masks fiery. ambiorix calls `httpuv::fn()` directly, so
 #' `mask_ambiorix()` masks httpuv itself, for every package in the session.
+#'
+#' @param cache_page Seconds to cache Shiny's rendered UI page in Rust, or
+#'   `NULL` (the default) for no caching. Only use it when `ui` doesn't depend
+#'   on the request (a `ui` written as `function(req)` usually does). Applies to
+#'   apps started after the call.
 #'
 #' @return The names of the rebound functions, invisibly.
 #' @examples
@@ -96,8 +104,16 @@ mask_plumber2 <- function() {
 
 #' @rdname mask_fiery
 #' @export
-mask_shiny <- function() {
-  mask_httpuv(require_framework("shiny"))
+mask_shiny <- function(cache_page = NULL) {
+  pkg <- require_framework("shiny")
+  if (!is.null(cache_page)) {
+    if (!is.numeric(cache_page) || length(cache_page) != 1 || is.na(cache_page) || cache_page <= 0) {
+      stop("`cache_page` must be a positive number of seconds.", call. = FALSE)
+    }
+    # Applies to apps Shiny starts from now on; see front_routes().
+    .httprs$front_extra <- list(front_route("GET", "/", cache = cache_page))
+  }
+  mask_httpuv(pkg)
 }
 
 #' @rdname mask_fiery

@@ -5,7 +5,9 @@ impl <- args[[1]]
 port <- as.integer(args[[2]])
 
 library(shiny)
-if (impl == "httprs") {
+if (impl == "httprs-cache") {
+  httprs::mask_shiny(cache_page = 60)
+} else if (impl == "httprs") {
   httprs::mask_shiny()
 }
 

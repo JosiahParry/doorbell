@@ -16,6 +16,7 @@
 .httprs$version <- NULL
 .httprs$all <- list()
 .httprs$masked <- list()
+.httprs$front_extra <- NULL
 
 httprs_version <- function() {
   if (is.null(.httprs$version)) {

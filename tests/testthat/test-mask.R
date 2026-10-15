@@ -50,13 +50,13 @@ wait_for_server <- function(url, tries = 100) {
   NULL
 }
 
-test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
-  skip_if_not_installed("shiny")
-  skip_if_not_installed("websocket")
+# Start a Shiny app on httprs and run one session over WebSocket. Returns
+# the page response and the session's messages.
+shiny_session <- function(cache_page = NULL) {
   port <- randomPort()
   proc <- callr::r_bg(
-    function(port) {
-      httprs::mask_shiny()
+    function(port, cache_page) {
+      httprs::mask_shiny(cache_page = cache_page)
       app <- shiny::shinyApp(
         shiny::fluidPage(shiny::textOutput("out")),
         function(input, output, session) {
@@ -65,14 +65,12 @@ test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
       )
       shiny::runApp(app, port = port, launch.browser = FALSE, quiet = TRUE)
     },
-    args = list(port = port)
+    args = list(port = port, cache_page = cache_page)
   )
   on.exit(proc$kill())
 
   page <- wait_for_server(local_url("/", port))
-  expect_false(is.null(page))
-  expect_equal(page$status_code, 200)
-  expect_match(rawToChar(page$content), "shiny", fixed = TRUE)
+  again <- curl::curl_fetch_memory(local_url("/", port))
 
   # A Shiny session: the server answers a WebSocket connection with its
   # config, then renders outputs once the client sends its inputs.
@@ -94,8 +92,28 @@ test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
     later::run_now(0.05)
   }
   ws$close()
-  expect_true(any(grepl("config", messages, fixed = TRUE)))
-  expect_true(any(grepl("hello from shiny", messages, fixed = TRUE)))
+  list(page = page, again = again, messages = messages)
+}
+
+test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("websocket")
+  s <- shiny_session()
+  expect_false(is.null(s$page))
+  expect_equal(s$page$status_code, 200)
+  expect_match(rawToChar(s$page$content), "shiny", fixed = TRUE)
+  expect_true(any(grepl("config", s$messages, fixed = TRUE)))
+  expect_true(any(grepl("hello from shiny", s$messages, fixed = TRUE)))
+})
+
+test_that("mask_shiny(cache_page = ) serves the page from Rust and sessions still work", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("websocket")
+  s <- shiny_session(cache_page = 60)
+  headers <- curl::parse_headers_list(s$again$headers)
+  expect_identical(headers$`x-httprs-cache`, "HIT")
+  expect_identical(s$again$content, s$page$content)
+  expect_true(any(grepl("hello from shiny", s$messages, fixed = TRUE)))
 })
 
 test_that("ambiorix apps run on httprs with mask_ambiorix()", {

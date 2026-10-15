@@ -28,7 +28,9 @@ Environment variables, read when the first server starts:
 \item \code{HTTPRS_THREADS}: Rust worker threads. Default: the number of cores,
 up to 4.
 \item \code{HTTPRS_SPIN_US}: how long R spins waiting for the next request before
-sleeping, in microseconds, while serving. Default: 50.
+sleeping, in microseconds, while serving. Spinning saves the cost of
+waking R (about 12 microseconds) when requests or messages arrive in quick
+succession; set 0 to use the least CPU. Default: 200.
 }
 }
 

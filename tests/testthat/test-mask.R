@@ -52,10 +52,13 @@ wait_for_server <- function(url, tries = 100) {
 
 # Start a Shiny app on httprs and run one session over WebSocket. Returns
 # the page response and the session's messages.
-shiny_session <- function(cache_page = NULL) {
+shiny_session <- function(cache_page = NULL, app_dir = NULL) {
   port <- randomPort()
   proc <- callr::r_bg(
-    function(port, cache_page) {
+    function(port, cache_page, app_dir) {
+      if (!is.null(app_dir)) {
+        return(shiny::runApp(app_dir, port = port, launch.browser = FALSE, quiet = TRUE))
+      }
       httprs::mask_shiny(cache_page = cache_page)
       app <- shiny::shinyApp(
         shiny::fluidPage(shiny::textOutput("out")),
@@ -65,7 +68,7 @@ shiny_session <- function(cache_page = NULL) {
       )
       shiny::runApp(app, port = port, launch.browser = FALSE, quiet = TRUE)
     },
-    args = list(port = port, cache_page = cache_page)
+    args = list(port = port, cache_page = cache_page, app_dir = app_dir)
   )
   on.exit(proc$kill())
 
@@ -113,6 +116,15 @@ test_that("mask_shiny(cache_page = ) serves the page from Rust and sessions stil
   headers <- curl::parse_headers_list(s$again$headers)
   expect_identical(headers$`x-httprs-cache`, "HIT")
   expect_identical(s$again$content, s$page$content)
+  expect_true(any(grepl("hello from shiny", s$messages, fixed = TRUE)))
+})
+
+test_that("mask_shiny() in app.R runs a deployed-style app on httprs", {
+  skip_if_not_installed("shiny")
+  skip_if_not_installed("websocket")
+  s <- shiny_session(app_dir = normalizePath(test_path("apps/shiny")))
+  headers <- curl::parse_headers_list(s$again$headers)
+  expect_identical(headers$`x-httprs-cache`, "HIT")
   expect_true(any(grepl("hello from shiny", s$messages, fixed = TRUE)))
 })
 

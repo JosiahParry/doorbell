@@ -55,7 +55,9 @@ impl CachedResponse {
             .find(|(n, _)| n == CONTENT_TYPE)
             .and_then(|(_, v)| v.to_str().ok())
             .map(str::to_string);
-        let encoded = headers.iter().any(|(n, v)| n == CONTENT_ENCODING && v != "identity");
+        let encoded = headers
+            .iter()
+            .any(|(n, v)| n == CONTENT_ENCODING && v != "identity");
         Some(CachedResponse {
             status,
             headers,

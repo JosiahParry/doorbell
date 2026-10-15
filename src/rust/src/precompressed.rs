@@ -76,5 +76,8 @@ pub fn gzip_headers(h: &mut HeaderMap) {
         hyper::header::CONTENT_ENCODING,
         HeaderValue::from_static("gzip"),
     );
-    h.append(hyper::header::VARY, HeaderValue::from_static("accept-encoding"));
+    h.append(
+        hyper::header::VARY,
+        HeaderValue::from_static("accept-encoding"),
+    );
 }

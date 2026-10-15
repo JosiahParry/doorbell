@@ -328,12 +328,20 @@ async fn serve_file(path: &Path, o: &StaticOptions, parts: &Parts) -> Response<B
         Ok(r) => r,
         Err(never) => match never {},
     };
-    decorate(resp.map(|b| b.map_err(std::io::Error::other).boxed_unsync()), o)
+    decorate(
+        resp.map(|b| b.map_err(std::io::Error::other).boxed_unsync()),
+        o,
+    )
 }
 
 /// Headers allowed on a 304 (RFC 9110 §15.4.5).
-const NOT_MODIFIED_HEADERS: [&str; 5] =
-    ["cache-control", "content-location", "etag", "expires", "vary"];
+const NOT_MODIFIED_HEADERS: [&str; 5] = [
+    "cache-control",
+    "content-location",
+    "etag",
+    "expires",
+    "vary",
+];
 
 /// Apply a static path's `html_charset` and extra `headers`.
 fn decorate(mut resp: Response<Body>, o: &StaticOptions) -> Response<Body> {
@@ -350,7 +358,11 @@ fn decorate(mut resp: Response<Body>, o: &StaticOptions) -> Response<Body> {
         }
     }
     for (n, v) in o.headers.as_deref().unwrap_or(&[]) {
-        if not_modified && !NOT_MODIFIED_HEADERS.iter().any(|k| n.eq_ignore_ascii_case(k)) {
+        if not_modified
+            && !NOT_MODIFIED_HEADERS
+                .iter()
+                .any(|k| n.eq_ignore_ascii_case(k))
+        {
             continue;
         }
         if let (Ok(n), Ok(v)) = (

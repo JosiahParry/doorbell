@@ -34,7 +34,8 @@ impl Fixed {
     /// With `gzip`, a compressed copy is made once and reused.
     pub fn response(&self, head: bool, gzip: bool) -> Response<Body> {
         let gz = if gzip {
-            self.gzipped.get(&self.body, self.content_type.to_str().ok())
+            self.gzipped
+                .get(&self.body, self.content_type.to_str().ok())
         } else {
             None
         };
@@ -53,13 +54,18 @@ impl Fixed {
 pub enum Target {
     /// Index into the R-side handler list, and the route's response cache
     /// if it has one.
-    R { id: i32, cache: Option<RouteCache> },
+    R {
+        id: i32,
+        cache: Option<RouteCache>,
+    },
     Fixed(Arc<Fixed>),
     /// Subscribe the client to a broadcast event stream.
     Channel(broadcast::Sender<Bytes>),
     /// In front of an httpuv-style app: hand the request to the app, caching
     /// its responses if `cache` is set.
-    Pass { cache: Option<RouteCache> },
+    Pass {
+        cache: Option<RouteCache>,
+    },
 }
 
 pub enum Match {
@@ -87,10 +93,11 @@ impl RouteTable {
     }
 
     pub fn lookup(&self, method: &Method, path: &str) -> Match {
-        let routes = self
-            .by_method
-            .get(method)
-            .or_else(|| (method == Method::HEAD).then(|| self.by_method.get(&Method::GET)).flatten());
+        let routes = self.by_method.get(method).or_else(|| {
+            (method == Method::HEAD)
+                .then(|| self.by_method.get(&Method::GET))
+                .flatten()
+        });
         if let Some(m) = routes.and_then(|r| r.at(path).ok()) {
             let params = m
                 .params
@@ -213,7 +220,9 @@ impl HttpRouter {
             body: Bytes::copy_from_slice(body.as_slice()),
             gzipped: Gzipped::default(),
         };
-        Ok(self.table.insert(method, path, Target::Fixed(Arc::new(fixed)))?)
+        Ok(self
+            .table
+            .insert(method, path, Target::Fixed(Arc::new(fixed)))?)
     }
 
     /// R handler number `id` answers requests no route matched.

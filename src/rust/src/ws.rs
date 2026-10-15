@@ -131,7 +131,10 @@ where
         _ = server.shutdown.cancelled() => {}
     }
     conn.closed.store(true, Ordering::Release);
-    send(Event::WsClose { server: sid, conn: id });
+    send(Event::WsClose {
+        server: sid,
+        conn: id,
+    });
 }
 
 /// R's handle to a WebSocket connection.

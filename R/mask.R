@@ -6,8 +6,9 @@
 #' restores the originals. Servers already running are not affected.
 #'
 #' This is experimental and meant for trying httprs with existing frameworks;
-#' it changes another package's namespace at runtime. It only covers functions
-#' `pkg` imports: calls written as `httpuv::fn()` are not redirected.
+#' it changes another package's namespace at runtime. It covers functions `pkg`
+#' imports. `mask_httpuv("httpuv")` instead rebinds inside httpuv itself, which
+#' also redirects `httpuv::fn()` calls, for every package in the session.
 #'
 #' @param pkg Name of a loaded package that imports from httpuv.
 #' @return The names of the rebound functions, invisibly.
@@ -20,27 +21,37 @@
 #' }
 #' @export
 mask_httpuv <- function(pkg) {
-  imports <- parent.env(asNamespace(pkg))
+  env <- mask_target(pkg)
   masked <- .httprs$masked[[pkg]]
   if (is.null(masked)) {
     masked <- list()
   }
   ours <- getNamespaceExports("httprs")
-  for (name in ls(imports, all.names = TRUE)) {
-    original <- get(name, envir = imports)
-    if (!is.function(original) || !identical(environmentName(environment(original)), "httpuv")) {
-      next
-    }
-    if (!name %in% ours) {
+  candidates <- if (pkg == "httpuv") getNamespaceExports("httpuv") else ls(env, all.names = TRUE)
+  for (name in intersect(candidates, ours)) {
+    original <- get(name, envir = env)
+    from_httpuv <- is.function(original) &&
+      identical(environmentName(environment(original)), "httpuv")
+    if (!from_httpuv && is.null(masked[[name]])) {
       next
     }
     if (is.null(masked[[name]])) {
       masked[[name]] <- original
     }
-    rebind(imports, name, getExportedValue("httprs", name))
+    rebind(env, name, getExportedValue("httprs", name))
   }
   .httprs$masked[[pkg]] <- masked
   invisible(names(masked))
+}
+
+# Where `pkg` finds its httpuv functions: its imports, or for "httpuv"
+# itself, the namespace that `httpuv::fn()` reads from.
+mask_target <- function(pkg) {
+  if (pkg == "httpuv") {
+    asNamespace("httpuv")
+  } else {
+    parent.env(asNamespace(pkg))
+  }
 }
 
 #' @rdname mask_httpuv
@@ -50,9 +61,9 @@ unmask_httpuv <- function(pkg) {
   if (is.null(masked)) {
     return(invisible(character()))
   }
-  imports <- parent.env(asNamespace(pkg))
+  env <- mask_target(pkg)
   for (name in names(masked)) {
-    rebind(imports, name, masked[[name]])
+    rebind(env, name, masked[[name]])
   }
   .httprs$masked[[pkg]] <- NULL
   invisible(names(masked))
@@ -62,7 +73,8 @@ unmask_httpuv <- function(pkg) {
 #'
 #' Convenience wrappers around [mask_httpuv()] for the frameworks httprs has
 #' been tested with. Call one before starting the app. plumber2 runs on fiery,
-#' so `mask_plumber2()` masks fiery.
+#' so `mask_plumber2()` masks fiery. ambiorix calls `httpuv::fn()` directly, so
+#' `mask_ambiorix()` masks httpuv itself, for every package in the session.
 #'
 #' @return The names of the rebound functions, invisibly.
 #' @examples
@@ -91,7 +103,9 @@ mask_shiny <- function() {
 #' @rdname mask_fiery
 #' @export
 mask_ambiorix <- function() {
-  mask_httpuv(require_framework("ambiorix"))
+  # ambiorix calls httpuv as `httpuv::fn()`, so httpuv itself is masked.
+  require_framework("ambiorix")
+  mask_httpuv("httpuv")
 }
 
 require_framework <- function(pkg) {

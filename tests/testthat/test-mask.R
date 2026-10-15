@@ -98,6 +98,38 @@ test_that("Shiny apps run on httprs with mask_shiny(), including sessions", {
   expect_true(any(grepl("hello from shiny", messages, fixed = TRUE)))
 })
 
+test_that("ambiorix apps run on httprs with mask_ambiorix()", {
+  skip_if_not_installed("ambiorix")
+  port <- randomPort()
+  proc <- callr::r_bg(
+    function(port) {
+      httprs::mask_ambiorix()
+      app <- ambiorix::Ambiorix$new(host = "127.0.0.1", port = port, log = FALSE)
+      app$get("/users/:id", function(req, res) {
+        res$send(paste("user", req$params$id))
+      })
+      app$start(open = FALSE)
+    },
+    args = list(port = port)
+  )
+  on.exit(proc$kill())
+
+  r <- wait_for_server(local_url("/users/42", port))
+  expect_false(is.null(r))
+  expect_equal(r$status_code, 200)
+  expect_identical(rawToChar(r$content), "user 42")
+})
+
+test_that("mask_httpuv('httpuv') redirects httpuv:: calls and can be undone", {
+  original <- httpuv::startServer
+  masked <- mask_httpuv("httpuv")
+  on.exit(unmask_httpuv("httpuv"))
+  expect_true("startServer" %in% masked)
+  expect_identical(httpuv::startServer, httprs::startServer)
+  unmask_httpuv("httpuv")
+  expect_identical(httpuv::startServer, original)
+})
+
 test_that("mask_httpuv() rebinds fiery's imports and unmask_httpuv() restores them", {
   imports <- parent.env(asNamespace("fiery"))
   masked <- mask_httpuv("fiery")

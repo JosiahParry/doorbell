@@ -78,6 +78,8 @@ idle or busy running a long computation:
 - cache hits on routes with `cache =`;
 - subscriptions to an `sse_channel()`, and delivery of each published event;
 - WebSocket framing and keep-alive comments on event streams.
+- gzip for responses served from memory: each stored response is
+  compressed once, the first time a client asks, and reused after that.
 
 ## Benchmarks
 
@@ -90,15 +92,15 @@ noise.
 
 | Workload | httpuv | httprs, drop-in | httprs, router |
 |:---|---:|---:|---:|
-| Text response from R | 35,400 | 54,600 | 79,200 |
-| Read a header | 34,800 | 50,300 | 55,700 |
-| 10 KB response | 29,900 | 51,800 | 72,100 |
-| 10 KB upload | 5,400 | 23,300 | 50,500 |
-| 45 KB JSON built per request | 5,400 | 11,900 | 12,500 |
-| Static file | 30,100 | 170,700 | 181,800 |
-| Fixed response or cache hit | | | 183,000 |
+| Text response from R | 35,700 | 57,000 | 82,900 |
+| Read a header | 35,000 | 53,900 | 71,900 |
+| 10 KB response | 30,100 | 48,900 | 77,900 |
+| 10 KB upload | 5,600 | 24,300 | 67,400 |
+| 45 KB JSON built per request | 5,400 | 11,500 | 11,600 |
+| Static file | 31,100 | 182,400 | 182,800 |
+| Fixed response or cache hit | | | 183,800 |
 
-Median latency over a single connection was about 106 µs for httpuv, 61 µs
+Median latency over a single connection was about 107 µs for httpuv, 60 µs
 for the drop-in path and 54 µs for the router.
 
 For responses over about 40 KB, oha's results depend on how the server
@@ -107,6 +109,20 @@ requests, 32 in parallel. Measured that way, a 45 KB plumber2 endpoint
 served 870 requests per second uncached and 37,700 cached, and Shiny's UI
 page 271 uncached and 41,700 cached. Those cached rates are probably
 limited by curl rather than the server.
+
+### WebSockets
+
+An R client sent messages one after another to an echo server and timed
+each round trip:
+
+| Message size | httpuv | httprs |
+|:---|---:|---:|
+| 64 bytes, median round trip | 81 µs | 81 µs |
+| 100 KB, median round trip | 564 µs | 472 µs |
+
+Small messages are limited by the R client and by R running the
+callback, so the servers tie; larger messages benefit from framing on
+Rust threads.
 
 ### Under load
 

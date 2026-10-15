@@ -96,10 +96,10 @@ connections, against httpuv in its fastest mode. Requests per second.
 
 | Workload | httpuv | httprs (drop-in) | httprs (router) |
 |:---|---:|---:|---:|
-| Text response from R | 35,400 | 54,600 | 79,200 |
-| 10 KB upload | 5,400 | 23,300 | 50,500 |
-| Static file | 30,100 | 170,700 | 181,800 |
-| Cached or fixed route | n/a | n/a | 183,000 |
+| Text response from R | 35,700 | 57,000 | 82,900 |
+| 10 KB upload | 5,600 | 24,300 | 67,400 |
+| Static file | 31,100 | 182,400 | 182,800 |
+| Cached or fixed route | | | 183,800 |
 
 Existing frameworks, unchanged code:
 

@@ -55,14 +55,14 @@ struct SseCloseEvent {
 /// WebSocket's open before its messages before its close.
 #[derive(IntoList)]
 pub struct Batch {
-    headers: List,
-    full: List,
-    request: List,
-    route: List,
-    ws_open: List,
-    ws_message: List,
-    ws_close: List,
-    sse_close: List,
+    headers: Robj,
+    full: Robj,
+    request: Robj,
+    route: Robj,
+    ws_open: Robj,
+    ws_message: Robj,
+    ws_close: Robj,
+    sse_close: Robj,
 }
 
 impl Batch {
@@ -138,14 +138,24 @@ impl Batch {
         }
 
         Ok(Batch {
-            headers: List::from_values(headers),
-            full: List::from_values(full),
-            request: List::from_values(request),
-            route: List::from_values(route),
-            ws_open: List::from_values(ws_open),
-            ws_message: List::from_values(ws_message),
-            ws_close: List::from_values(ws_close),
-            sse_close: List::from_values(sse_close),
+            headers: kind(headers),
+            full: kind(full),
+            request: kind(request),
+            route: kind(route),
+            ws_open: kind(ws_open),
+            ws_message: kind(ws_message),
+            ws_close: kind(ws_close),
+            sse_close: kind(sse_close),
         })
+    }
+}
+
+/// One kind's events as a list, or `NULL` when there are none, so a batch
+/// of one event allocates one list, not eight.
+fn kind(events: Vec<Robj>) -> Robj {
+    if events.is_empty() {
+        Robj::from(())
+    } else {
+        Robj::from(List::from_values(events))
     }
 }

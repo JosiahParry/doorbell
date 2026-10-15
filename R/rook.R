@@ -244,13 +244,15 @@ rook_handlers <- function(app) {
       if (is.null(ws)) {
         return(invisible())
       }
-      for (handler in ws$messageCallbacks) {
-        result <- try(handler(binary, data))
-        if (inherits(result, "try-error")) {
+      # One tryCatch around all callbacks: this runs for every message.
+      tryCatch(
+        for (handler in ws$messageCallbacks) handler(binary, data),
+        error = function(e) {
+          message("Error in onWSMessage: ", conditionMessage(e))
           ws$close(1011L, "Error executing onWSMessage")
-          return(invisible())
         }
-      }
+      )
+      invisible()
     },
 
     ws_close = function(conn) {

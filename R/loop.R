@@ -1,0 +1,157 @@
+# How events get from Rust to R
+#
+# Every server pushes events (requests, WebSocket traffic) onto one channel
+# in Rust. R takes them in batches in two ways:
+#
+# * Idle console: a doorbell socket becomes readable when events are
+#   waiting, and `later::later_fd()` runs `drain()`.
+# * Busy serving (`service()`, `runServer()`): R blocks inside
+#   `poll_events()` until the next event arrives, with no wake-up cost.
+
+batch_size <- 256L
+
+register_server <- function(handlers) {
+  .httprs$next_id <- .httprs$next_id + 1L
+  id <- .httprs$next_id
+  .httprs$servers[[as.character(id)]] <- handlers
+  id
+}
+
+deregister_server <- function(id) {
+  .httprs$servers[[as.character(id)]] <- NULL
+  if (length(.httprs$servers) == 0) {
+    disarm_doorbell()
+  }
+}
+
+arm_doorbell <- function() {
+  if (!is.null(.httprs$cancel_doorbell) || length(.httprs$servers) == 0) {
+    return(invisible())
+  }
+  .httprs$cancel_doorbell <- later::later_fd(
+    function(ready) {
+      .httprs$cancel_doorbell <- NULL
+      drain()
+      arm_doorbell()
+    },
+    readfds = doorbell_fd(),
+    loop = doorbell_loop()
+  )
+  invisible()
+}
+
+# The doorbell waits on a child of the global loop: it still runs whenever
+# the global loop does, but an idle server doesn't make
+# `later::loop_empty()` FALSE.
+doorbell_loop <- function() {
+  if (is.null(.httprs$loop)) {
+    .httprs$loop <- later::create_loop(parent = later::global_loop())
+  }
+  .httprs$loop
+}
+
+disarm_doorbell <- function() {
+  cancel <- .httprs$cancel_doorbell
+  .httprs$cancel_doorbell <- NULL
+  if (is.function(cancel)) {
+    cancel()
+  }
+  invisible()
+}
+
+drain <- function(timeout = 0) {
+  dispatch_events(poll_events(timeout, batch_size))
+}
+
+# One tryCatch per batch, not per event: after an error, resume with the
+# next event.
+dispatch_events <- function(events) {
+  n <- length(events)
+  i <- 0L
+  while (i < n) {
+    tryCatch(
+      while (i < n) {
+        i <- i + 1L
+        dispatch_event(events[[i]])
+      },
+      error = function(e) {
+        message(
+          "httprs: error while dispatching ",
+          events[[i]]$type,
+          ": ",
+          conditionMessage(e)
+        )
+      }
+    )
+  }
+  n
+}
+
+dispatch_event <- function(ev) {
+  handlers <- .httprs$servers[[as.character(ev$server)]]
+  if (is.null(handlers)) {
+    if (!is.null(ev$req)) {
+      ev$req$respond(list(status = 503L, body = "Server stopped"))
+    }
+    return(invisible())
+  }
+  switch(
+    ev$type,
+    request = handlers$request(ev$req),
+    headers = handlers$headers(ev$req),
+    ws_open = handlers$ws_open(ev$conn, ev$handle, ev$req),
+    ws_message = handlers$ws_message(ev$conn, ev$binary, ev$data),
+    ws_close = handlers$ws_close(ev$conn)
+  )
+  invisible()
+}
+
+# Run due later callbacks, wait up to `timeout` seconds for server events,
+# and dispatch them.
+step <- function(timeout) {
+  later::run_now(0, all = FALSE)
+  wait <- min(timeout, later::next_op_secs())
+  n <- drain(max(wait, 0))
+  later::run_now(0, all = FALSE)
+  n
+}
+
+#' Process requests
+#'
+#' Handle pending HTTP requests, WebSocket messages, and [later::later()]
+#' callbacks. When the R console is idle this happens on its own; call
+#' `service()` when R is busy running code.
+#'
+#' Unlike httpuv, `service()` waits on httprs's event channel directly, so
+#' while it runs requests are handed to R without going through the later
+#' event loop.
+#'
+#' @param timeoutMs Approximate number of milliseconds to wait before
+#'   returning. If 0 or `Inf`, keep processing until [interrupt()] is
+#'   called. If `NA`, process whatever is pending without waiting.
+#' @return `TRUE`, invisibly.
+#' @export
+service <- function(timeoutMs = ifelse(interactive(), 100, 1000)) {
+  if (is.na(timeoutMs)) {
+    step(0)
+  } else if (timeoutMs == 0 || is.infinite(timeoutMs)) {
+    .httprs$paused <- FALSE
+    slice <- if (interactive()) 0.1 else 1
+    while (!.httprs$paused) {
+      step(slice)
+    }
+  } else {
+    step(timeoutMs / 1000)
+  }
+  invisible(TRUE)
+}
+
+#' Interrupt the service loop
+#'
+#' Makes a running [runServer()] or `service(0)` return to its caller.
+#'
+#' @export
+interrupt <- function() {
+  .httprs$paused <- TRUE
+  invisible()
+}

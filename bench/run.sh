@@ -1,0 +1,52 @@
+#!/usr/bin/env sh
+# Compare httprs and httpuv with oha (cargo install oha).
+#   sh bench/run.sh [requests] [concurrency]
+set -eu
+
+N="${1:-20000}"
+C="${2:-32}"
+PORT=18765
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+head -c 10240 /dev/zero > "$TMP/body.bin"
+URL="http://127.0.0.1:$PORT"
+
+wait_for_port() {
+  i=0
+  until curl -s -o /dev/null "$URL/"; do
+    i=$((i + 1))
+    [ "$i" -gt 100 ] && { echo "server did not start" >&2; return 1; }
+    sleep 0.1
+  done
+}
+
+rps() {
+  oha --no-tui -n "$N" -c "$C" "$@" | awk '/Requests\/sec:/ {printf "%.0f", $2}'
+}
+
+# Median latency in microseconds over one connection.
+p50() {
+  oha --no-tui -n 2000 -c 1 "$@" | awk '/50.00% in/ {printf "%.0f", $3 * 1000}'
+}
+
+printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %9s\n" \
+  impl mode hello header big10k post10k json static "p50(us)"
+for impl in ${IMPLS:-httpuv httprs}; do
+  for mode in service later; do
+    Rscript bench/server.R "$impl" "$PORT" "$mode" 2>/dev/null &
+    pid=$!
+    wait_for_port
+    rps "$URL/" > /dev/null
+    hello=$(rps "$URL/")
+    header=$(rps -H "User-Agent: bench" "$URL/header")
+    big=$(rps "$URL/big")
+    post=$(rps -m POST -D "$TMP/body.bin" "$URL/echo")
+    json=$(rps "$URL/json")
+    static=$(rps "$URL/static/index.html")
+    lat=$(p50 "$URL/")
+    kill "$pid" 2>/dev/null || true
+    wait "$pid" 2>/dev/null || true
+    printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %9s\n" \
+      "$impl" "$mode" "$hello" "$header" "$big" "$post" "$json" "$static" "$lat"
+  done
+done

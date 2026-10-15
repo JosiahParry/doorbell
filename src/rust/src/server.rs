@@ -1,0 +1,353 @@
+use std::convert::Infallible;
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use extendr_api::prelude::*;
+use http_body_util::BodyExt;
+use hyper::body::Incoming;
+
+use hyper::server::conn::http1;
+
+use hyper::http::Extensions;
+use hyper::{HeaderMap, Request, Response, StatusCode, Version};
+use hyper_util::rt::TokioIo;
+use hyper_util::service::TowerToHyperService;
+use tower::ServiceBuilder;
+use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
+use tower_http::compression::CompressionLayer;
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::sync::oneshot;
+use tokio_util::sync::CancellationToken;
+
+use crate::error::{Error, Result};
+use crate::queue::{self, Event};
+use crate::request::{Reply, RequestInner};
+use crate::response::{error_response, status_response, Body};
+use crate::runtime::runtime;
+use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
+use crate::ws;
+
+/// State shared by every connection of one server.
+pub struct ServerShared {
+    pub id: i32,
+    pub statics: Statics,
+    pub on_headers: bool,
+    pub websockets: bool,
+    pub gzip: bool,
+    pub shutdown: CancellationToken,
+}
+
+struct ConnCtx {
+    server: Arc<ServerShared>,
+    local: Option<SocketAddr>,
+    peer: Option<SocketAddr>,
+}
+
+
+/// Hand an event to R and wait for its reply.
+async fn ask(ev: Event, req: &RequestInner) -> Option<Reply> {
+    let rx = req.expect_reply();
+    if !queue::send(ev) {
+        return None;
+    }
+    rx.await.ok()
+}
+
+async fn handle(
+    req: Request<Incoming>,
+    ctx: Arc<ConnCtx>,
+) -> std::result::Result<Response<Body>, Infallible> {
+    let server = &ctx.server;
+    let (parts, body) = req.into_parts();
+
+    let statics = server.statics.snapshot();
+    if let Some(resp) = crate::statics::serve(&statics, &parts).await {
+        return Ok(resp);
+    }
+
+    let inner = Arc::new(RequestInner::new(&parts, ctx.local, ctx.peer));
+    let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
+
+    if server.on_headers {
+        let ev = Event::Headers {
+            server: server.id,
+            req: inner.clone(),
+        };
+        match ask(ev, &inner).await {
+            Some(Reply::Respond(spec)) => return Ok(spec.into_response().await),
+            Some(Reply::Proceed) => {}
+            None => return Ok(error_response(500, "request was dropped")),
+        }
+    }
+
+    if upgrade {
+        let req = Request::from_parts(parts, body);
+        return Ok(ws::upgrade(req, inner, server.clone()));
+    }
+
+    let bytes = match body.collect().await {
+        Ok(b) => b.to_bytes(),
+        Err(_) => return Ok(status_response(400)),
+    };
+    let _ = inner.body.set(bytes);
+
+    let ev = Event::Request {
+        server: server.id,
+        req: inner.clone(),
+    };
+    Ok(match ask(ev, &inner).await {
+        Some(Reply::Respond(spec)) => spec.into_response().await,
+        Some(Reply::Proceed) => error_response(500, "no response from application"),
+        None => error_response(500, "request was dropped"),
+    })
+}
+
+fn serve_connection<S>(io: S, ctx: ConnCtx)
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
+    let shutdown = ctx.server.shutdown.clone();
+    let gzip = ctx.server.gzip;
+    let ctx = Arc::new(ctx);
+    tokio::spawn(async move {
+        let compress_when = SizeAbove::new(1024)
+            .and(NotForContentType::IMAGES)
+            .and(NotForContentType::SSE)
+            .and(NotForContentType::GRPC)
+            .and(move |_: StatusCode, _: Version, _: &HeaderMap, _: &Extensions| gzip);
+        let svc = ServiceBuilder::new()
+            .layer(CompressionLayer::new().compress_when(compress_when))
+            .service_fn(move |req| handle(req, ctx.clone()));
+        let svc = TowerToHyperService::new(svc);
+        let conn = http1::Builder::new()
+            .keep_alive(true)
+            .serve_connection(TokioIo::new(io), svc)
+            .with_upgrades();
+        tokio::select! {
+            _ = conn => {}
+            _ = shutdown.cancelled() => {}
+        }
+    });
+}
+
+/// A running server. Dropping it does not stop it; call `stop()`.
+#[extendr]
+pub struct HttpServer {
+    shared: Arc<ServerShared>,
+    port: i32,
+    stopped: Option<oneshot::Receiver<()>>,
+}
+
+fn build_statics(paths: &Robj, options: &Robj) -> Result<StaticConfig> {
+    let mut cfg = StaticConfig {
+        defaults: StaticOptions::from_robj(options)?,
+        ..Default::default()
+    };
+    if let Ok(list) = List::try_from(paths) {
+        for (url, sp) in list.iter() {
+            if url.is_empty() {
+                return Err(Error::StaticPath("all static paths must be named".into()));
+            }
+            cfg.paths.insert(url.to_string(), StaticPath::from_robj(&sp)?);
+        }
+    }
+    Ok(cfg)
+}
+
+struct Settings {
+    id: i32,
+    on_headers: bool,
+    websockets: bool,
+    gzip: bool,
+    statics: StaticConfig,
+}
+
+impl Settings {
+    fn into_shared(self) -> Arc<ServerShared> {
+        Arc::new(ServerShared {
+            id: self.id,
+            statics: Statics::new(self.statics),
+            on_headers: self.on_headers,
+            websockets: self.websockets,
+            gzip: self.gzip,
+            shutdown: CancellationToken::new(),
+        })
+    }
+}
+
+#[extendr]
+impl HttpServer {
+    /// Bind a TCP listener and start serving.
+    #[allow(clippy::too_many_arguments)]
+    fn start_tcp(
+        id: i32,
+        host: &str,
+        port: i32,
+        on_headers: bool,
+        websockets: bool,
+        gzip: bool,
+        static_paths: Robj,
+        static_options: Robj,
+    ) -> extendr_api::Result<HttpServer> {
+        let settings = Settings {
+            id,
+            on_headers,
+            websockets,
+            gzip,
+            statics: build_statics(&static_paths, &static_options)?,
+        };
+        Ok(start_tcp(settings, host, port)?)
+    }
+
+    /// Bind a Unix domain socket and start serving.
+    #[allow(clippy::too_many_arguments)]
+    fn start_pipe(
+        id: i32,
+        name: &str,
+        mask: i32,
+        on_headers: bool,
+        websockets: bool,
+        gzip: bool,
+        static_paths: Robj,
+        static_options: Robj,
+    ) -> extendr_api::Result<HttpServer> {
+        let settings = Settings {
+            id,
+            on_headers,
+            websockets,
+            gzip,
+            statics: build_statics(&static_paths, &static_options)?,
+        };
+        Ok(start_pipe(settings, name, mask)?)
+    }
+
+    fn id(&self) -> i32 {
+        self.shared.id
+    }
+
+    /// The bound port (useful when started on port 0).
+    fn port(&self) -> i32 {
+        self.port
+    }
+
+    fn is_running(&self) -> bool {
+        !self.shared.shutdown.is_cancelled()
+    }
+
+    /// Stop accepting, close every connection, and wait until the
+    /// listening socket is released.
+    fn stop(&mut self) {
+        self.shared.shutdown.cancel();
+        if let (Some(done), Ok(rt)) = (self.stopped.take(), runtime()) {
+            rt.block_on(async {
+                let _ = tokio::time::timeout(Duration::from_secs(5), done).await;
+            });
+        }
+    }
+
+    fn set_static_paths(&self, paths: Robj) -> extendr_api::Result<()> {
+        let parsed = build_statics(&paths, &().into())?;
+        self.shared.statics.modify(|cfg| cfg.paths.extend(parsed.paths));
+        Ok(())
+    }
+
+    fn remove_static_paths(&self, paths: Vec<String>) {
+        self.shared.statics.modify(|cfg| {
+            for p in &paths {
+                cfg.paths.remove(p);
+            }
+        });
+    }
+
+    fn set_static_options(&self, options: Robj) -> extendr_api::Result<()> {
+        let opts = StaticOptions::from_robj(&options).map_err(extendr_api::Error::from)?;
+        self.shared.statics.modify(|cfg| cfg.defaults.update(&opts));
+        Ok(())
+    }
+}
+
+fn start_tcp(settings: Settings, host: &str, port: i32) -> Result<HttpServer> {
+    let rt = runtime()?;
+    queue::events()?;
+    let port_u16 =
+        u16::try_from(port).map_err(|_| Error::Server(format!("invalid port {port}")))?;
+    let listener = rt
+        .block_on(tokio::net::TcpListener::bind((host, port_u16)))
+        .map_err(|e| Error::Server(format!("Failed to create server: {e}")))?;
+    let local = listener.local_addr()?;
+    let shared = settings.into_shared();
+    let (done_tx, done_rx) = oneshot::channel();
+    let s = shared.clone();
+    rt.spawn(async move {
+        loop {
+            tokio::select! {
+                _ = s.shutdown.cancelled() => break,
+                accepted = listener.accept() => {
+                    let Ok((stream, peer)) = accepted else { continue };
+                    let _ = stream.set_nodelay(true);
+                    let local = stream.local_addr().ok();
+                    serve_connection(stream, ConnCtx { server: s.clone(), local, peer: Some(peer) });
+                }
+            }
+        }
+        drop(listener);
+        let _ = done_tx.send(());
+    });
+    Ok(HttpServer {
+        shared,
+        port: i32::from(local.port()),
+        stopped: Some(done_rx),
+    })
+}
+
+#[cfg(unix)]
+fn start_pipe(settings: Settings, name: &str, mask: i32) -> Result<HttpServer> {
+    let rt = runtime()?;
+    queue::events()?;
+    let _ = std::fs::remove_file(name);
+    let listener = {
+        let _enter = rt.enter();
+        let old = (mask >= 0).then(|| unsafe { libc::umask(mask as libc::mode_t) });
+        let l = tokio::net::UnixListener::bind(name);
+        if let Some(old) = old {
+            unsafe { libc::umask(old) };
+        }
+        l.map_err(|e| Error::Server(format!("Failed to create server: {e}")))?
+    };
+    let shared = settings.into_shared();
+    let (done_tx, done_rx) = oneshot::channel();
+    let s = shared.clone();
+    let path = name.to_string();
+    rt.spawn(async move {
+        loop {
+            tokio::select! {
+                _ = s.shutdown.cancelled() => break,
+                accepted = listener.accept() => {
+                    let Ok((stream, _)) = accepted else { continue };
+                    serve_connection(stream, ConnCtx { server: s.clone(), local: None, peer: None });
+                }
+            }
+        }
+        drop(listener);
+        let _ = tokio::fs::remove_file(path).await;
+        let _ = done_tx.send(());
+    });
+    Ok(HttpServer {
+        shared,
+        port: 0,
+        stopped: Some(done_rx),
+    })
+}
+
+#[cfg(windows)]
+fn start_pipe(_settings: Settings, _name: &str, _mask: i32) -> Result<HttpServer> {
+    Err(Error::Server(
+        "pipe servers are not yet supported on Windows".into(),
+    ))
+}
+
+extendr_module! {
+    mod server;
+    impl HttpServer;
+}

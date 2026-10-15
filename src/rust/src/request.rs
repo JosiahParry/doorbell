@@ -1,0 +1,254 @@
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use bytes::Bytes;
+use extendr_api::prelude::*;
+use extendr_api::Result;
+use hyper::{HeaderMap, Method};
+use tokio::sync::oneshot;
+
+use crate::response::ResponseSpec;
+use crate::runtime::lock;
+
+/// What R decided to do with a request.
+pub enum Reply {
+    /// After `Headers`: keep going and read the body.
+    Proceed,
+    Respond(ResponseSpec),
+}
+
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+/// Request data shared between the tokio task serving it and the R object
+/// handed to the app. Immutable except for the body (filled once) and the
+/// reply slot (re-armed for each round trip to R).
+pub struct RequestInner {
+    pub id: u64,
+    pub method: Method,
+    pub path: String,
+    pub query: String,
+    pub headers: HeaderMap,
+    pub local: Option<SocketAddr>,
+    pub peer: Option<SocketAddr>,
+    pub body: OnceLock<Bytes>,
+    reply: Mutex<Option<oneshot::Sender<Reply>>>,
+}
+
+impl RequestInner {
+    pub fn new(
+        parts: &hyper::http::request::Parts,
+        local: Option<SocketAddr>,
+        peer: Option<SocketAddr>,
+    ) -> Self {
+        let path = parts.uri.path().to_string();
+        let query = match parts.uri.query() {
+            Some(q) => format!("?{q}"),
+            None => String::new(),
+        };
+        RequestInner {
+            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            method: parts.method.clone(),
+            path,
+            query,
+            headers: parts.headers.clone(),
+            local,
+            peer,
+            body: OnceLock::new(),
+            reply: Mutex::new(None),
+        }
+    }
+
+    /// Arm the reply slot; the returned receiver resolves when R replies.
+    pub fn expect_reply(&self) -> oneshot::Receiver<Reply> {
+        let (tx, rx) = oneshot::channel();
+        *lock(&self.reply) = Some(tx);
+        rx
+    }
+
+    fn reply(&self, r: Reply) -> bool {
+        match lock(&self.reply).take() {
+            Some(tx) => tx.send(r).is_ok(),
+            None => false,
+        }
+    }
+
+    /// Request headers with duplicates folded, sorted by lowercase name.
+    pub fn folded_headers(&self) -> Vec<(&str, String)> {
+        let mut out: Vec<(&str, String)> = Vec::with_capacity(self.headers.keys_len());
+        for name in self.headers.keys() {
+            let sep = if name == hyper::header::COOKIE { "; " } else { "," };
+            let mut value = String::new();
+            for v in self.headers.get_all(name) {
+                let v = String::from_utf8_lossy(v.as_bytes());
+                if v.is_empty() {
+                    continue;
+                }
+                if !value.is_empty() {
+                    value.push_str(sep);
+                }
+                value.push_str(&v);
+            }
+            out.push((name.as_str(), value));
+        }
+        out.sort_by(|a, b| a.0.cmp(b.0));
+        out
+    }
+
+    pub fn header(&self, name: &str) -> Option<String> {
+        let mut vals = self.headers.get_all(name).iter().peekable();
+        vals.peek()?;
+        let sep = if name.eq_ignore_ascii_case("cookie") { "; " } else { "," };
+        Some(
+            vals.map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned())
+                .collect::<Vec<_>>()
+                .join(sep),
+        )
+    }
+
+    pub fn body_bytes(&self) -> &[u8] {
+        self.body.get().map(|b| b.as_ref()).unwrap_or(&[])
+    }
+}
+
+/// An HTTP request as seen from R.
+///
+/// Fields are read lazily from Rust: nothing is copied into R until the app
+/// asks for it.
+#[extendr]
+pub struct HttpRequest {
+    pub(crate) inner: Arc<RequestInner>,
+}
+
+fn addr_host(a: &Option<SocketAddr>) -> String {
+    a.map(|a| a.ip().to_string()).unwrap_or_default()
+}
+
+fn addr_port(a: &Option<SocketAddr>) -> String {
+    a.map(|a| a.port().to_string()).unwrap_or_else(|| "0".into())
+}
+
+#[extendr]
+impl HttpRequest {
+    /// Unique id of this request within the R session, as a string.
+    fn id(&self) -> String {
+        self.inner.id.to_string()
+    }
+
+    fn method(&self) -> &str {
+        self.inner.method.as_str()
+    }
+
+    fn path(&self) -> &str {
+        &self.inner.path
+    }
+
+    /// The query string including its leading `?`, or `""`.
+    fn query(&self) -> &str {
+        &self.inner.query
+    }
+
+    /// A single header (case-insensitive), or `NULL` if absent.
+    fn header(&self, name: &str) -> Nullable<String> {
+        match self.inner.header(name) {
+            Some(v) => Nullable::NotNull(v),
+            None => Nullable::Null,
+        }
+    }
+
+    /// All headers as a named character vector with lowercase names.
+    fn headers(&self) -> Result<Robj> {
+        let folded = self.inner.folded_headers();
+        let names: Vec<&str> = folded.iter().map(|(n, _)| *n).collect();
+        let values: Vec<&str> = folded.iter().map(|(_, v)| v.as_str()).collect();
+        let mut out: Robj = Strings::from_values(values).into();
+        out.set_names(names)?;
+        Ok(out)
+    }
+
+    /// The request body as a raw vector.
+    fn body(&self) -> Raw {
+        Raw::from_bytes(self.inner.body_bytes())
+    }
+
+    fn body_length(&self) -> f64 {
+        self.inner.body_bytes().len() as f64
+    }
+
+    fn remote_addr(&self) -> String {
+        addr_host(&self.inner.peer)
+    }
+
+    fn remote_port(&self) -> String {
+        addr_port(&self.inner.peer)
+    }
+
+    /// The CGI-style variables of a Rook request environment.
+    ///
+    /// Returns `list(vars, headers, has_body)`: every Rook string variable
+    /// as one named character vector, the `HEADERS` vector, and whether
+    /// there is a body. Three R objects per request instead of one per
+    /// variable.
+    fn rook_vars(&self) -> Result<List> {
+        let r = &self.inner;
+        let folded = r.folded_headers();
+        let n = 12 + folded.len();
+        let mut names: Vec<String> = Vec::with_capacity(n);
+        let mut values: Vec<String> = Vec::with_capacity(n);
+        let mut push = |k: &str, v: &str| {
+            names.push(k.to_string());
+            values.push(v.to_string());
+        };
+        push("REQUEST_METHOD", r.method.as_str());
+        push("SCRIPT_NAME", "");
+        push("PATH_INFO", &r.path);
+        push("QUERY_STRING", &r.query);
+        push("rook.version", "1.1-0");
+        push("rook.url_scheme", "http");
+        push("SERVER_NAME", &addr_host(&r.local));
+        push("SERVER_PORT", &addr_port(&r.local));
+        push("REMOTE_ADDR", &addr_host(&r.peer));
+        push("REMOTE_PORT", &addr_port(&r.peer));
+        for (name, value) in &folded {
+            let cgi: String = name
+                .chars()
+                .map(|c| if c == '-' { '_' } else { c.to_ascii_uppercase() })
+                .collect();
+            push(&format!("HTTP_{cgi}"), value);
+            match *name {
+                "content-type" => push("CONTENT_TYPE", value),
+                "content-length" => push("CONTENT_LENGTH", value),
+                _ => {}
+            }
+        }
+        let mut vars: Robj = Strings::from_values(values).into();
+        vars.set_names(names)?;
+
+        let hnames: Vec<&str> = folded.iter().map(|(n, _)| *n).collect();
+        let mut headers: Robj = Strings::from_values(folded.iter().map(|(_, v)| v.as_str())).into();
+        headers.set_names(hnames)?;
+
+        List::from_names_and_values(
+            ["vars", "headers", "has_body"],
+            [vars, headers, (!r.body_bytes().is_empty()).into()],
+        )
+    }
+
+
+    /// Send the response. Accepts a Rook-style response list.
+    /// Returns `FALSE` if the client already went away.
+    fn respond(&self, response: Robj) -> Result<bool> {
+        let spec = ResponseSpec::from_robj(&response)?;
+        Ok(self.inner.reply(Reply::Respond(spec)))
+    }
+
+    /// After `onHeaders`: continue reading the body.
+    fn proceed(&self) -> bool {
+        self.inner.reply(Reply::Proceed)
+    }
+}
+
+extendr_module! {
+    mod request;
+    impl HttpRequest;
+}

@@ -1,0 +1,33 @@
+Package: httprs
+Title: Fast HTTP and WebSocket Server Built in Rust
+Version: 0.0.0.9000
+Authors@R: 
+    c(
+      person("Josiah", "Parry", , "josiah@ricochet.rs", role = c("aut", "cre")),
+      person("Posit, PBC", role = "cph",
+             comment = "tests and example site adapted from httpuv")
+    )
+Description: An HTTP and WebSocket server for R built on 'tokio' and
+    'hyper'. All networking, parsing, static file serving and WebSocket
+    framing run on Rust threads; R only runs application code. Provides
+    a drop-in replacement for the 'httpuv' API.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 8.1.0
+Config/rextendr/version: 0.5.0
+SystemRequirements: Cargo (Rust's package manager), rustc >= 1.80.0, xz
+Depends: 
+    R (>= 4.2)
+Imports:
+    later (>= 1.4.1),
+    promises,
+    R6,
+    stats,
+    utils
+Suggests:
+    curl,
+    httpuv,
+    testthat (>= 3.0.0),
+    websocket
+Config/testthat/edition: 3

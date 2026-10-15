@@ -72,10 +72,34 @@ rules out the slower string lookup and `dlsym` fallback.
 
 ## httprs
 
-- Benchmark harness: repeated runs with medians instead of single runs.
 - Windows pipe servers (`startPipeServer()`).
 - CRAN readiness: vendor the crates (`rextendr::vendor_pkgs()`) and depend on
   an extendr release from crates.io instead of git. `R CMD check` passes with
   one NOTE, for the `unlockBinding()` that `mask_httpuv()` needs.
 - `print.staticPath` and friends are defined by both httprs and httpuv, so
   loading both prints "S3 methods overwritten". Consider not registering them.
+
+## Ideas
+
+### A reactive web framework on httprs (signals + htmx)
+
+Sketch only. The pieces exist: `sse_channel()` pushes HTML fragments to
+every open page, ordinary routes receive input, and htmx swaps fragments
+in without custom JavaScript (see `inst/examples/chat.R`).
+
+- **Signals.** A `signal(value)` holds state in R; `computed(fn)` derives
+  from signals and re-runs when they change, as in Solid or Leptos.
+- **Views bound to signals.** A view is a function returning HTML (htmltools
+  tags). Binding it to a signal gives it an id and an SSE event name;
+  when the signal changes, the view re-renders in R and the new fragment is
+  published on a channel. The page holds
+  `<div sse-swap="view-id">`, so only that fragment is replaced.
+- **Input.** Forms and buttons use `hx-post` to routes that set signals.
+  Setting a signal re-renders only the views that depend on it.
+- **Per-user state.** A channel per session (cookie), or one shared channel
+  for global state such as a live dashboard.
+- **Why httprs.** Rendering happens once per change, not per viewer: one
+  `publish()` reaches every subscriber from Rust threads, and the
+  page shell can be a `fixed_response()` or a cached route.
+- **htmxr.** Its tag helpers could generate the `hx-*` and `sse-*`
+  attributes, with httprs providing the transport.

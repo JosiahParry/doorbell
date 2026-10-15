@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Compare httprs and httpuv with oha (cargo install oha).
 #   sh bench/run.sh [requests] [concurrency]
+# RUNS=3 repeats each throughput measurement and reports the median.
 set -eu
 
 N="${1:-20000}"
@@ -20,8 +21,13 @@ wait_for_port() {
   done
 }
 
+# The median of RUNS measurements (default 1).
 rps() {
-  oha --no-tui -n "$N" -c "$C" "$@" | awk '/Requests\/sec:/ {printf "%.0f", $2}'
+  r=0
+  while [ $r -lt "${RUNS:-1}" ]; do
+    oha --no-tui -n "$N" -c "$C" "$@" | awk '/Requests\/sec:/ {printf "%.0f\n", $2}'
+    r=$((r + 1))
+  done | sort -n | awk '{v[NR] = $1} END {printf "%s", v[int((NR + 1) / 2)]}'
 }
 
 # Median latency in microseconds over one connection.

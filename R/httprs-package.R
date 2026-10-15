@@ -29,7 +29,7 @@
 .httprs$servers <- list()
 .httprs$pending <- new.env(parent = emptyenv())
 .httprs$ws <- new.env(parent = emptyenv())
-.httprs$sse <- new.env(parent = emptyenv())
+.httprs$streams <- new.env(parent = emptyenv())
 .httprs$next_id <- 0L
 .httprs$cancel_doorbell <- NULL
 .httprs$paused <- FALSE

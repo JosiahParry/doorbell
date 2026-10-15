@@ -9,8 +9,9 @@ use hyper::{HeaderMap, Method};
 use tokio::sync::oneshot;
 
 use crate::response::{BodySpec, ResponseSpec};
-use crate::sse::{self, SseStream};
 use crate::runtime::lock;
+use crate::sse::{self, SseStream};
+use crate::stream::{self, ResponseStream};
 
 /// What R decided to do with a request.
 pub enum Reply {
@@ -87,7 +88,11 @@ impl RequestInner {
     pub fn folded_headers(&self) -> Vec<(&str, String)> {
         let mut out: Vec<(&str, String)> = Vec::with_capacity(self.headers.keys_len());
         for name in self.headers.keys() {
-            let sep = if name == hyper::header::COOKIE { "; " } else { "," };
+            let sep = if name == hyper::header::COOKIE {
+                "; "
+            } else {
+                ","
+            };
             let mut value = String::new();
             for v in self.headers.get_all(name) {
                 let v = String::from_utf8_lossy(v.as_bytes());
@@ -108,7 +113,11 @@ impl RequestInner {
     pub fn header(&self, name: &str) -> Option<String> {
         let mut vals = self.headers.get_all(name).iter().peekable();
         vals.peek()?;
-        let sep = if name.eq_ignore_ascii_case("cookie") { "; " } else { "," };
+        let sep = if name.eq_ignore_ascii_case("cookie") {
+            "; "
+        } else {
+            ","
+        };
         Some(
             vals.map(|v| String::from_utf8_lossy(v.as_bytes()).into_owned())
                 .collect::<Vec<_>>()
@@ -139,7 +148,8 @@ fn addr_host(a: &Option<SocketAddr>) -> String {
 }
 
 fn addr_port(a: &Option<SocketAddr>) -> String {
-    a.map(|a| a.port().to_string()).unwrap_or_else(|| "0".into())
+    a.map(|a| a.port().to_string())
+        .unwrap_or_else(|| "0".into())
 }
 
 #[extendr]
@@ -226,7 +236,13 @@ impl HttpRequest {
         for (name, value) in &folded {
             let cgi: String = name
                 .chars()
-                .map(|c| if c == '-' { '_' } else { c.to_ascii_uppercase() })
+                .map(|c| {
+                    if c == '-' {
+                        '_'
+                    } else {
+                        c.to_ascii_uppercase()
+                    }
+                })
                 .collect();
             push(&format!("HTTP_{cgi}"), value);
             match *name {
@@ -247,7 +263,6 @@ impl HttpRequest {
             [vars, headers, (!r.body_bytes().is_empty()).into()],
         )
     }
-
 
     /// Send the response. Accepts a Rook-style response list.
     /// Returns `FALSE` if the client already went away.
@@ -272,6 +287,19 @@ impl HttpRequest {
             stream.close();
         }
         stream
+    }
+
+    /// Answer with a streamed body and return its handle. `response` gives
+    /// the status and headers, which go out now; chunks follow as they are
+    /// written.
+    fn start_stream(&self, response: Robj) -> Result<ResponseStream> {
+        let mut spec = ResponseSpec::from_robj(&response)?;
+        let (body, mut stream) = stream::open(self.inner.server);
+        spec.body = BodySpec::Stream(body);
+        if !self.inner.reply(Reply::Respond(spec)) {
+            stream.close();
+        }
+        Ok(stream)
     }
 
     /// After `onHeaders`: continue reading the body.

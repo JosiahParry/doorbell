@@ -90,6 +90,12 @@ ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 #'headers go out now; events follow as they are sent.
 #'}
 #'
+#'\subsection{Method `start_stream`}{
+#'Answer with a streamed body and return its handle. `response` gives
+#'the status and headers, which go out now; chunks follow as they are
+#'written.
+#'}
+#'
 #'\subsection{Method `proceed`}{
 #'After `onHeaders`: continue reading the body.
 #'}
@@ -121,6 +127,8 @@ HttpRequest$rook_vars <- function() .Call(wrap__HttpRequest__rook_vars, self)
 HttpRequest$respond <- function(response) .Call(wrap__HttpRequest__respond, self, response)
 
 HttpRequest$start_sse <- function() .Call(wrap__HttpRequest__start_sse, self)
+
+HttpRequest$start_stream <- function(response) .Call(wrap__HttpRequest__start_stream, self, response)
 
 HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 
@@ -292,6 +300,50 @@ SseChannel$subscribers <- function() .Call(wrap__SseChannel__subscribers, self)
 
 #' @export
 `[[.SseChannel` <- `$.SseChannel`
+
+#' One client's streamed response, as seen from R.
+#'
+#' @section Methods:
+#'\subsection{Method `write`}{
+#'Send a chunk: a raw vector, or a character vector written as UTF-8
+#'text with nothing between elements. Returns `FALSE` if the stream is
+#'closed.
+#'}
+#'
+#'\subsection{Method `buffered`}{
+#'Bytes written but not yet taken by the connection.
+#'}
+#'
+#'\subsection{Method `close`}{
+#'End the response once everything written has been sent.
+#'}
+#'
+#'\subsection{Method `on_close`}{
+#'Register a function to run when the stream closes, for whatever
+#'reason.
+#'}
+#'
+ResponseStream <- new.env(parent = emptyenv())
+
+ResponseStream$id <- function() .Call(wrap__ResponseStream__id, self)
+
+ResponseStream$write <- function(data) .Call(wrap__ResponseStream__write, self, data)
+
+ResponseStream$buffered <- function() .Call(wrap__ResponseStream__buffered, self)
+
+ResponseStream$close <- function() .Call(wrap__ResponseStream__close, self)
+
+ResponseStream$is_open <- function() .Call(wrap__ResponseStream__is_open, self)
+
+ResponseStream$on_close <- function(callback) .Call(wrap__ResponseStream__on_close, self, callback)
+
+ResponseStream$close_callbacks <- function() .Call(wrap__ResponseStream__close_callbacks, self)
+
+#' @export
+`$.ResponseStream` <- function (self, name) { func <- ResponseStream[[name]]; environment(func) <- environment(); func }
+
+#' @export
+`[[.ResponseStream` <- `$.ResponseStream`
 
 #' R's handle to a WebSocket connection.
 #'

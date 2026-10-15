@@ -10,13 +10,17 @@ use hyper::{Response, StatusCode};
 use tokio_util::io::ReaderStream;
 
 use crate::error::{Error, Result};
+use crate::stream::Streaming;
 
 pub type Body = UnsyncBoxBody<Bytes, std::io::Error>;
 
 pub enum BodySpec {
     Empty,
     Bytes(Bytes),
-    File { path: PathBuf, owned: bool },
+    File {
+        path: PathBuf,
+        owned: bool,
+    },
     /// A body that is produced over time, e.g. server-sent events.
     Stream(Body),
 }
@@ -30,7 +34,10 @@ pub struct ResponseSpec {
 }
 
 fn scalar_to_string(x: &Robj) -> Option<String> {
-    if let Some(s) = x.as_str_vector().and_then(|v| v.first().map(|s| s.to_string())) {
+    if let Some(s) = x
+        .as_str_vector()
+        .and_then(|v| v.first().map(|s| s.to_string()))
+    {
         return Some(s);
     }
     if let Some(i) = x.as_integer_slice().and_then(|v| v.first().copied()) {
@@ -72,7 +79,10 @@ impl ResponseSpec {
         // Bare bodies from route handlers: a string or a raw vector.
         if !x.is_list() {
             if let Some(raw) = x.as_raw_slice() {
-                return Ok(Self::ok("application/octet-stream", Bytes::copy_from_slice(raw)));
+                return Ok(Self::ok(
+                    "application/octet-stream",
+                    Bytes::copy_from_slice(raw),
+                ));
             }
             if let Some(s) = x.as_str_vector().and_then(|v| v.first().copied()) {
                 return Ok(Self::ok(
@@ -106,7 +116,10 @@ impl ResponseSpec {
                     if value.is_null() {
                         continue;
                     }
-                    let names = value.names().map(|n| n.collect::<Vec<_>>()).unwrap_or_default();
+                    let names = value
+                        .names()
+                        .map(|n| n.collect::<Vec<_>>())
+                        .unwrap_or_default();
                     if let Ok(hl) = List::try_from(&value) {
                         for (i, v) in hl.values().enumerate() {
                             let n = names.get(i).copied().unwrap_or("");
@@ -127,8 +140,7 @@ impl ResponseSpec {
                         body = BodySpec::Empty;
                     } else if let Some(raw) = value.as_raw_slice() {
                         body = BodySpec::Bytes(Bytes::copy_from_slice(raw));
-                    } else if let Some(s) = value.as_str_vector().and_then(|v| v.first().copied())
-                    {
+                    } else if let Some(s) = value.as_str_vector().and_then(|v| v.first().copied()) {
                         body = BodySpec::Bytes(Bytes::copy_from_slice(s.as_bytes()));
                     } else if let Ok(bl) = List::try_from(&value) {
                         for (n, v) in bl.iter() {
@@ -234,6 +246,7 @@ impl ResponseSpec {
             }
         }
 
+        let streaming = matches!(self.body, BodySpec::Stream(_));
         let body = match self.body {
             BodySpec::Empty => {
                 // Keep an explicit Content-Length on bodyless replies, e.g. HEAD.
@@ -253,7 +266,11 @@ impl ResponseSpec {
                 stream_body(file, owned.then(|| RemoveOnDrop(path)))
             }
         };
-        Ok(builder.body(body)?)
+        let mut resp = builder.body(body)?;
+        if streaming {
+            resp.extensions_mut().insert(Streaming);
+        }
+        Ok(resp)
     }
 }
 

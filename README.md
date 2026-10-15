@@ -89,6 +89,23 @@ serve(app, port = 8080, block = FALSE)
 news$publish("{\"headline\": \"hello\"}", event = "news")  # one call, every subscriber
 ```
 
+## Streamed responses
+
+`stream_response()` sends a body in chunks as R produces it, such as
+newline-delimited JSON or an Arrow IPC stream:
+
+``` r
+app <- router() |>
+  route("GET", "/rows", function(req) {
+    stream_response(function(stream) {
+      for (i in 1:1000) stream$write(paste0("{\"row\": ", i, "}\n"))
+      stream$close()
+    }, type = "application/x-ndjson")
+  })
+```
+
+WebSockets take binary messages too: `ws$send(raw_vector)`.
+
 ## Performance
 
 Measured on an Apple Silicon laptop with one R process, 32 keep-alive

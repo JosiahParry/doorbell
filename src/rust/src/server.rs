@@ -10,30 +10,31 @@ use hyper::body::Incoming;
 
 use hyper::server::conn::http1;
 
-use hyper::http::Extensions;
+use bytes::{Bytes, BytesMut};
+use hyper::header::HeaderValue;
 use hyper::http::request::Parts;
+use hyper::http::Extensions;
 use hyper::{HeaderMap, Method, Request, Response, StatusCode, Version};
 use hyper_util::rt::TokioIo;
 use hyper_util::service::TowerToHyperService;
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::sync::{broadcast, oneshot};
+use tokio_util::sync::CancellationToken;
 use tower::ServiceBuilder;
 use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 use tower_http::compression::CompressionLayer;
-use tokio::io::{AsyncRead, AsyncWrite};
-use bytes::{Bytes, BytesMut};
-use hyper::header::HeaderValue;
-use tokio::sync::{broadcast, oneshot};
-use tokio_util::sync::CancellationToken;
 
+use crate::cache::{CachedResponse, RouteCache};
 use crate::error::{Error, Result};
+use crate::precompressed::accepts_gzip;
 use crate::queue::{self, Event};
 use crate::request::{Reply, RequestInner};
-use crate::cache::{CachedResponse, RouteCache};
-use crate::precompressed::accepts_gzip;
 use crate::response::{error_response, status_response, Body, ResponseSpec};
 use crate::router::{method_not_allowed, HttpRouter, Match, RouteTable, Target};
 use crate::runtime::{lock, runtime};
-use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
 use crate::sse;
+use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
+use crate::stream::Streaming;
 use crate::ws;
 
 /// State shared by every connection of one server.
@@ -57,7 +58,6 @@ struct ConnCtx {
     local: Option<SocketAddr>,
     peer: Option<SocketAddr>,
 }
-
 
 /// Hand an event to R and wait for its reply.
 async fn ask(ev: Event, req: &RequestInner) -> Option<Reply> {
@@ -99,14 +99,22 @@ async fn handle(
                 }
                 let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
                 inner.set_body(Bytes::new());
-                let resp = cached(&cache, &parts, gzip, || ask_app(inner.clone(), server.clone())).await;
+                let resp = cached(&cache, &parts, gzip, || {
+                    ask_app(inner.clone(), server.clone())
+                })
+                .await;
                 return Ok(resp);
             }
             _ => {}
         }
     }
 
-    let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
+    let inner = Arc::new(RequestInner::new(
+        &parts,
+        ctx.server.id,
+        ctx.local,
+        ctx.peer,
+    ));
 
     // Without a body there is nothing to wait for between the headers and
     // the request, so R runs `onHeaders` and `call` in one trip.
@@ -168,7 +176,9 @@ async fn routed(
     let (id, cache, params) = match router.lookup(&parts.method, parts.uri.path()) {
         Match::NotFound => return status_response(404),
         Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
-        Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD, gzip),
+        Match::Found(Target::Fixed(fixed), _) => {
+            return fixed.response(parts.method == Method::HEAD, gzip)
+        }
         Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
         Match::Found(Target::R { id, cache }, params) => (id, cache, params),
         Match::Found(Target::Pass { .. }, _) => return status_response(404),
@@ -180,7 +190,12 @@ async fn routed(
             return hit.response(parts.method == Method::HEAD, true, gzip);
         }
     }
-    let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
+    let inner = Arc::new(RequestInner::new(
+        &parts,
+        ctx.server.id,
+        ctx.local,
+        ctx.peer,
+    ));
     let bytes = match read_body(body, &parts.headers, ctx.server.max_body).await {
         Ok(b) => b,
         Err(resp) => return resp,
@@ -189,7 +204,10 @@ async fn routed(
 
     match cache {
         Some(cache) if cacheable => {
-            cached(&cache, &parts, gzip, || ask_route(id, params.clone(), inner.clone())).await
+            cached(&cache, &parts, gzip, || {
+                ask_route(id, params.clone(), inner.clone())
+            })
+            .await
         }
         _ => match ask_route(id, params, inner).await {
             Some(spec) => spec.into_response().await,
@@ -313,7 +331,11 @@ where
             .and(NotForContentType::IMAGES)
             .and(NotForContentType::SSE)
             .and(NotForContentType::GRPC)
-            .and(move |_: StatusCode, _: Version, _: &HeaderMap, _: &Extensions| gzip);
+            .and(
+                move |_: StatusCode, _: Version, _: &HeaderMap, ext: &Extensions| {
+                    gzip && ext.get::<Streaming>().is_none()
+                },
+            );
         let svc = ServiceBuilder::new()
             .layer(CompressionLayer::new().compress_when(compress_when))
             .service_fn(move |req| handle(req, ctx.clone()));
@@ -347,7 +369,8 @@ fn build_statics(paths: &Robj, options: &Robj) -> Result<StaticConfig> {
             if url.is_empty() {
                 return Err(Error::StaticPath("all static paths must be named".into()));
             }
-            cfg.paths.insert(url.to_string(), StaticPath::from_robj(&sp)?);
+            cfg.paths
+                .insert(url.to_string(), StaticPath::from_robj(&sp)?);
         }
     }
     Ok(cfg)
@@ -464,7 +487,9 @@ impl HttpServer {
 
     fn set_static_paths(&self, paths: Robj) -> extendr_api::Result<()> {
         let parsed = build_statics(&paths, &().into())?;
-        self.shared.statics.modify(|cfg| cfg.paths.extend(parsed.paths));
+        self.shared
+            .statics
+            .modify(|cfg| cfg.paths.extend(parsed.paths));
         Ok(())
     }
 
@@ -570,10 +595,10 @@ extendr_module! {
 
 /// Responses are cached per path and query string.
 fn cache_key(parts: &Parts) -> String {
-    parts
-        .uri
-        .path_and_query()
-        .map_or_else(|| parts.uri.path().to_string(), |pq| pq.as_str().to_string())
+    parts.uri.path_and_query().map_or_else(
+        || parts.uri.path().to_string(),
+        |pq| pq.as_str().to_string(),
+    )
 }
 
 /// Does the request declare a body?
@@ -595,7 +620,11 @@ fn body_limit(max_body: f64) -> u64 {
 
 /// Read a request body into one buffer, sized from `Content-Length` when
 /// the client sends it. A body over `limit` bytes is answered with 413.
-async fn read_body(body: Incoming, headers: &HeaderMap, limit: u64) -> std::result::Result<Bytes, Response<Body>> {
+async fn read_body(
+    body: Incoming,
+    headers: &HeaderMap,
+    limit: u64,
+) -> std::result::Result<Bytes, Response<Body>> {
     let declared = headers
         .get(hyper::header::CONTENT_LENGTH)
         .and_then(|v| v.to_str().ok())

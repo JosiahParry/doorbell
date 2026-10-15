@@ -5,7 +5,7 @@
 //! (polled by hyper on a tokio worker) writes them out, adds keep-alive
 //! comments when idle, and tells R when the client disconnects.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -17,15 +17,13 @@ use http_body_util::{BodyExt, StreamBody};
 use hyper::body::Frame;
 use tokio::sync::{broadcast, mpsc};
 
-use crate::queue::{self, Event};
 use crate::response::Body;
 use crate::runtime::runtime;
+use crate::stream::{self as rstream, CloseGuard};
 
 /// Idle time before a keep-alive comment, so proxies keep the connection.
 const KEEPALIVE: Duration = Duration::from_secs(15);
 const KEEPALIVE_COMMENT: &[u8] = b":\n\n";
-
-static NEXT_STREAM: AtomicU64 = AtomicU64::new(1);
 
 pub const SSE_HEADERS: [(&str, &str); 3] = [
     ("Content-Type", "text/event-stream"),
@@ -87,24 +85,6 @@ fn data_text(data: &Robj) -> Result<String> {
         .ok_or_else(|| Error::Other("`data` must be coercible to character".into()))
 }
 
-/// Marks the stream closed and tells R once the body is gone, whether the
-/// client left or R closed it.
-struct CloseGuard {
-    server: i32,
-    id: u64,
-    open: Arc<AtomicBool>,
-}
-
-impl Drop for CloseGuard {
-    fn drop(&mut self) {
-        self.open.store(false, Ordering::Release);
-        queue::send(Event::SseClose {
-            server: self.server,
-            stream: self.id,
-        });
-    }
-}
-
 type Frames = std::result::Result<Frame<Bytes>, std::io::Error>;
 
 fn keepalive_frame() -> Frames {
@@ -143,7 +123,7 @@ pub fn channel_body(rx: broadcast::Receiver<Bytes>) -> Body {
 pub fn open(server: i32) -> (Body, SseStream) {
     let (tx, rx) = mpsc::unbounded_channel();
     let open = Arc::new(AtomicBool::new(true));
-    let id = NEXT_STREAM.fetch_add(1, Ordering::Relaxed);
+    let id = rstream::next_id();
     let guard = CloseGuard {
         server,
         id,

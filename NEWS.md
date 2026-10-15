@@ -28,8 +28,11 @@ First version.
 * `fixed_response()` routes and `route(cache = )` cache hits are answered
   from memory by Rust threads. Concurrent cache misses share one call to R.
 
-## Server-sent events
+## Streaming
 
+* `stream_response()` sends a body in chunks as R writes them (raw or text),
+  for Arrow IPC record batches, newline-delimited JSON or large exports.
+  `stream_upgrade()` does the same from fiery and plumber2.
 * `sse()` streams events to one client; `sse_channel()` broadcasts to any
   number of clients, with subscription and delivery handled in Rust.
 * plumber2 gains the `@sse` and `@cache` tags, `sse_handler()`,

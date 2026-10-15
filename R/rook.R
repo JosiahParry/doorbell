@@ -124,7 +124,9 @@ answer <- function(req, f, ...) {
     {
       resp <- f(...)
       if (inherits(resp, "httprs_sse")) {
-        start_sse(req, resp$setup)
+        run_stream(req$start_sse(), resp$setup, "sse()")
+      } else if (inherits(resp, "httprs_stream")) {
+        start_stream(req, resp)
       } else if (is.object(resp) && promises::is.promising(resp)) {
         # is.object() first: a plain list is the common case, and it skips
         # the S3 lookup in is.promising().

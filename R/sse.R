@@ -99,7 +99,7 @@ sse_upgrade <- function(request, setup) {
       call. = FALSE
     )
   }
-  start_sse(req, setup)
+  run_stream(req$start_sse(), setup, "sse()")
   invisible(TRUE)
 }
 
@@ -151,40 +151,4 @@ httprs_request <- function(x) {
     return(get("httprs.request", envir = origin))
   }
   NULL
-}
-
-
-start_sse <- function(req, setup) {
-  stream <- req$start_sse()
-  if (!stream$is_open()) {
-    return(invisible())
-  }
-  assign(stream$id(), stream, envir = .httprs$sse)
-  result <- tryCatch(setup(stream), error = function(e) {
-    message("httprs: error in sse() setup: ", conditionMessage(e))
-    stream$close()
-    NULL
-  })
-  if (is.object(result) && promises::is.promising(result)) {
-    promises::finally(
-      promises::catch(result, function(e) {
-        message("httprs: error in sse() stream: ", conditionMessage(e))
-      }),
-      function() stream$close()
-    )
-  }
-  invisible()
-}
-
-# Run a closed stream's on_close callbacks and forget it.
-close_sse <- function(id) {
-  stream <- .httprs$sse[[id]]
-  if (is.null(stream)) {
-    return(invisible())
-  }
-  rm(list = id, envir = .httprs$sse)
-  for (callback in stream$close_callbacks()) {
-    try(callback())
-  }
-  invisible()
 }

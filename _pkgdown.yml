@@ -58,13 +58,17 @@ reference:
       - HttpRequest
       - RouterServer
 
-  - title: Server-sent events
+  - title: Streaming
+    desc: >
+      Send a response in chunks, or events over a long-lived connection.
     contents:
       - sse
       - sse_channel
       - sse_upgrade
       - SseStream
       - SseChannel
+      - stream_response
+      - ResponseStream
 
   - title: Existing frameworks
     desc: >

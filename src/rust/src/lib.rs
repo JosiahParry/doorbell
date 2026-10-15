@@ -5,9 +5,9 @@ use extendr_api::Result;
 
 mod cache;
 mod error;
-mod precompressed;
 mod events;
 mod filecache;
+mod precompressed;
 mod queue;
 mod request;
 mod response;
@@ -16,6 +16,7 @@ mod runtime;
 mod server;
 mod sse;
 mod statics;
+mod stream;
 mod util;
 mod ws;
 
@@ -58,6 +59,7 @@ extendr_module! {
     use router;
     use server;
     use sse;
+    use stream;
     use ws;
     use util;
 }

@@ -51,6 +51,12 @@ Answer with an event stream and return its handle. The response
 headers go out now; events follow as they are sent.
 }
 
+\subsection{Method \code{start_stream}}{
+Answer with a streamed body and return its handle. \code{response} gives
+the status and headers, which go out now; chunks follow as they are
+written.
+}
+
 \subsection{Method \code{proceed}}{
 After \code{onHeaders}: continue reading the body.
 }

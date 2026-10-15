@@ -34,6 +34,7 @@ Suggests:
     fiery,
     httpuv,
     knitr,
+    nanoarrow,
     plumber2,
     rmarkdown,
     shiny,

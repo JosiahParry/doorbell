@@ -84,9 +84,9 @@ dispatch_events <- function(batch) {
   n <- 0L
   for (kind in names(batch)) {
     events <- batch[[kind]]
-    if (kind == "sse_close") {
+    if (kind == "stream_close") {
       # Streams are tracked session-wide, so this works after a server stops.
-      for (ev in events) close_sse(ev$stream)
+      for (ev in events) close_stream(ev$stream)
       n <- n + length(events)
     } else if (length(events) > 0) {
       dispatch_kind(event_handlers[[kind]], events)

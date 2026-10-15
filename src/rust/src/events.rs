@@ -45,7 +45,7 @@ struct WsCloseEvent {
 }
 
 #[derive(IntoList)]
-struct SseCloseEvent {
+struct StreamCloseEvent {
     server: i32,
     stream: String,
 }
@@ -62,7 +62,7 @@ pub struct Batch {
     ws_open: Robj,
     ws_message: Robj,
     ws_close: Robj,
-    sse_close: Robj,
+    stream_close: Robj,
 }
 
 impl Batch {
@@ -74,7 +74,7 @@ impl Batch {
         let mut ws_open = Vec::new();
         let mut ws_message = Vec::new();
         let mut ws_close = Vec::new();
-        let mut sse_close = Vec::new();
+        let mut stream_close = Vec::new();
 
         for ev in events {
             match ev {
@@ -130,10 +130,12 @@ impl Batch {
                     server,
                     conn: conn.to_string(),
                 })),
-                Event::SseClose { server, stream } => sse_close.push(Robj::from(SseCloseEvent {
-                    server,
-                    stream: stream.to_string(),
-                })),
+                Event::StreamClose { server, stream } => {
+                    stream_close.push(Robj::from(StreamCloseEvent {
+                        server,
+                        stream: stream.to_string(),
+                    }))
+                }
             }
         }
 
@@ -145,7 +147,7 @@ impl Batch {
             ws_open: kind(ws_open),
             ws_message: kind(ws_message),
             ws_close: kind(ws_close),
-            sse_close: kind(sse_close),
+            stream_close: kind(stream_close),
         })
     }
 }

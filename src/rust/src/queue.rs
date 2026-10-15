@@ -19,12 +19,21 @@ use crate::ws::WsConn;
 
 pub enum Event {
     /// Headers arrived and the app wants to see them before the body.
-    Headers { server: i32, req: Arc<RequestInner> },
+    Headers {
+        server: i32,
+        req: Arc<RequestInner>,
+    },
     /// A complete request (headers and body) ready for the app.
-    Request { server: i32, req: Arc<RequestInner> },
+    Request {
+        server: i32,
+        req: Arc<RequestInner>,
+    },
     /// A request without a body, for apps with `onHeaders`: R runs
     /// `onHeaders` and then `call` without a round trip in between.
-    Full { server: i32, req: Arc<RequestInner> },
+    Full {
+        server: i32,
+        req: Arc<RequestInner>,
+    },
     /// A request matched to R handler number `route`.
     Route {
         server: i32,
@@ -32,11 +41,25 @@ pub enum Event {
         req: Arc<RequestInner>,
         params: Vec<(String, String)>,
     },
-    WsOpen { server: i32, conn: Arc<WsConn>, req: Arc<RequestInner> },
-    WsMessage { server: i32, conn: u64, message: WsPayload },
-    WsClose { server: i32, conn: u64 },
-    /// An SSE response ended (client left, or R closed it).
-    SseClose { server: i32, stream: u64 },
+    WsOpen {
+        server: i32,
+        conn: Arc<WsConn>,
+        req: Arc<RequestInner>,
+    },
+    WsMessage {
+        server: i32,
+        conn: u64,
+        message: WsPayload,
+    },
+    WsClose {
+        server: i32,
+        conn: u64,
+    },
+    /// A streamed or SSE response ended (client left, or R closed it).
+    StreamClose {
+        server: i32,
+        stream: u64,
+    },
 }
 
 pub enum WsPayload {
@@ -170,7 +193,10 @@ impl Events {
                 self.waiting.store(true, Ordering::Release);
                 let ev = runtime().ok().and_then(|rt| {
                     rt.block_on(async {
-                        tokio::time::timeout(timeout, rx.recv()).await.ok().flatten()
+                        tokio::time::timeout(timeout, rx.recv())
+                            .await
+                            .ok()
+                            .flatten()
                     })
                 });
                 self.waiting.store(false, Ordering::Release);

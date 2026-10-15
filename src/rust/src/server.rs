@@ -18,7 +18,9 @@ use tower::ServiceBuilder;
 use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 use tower_http::compression::CompressionLayer;
 use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::oneshot;
+use bytes::Bytes;
+use hyper::header::HeaderValue;
+use tokio::sync::{broadcast, oneshot};
 use tokio_util::sync::CancellationToken;
 
 use crate::error::{Error, Result};
@@ -28,6 +30,7 @@ use crate::response::{error_response, status_response, Body};
 use crate::router::{method_not_allowed, HttpRouter, Match, RouteTable, Target};
 use crate::runtime::runtime;
 use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
+use crate::sse;
 use crate::ws;
 
 /// State shared by every connection of one server.
@@ -73,7 +76,7 @@ async fn handle(
         return Ok(routed(router, parts, body, &ctx).await);
     }
 
-    let inner = Arc::new(RequestInner::new(&parts, ctx.local, ctx.peer));
+    let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
     let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
 
     if server.on_headers {
@@ -121,9 +124,10 @@ async fn routed(
         Match::NotFound => return status_response(404),
         Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
         Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD),
+        Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
         Match::Found(Target::R(id), params) => (id, params),
     };
-    let inner = Arc::new(RequestInner::new(&parts, ctx.local, ctx.peer));
+    let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
     let bytes = match body.collect().await {
         Ok(b) => b.to_bytes(),
         Err(_) => return status_response(400),
@@ -140,6 +144,16 @@ async fn routed(
         Some(Reply::Proceed) => error_response(500, "no response from handler"),
         None => error_response(500, "request was dropped"),
     }
+}
+
+/// An event-stream response fed by a broadcast channel.
+fn subscribe(tx: &broadcast::Sender<Bytes>) -> Response<Body> {
+    let mut resp = Response::new(sse::channel_body(tx.subscribe()));
+    for (name, value) in sse::SSE_HEADERS {
+        resp.headers_mut()
+            .insert(name, HeaderValue::from_static(value));
+    }
+    resp
 }
 
 fn route_table(x: &Robj) -> Result<Option<RouteTable>> {

@@ -81,6 +81,11 @@ ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 #'Returns `FALSE` if the client already went away.
 #'}
 #'
+#'\subsection{Method `start_sse`}{
+#'Answer with an event stream and return its handle. The response
+#'headers go out now; events follow as they are sent.
+#'}
+#'
 #'\subsection{Method `proceed`}{
 #'After `onHeaders`: continue reading the body.
 #'}
@@ -111,6 +116,8 @@ HttpRequest$rook_vars <- function() .Call(wrap__HttpRequest__rook_vars, self)
 
 HttpRequest$respond <- function(response) .Call(wrap__HttpRequest__respond, self, response)
 
+HttpRequest$start_sse <- function() .Call(wrap__HttpRequest__start_sse, self)
+
 HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 
 #' @export
@@ -122,6 +129,11 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #' A set of routes, built from R and handed to a server when it starts.
 #'
 #' @section Methods:
+#'\subsection{Method `channel`}{
+#'Route `method path` to an event stream: each request subscribes to
+#'`channel` without involving R.
+#'}
+#'
 #'\subsection{Method `handler`}{
 #'Route `method path` to R handler number `id`.
 #'}
@@ -137,6 +149,8 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 HttpRouter <- new.env(parent = emptyenv())
 
 HttpRouter$new <- function() .Call(wrap__HttpRouter__new)
+
+HttpRouter$channel <- function(method, path, channel) .Call(wrap__HttpRouter__channel, self, method, path, channel)
 
 HttpRouter$handler <- function(method, path, id) .Call(wrap__HttpRouter__handler, self, method, path, id)
 
@@ -195,6 +209,76 @@ HttpServer$set_static_options <- function(options) .Call(wrap__HttpServer__set_s
 
 #' @export
 `[[.HttpServer` <- `$.HttpServer`
+
+#' One client's event stream, as seen from R.
+#'
+#' @section Methods:
+#'\subsection{Method `send`}{
+#'Send an event. `data` may contain newlines; it is split into
+#'`data:` lines. Returns `FALSE` if the stream is closed.
+#'}
+#'
+#'\subsection{Method `comment`}{
+#'Send a comment, which clients ignore.
+#'}
+#'
+#'\subsection{Method `close`}{
+#'End the response.
+#'}
+#'
+#'\subsection{Method `on_close`}{
+#'Register a function to run when the stream closes, for whatever
+#'reason.
+#'}
+#'
+SseStream <- new.env(parent = emptyenv())
+
+SseStream$id <- function() .Call(wrap__SseStream__id, self)
+
+SseStream$send <- function(data, event = NULL, id = NULL, retry = NULL) .Call(wrap__SseStream__send, self, data, event, id, retry)
+
+SseStream$comment <- function(text) .Call(wrap__SseStream__comment, self, text)
+
+SseStream$close <- function() .Call(wrap__SseStream__close, self)
+
+SseStream$is_open <- function() .Call(wrap__SseStream__is_open, self)
+
+SseStream$on_close <- function(callback) .Call(wrap__SseStream__on_close, self, callback)
+
+SseStream$close_callbacks <- function() .Call(wrap__SseStream__close_callbacks, self)
+
+#' @export
+`$.SseStream` <- function (self, name) { func <- SseStream[[name]]; environment(func) <- environment(); func }
+
+#' @export
+`[[.SseStream` <- `$.SseStream`
+
+#' An event stream many clients subscribe to. Publishing formats the event
+#' once; Rust copies it to every subscriber.
+#'
+#' @section Methods:
+#'\subsection{Method `new`}{
+#'`capacity` is how many events a slow client may fall behind before
+#'it skips ahead.
+#'}
+#'
+#'\subsection{Method `publish`}{
+#'Send an event to every subscriber. Returns how many received it.
+#'}
+#'
+SseChannel <- new.env(parent = emptyenv())
+
+SseChannel$new <- function(capacity = 256) .Call(wrap__SseChannel__new, capacity)
+
+SseChannel$publish <- function(data, event = NULL, id = NULL) .Call(wrap__SseChannel__publish, self, data, event, id)
+
+SseChannel$subscribers <- function() .Call(wrap__SseChannel__subscribers, self)
+
+#' @export
+`$.SseChannel` <- function (self, name) { func <- SseChannel[[name]]; environment(func) <- environment(); func }
+
+#' @export
+`[[.SseChannel` <- `$.SseChannel`
 
 #' R's handle to a WebSocket connection.
 #'

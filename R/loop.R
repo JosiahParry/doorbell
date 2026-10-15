@@ -31,7 +31,9 @@ arm_doorbell <- function() {
   .httprs$cancel_doorbell <- later::later_fd(
     function(ready) {
       .httprs$cancel_doorbell <- NULL
-      drain()
+      # Handlers must schedule their own work (later::later(), promises)
+      # on the global loop, not on httprs's private doorbell loop.
+      later::with_loop(later::global_loop(), drain())
       arm_doorbell()
     },
     readfds = doorbell_fd(),
@@ -81,7 +83,11 @@ dispatch_events <- function(batch) {
   n <- 0L
   for (kind in names(batch)) {
     events <- batch[[kind]]
-    if (length(events) > 0) {
+    if (kind == "sse_close") {
+      # Streams are tracked session-wide, so this works after a server stops.
+      for (ev in events) close_sse(ev$stream)
+      n <- n + length(events)
+    } else if (length(events) > 0) {
       dispatch_kind(event_handlers[[kind]], events)
       n <- n + length(events)
     }

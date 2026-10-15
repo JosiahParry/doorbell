@@ -20,7 +20,7 @@
 #' @param router A router.
 #' @param method An HTTP method, e.g. `"GET"`.
 #' @param path The path pattern.
-#' @param handler A function, or a [fixed_response()].
+#' @param handler A function, a [fixed_response()], or an [sse_channel()].
 #' @return The router, so calls can be piped.
 #' @examples
 #' app <- router() |>
@@ -41,8 +41,11 @@ router <- function() {
 #' @export
 route <- function(router, method, path, handler) {
   check_router(router)
-  if (!is.function(handler) && !inherits(handler, "httprs_fixed")) {
-    stop("`handler` must be a function or a fixed_response().", call. = FALSE)
+  if (!is.function(handler) && !inherits(handler, c("httprs_fixed", "SseChannel"))) {
+    stop(
+      "`handler` must be a function, a fixed_response(), or an sse_channel().",
+      call. = FALSE
+    )
   }
   router$routes[[length(router$routes) + 1L]] <- list(
     method = toupper(method),
@@ -125,6 +128,8 @@ compile_router <- function(router) {
     h <- r$handler
     if (inherits(h, "httprs_fixed")) {
       table$fixed(r$method, r$path, h$status, h$type, h$body)
+    } else if (inherits(h, "SseChannel")) {
+      table$channel(r$method, r$path, h)
     } else {
       fns[[length(fns) + 1L]] <- h
       table$handler(r$method, r$path, length(fns))

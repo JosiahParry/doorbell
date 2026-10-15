@@ -17,6 +17,8 @@ pub enum BodySpec {
     Empty,
     Bytes(Bytes),
     File { path: PathBuf, owned: bool },
+    /// A body that is produced over time, e.g. server-sent events.
+    Stream(Body),
 }
 
 /// A response produced by R, detached from any R object so it can cross
@@ -233,6 +235,7 @@ impl ResponseSpec {
                 empty()
             }
             BodySpec::Bytes(b) => full(b),
+            BodySpec::Stream(b) => b,
             BodySpec::File { path, owned } => {
                 let file = tokio::fs::File::open(&path).await?;
                 let len = file.metadata().await?.len();

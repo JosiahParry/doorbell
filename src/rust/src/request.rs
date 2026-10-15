@@ -8,7 +8,8 @@ use extendr_api::Result;
 use hyper::{HeaderMap, Method};
 use tokio::sync::oneshot;
 
-use crate::response::ResponseSpec;
+use crate::response::{BodySpec, ResponseSpec};
+use crate::sse::{self, SseStream};
 use crate::runtime::lock;
 
 /// What R decided to do with a request.
@@ -25,6 +26,8 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 /// reply slot (re-armed for each round trip to R).
 pub struct RequestInner {
     pub id: u64,
+    /// The server that received the request.
+    pub server: i32,
     pub method: Method,
     pub path: String,
     pub query: String,
@@ -38,6 +41,7 @@ pub struct RequestInner {
 impl RequestInner {
     pub fn new(
         parts: &hyper::http::request::Parts,
+        server: i32,
         local: Option<SocketAddr>,
         peer: Option<SocketAddr>,
     ) -> Self {
@@ -48,6 +52,7 @@ impl RequestInner {
         };
         RequestInner {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            server,
             method: parts.method.clone(),
             path,
             query,
@@ -240,6 +245,24 @@ impl HttpRequest {
     fn respond(&self, response: Robj) -> Result<bool> {
         let spec = ResponseSpec::from_robj(&response)?;
         Ok(self.inner.reply(Reply::Respond(spec)))
+    }
+
+    /// Answer with an event stream and return its handle. The response
+    /// headers go out now; events follow as they are sent.
+    fn start_sse(&self) -> SseStream {
+        let (body, mut stream) = sse::open(self.inner.server);
+        let spec = ResponseSpec {
+            status: 200,
+            headers: sse::SSE_HEADERS
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            body: BodySpec::Stream(body),
+        };
+        if !self.inner.reply(Reply::Respond(spec)) {
+            stream.close();
+        }
+        stream
     }
 
     /// After `onHeaders`: continue reading the body.

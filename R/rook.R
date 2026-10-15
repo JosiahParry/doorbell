@@ -121,8 +121,11 @@ answer <- function(req, f, ...) {
   tryCatch(
     {
       resp <- f(...)
-      # A plain list is the common case; skip the S3 lookup in is.promising().
-      if (is.object(resp) && promises::is.promising(resp)) {
+      if (inherits(resp, "httprs_sse")) {
+        start_sse(req, resp$setup)
+      } else if (is.object(resp) && promises::is.promising(resp)) {
+        # is.object() first: a plain list is the common case, and it skips
+        # the S3 lookup in is.promising().
         promises::then(
           resp,
           onFulfilled = function(value) send_response(req, value),

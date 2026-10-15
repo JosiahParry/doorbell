@@ -32,6 +32,8 @@ pub enum Event {
     WsOpen { server: i32, conn: Arc<WsConn>, req: Arc<RequestInner> },
     WsMessage { server: i32, conn: u64, message: WsPayload },
     WsClose { server: i32, conn: u64 },
+    /// An SSE response ended (client left, or R closed it).
+    SseClose { server: i32, stream: u64 },
 }
 
 pub enum WsPayload {

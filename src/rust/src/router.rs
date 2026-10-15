@@ -13,9 +13,11 @@ use extendr_api::prelude::*;
 use extendr_api::Result;
 use hyper::header::{HeaderValue, ALLOW, CONTENT_TYPE};
 use hyper::{Method, Response, StatusCode};
+use tokio::sync::broadcast;
 
 use crate::error::Error;
 use crate::response::{empty, full, status_response, Body};
+use crate::sse::SseChannel;
 
 /// A response known when the route is registered.
 pub struct Fixed {
@@ -44,6 +46,8 @@ pub enum Target {
     /// Index into the R-side handler list.
     R(i32),
     Fixed(Arc<Fixed>),
+    /// Subscribe the client to a broadcast event stream.
+    Channel(broadcast::Sender<Bytes>),
 }
 
 pub enum Match {
@@ -128,6 +132,14 @@ impl HttpRouter {
         HttpRouter {
             table: RouteTable::default(),
         }
+    }
+
+    /// Route `method path` to an event stream: each request subscribes to
+    /// `channel` without involving R.
+    fn channel(&mut self, method: &str, path: &str, channel: &SseChannel) -> Result<()> {
+        Ok(self
+            .table
+            .insert(method, path, Target::Channel(channel.tx.clone()))?)
     }
 
     /// Route `method path` to R handler number `id`.

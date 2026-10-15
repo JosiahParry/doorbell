@@ -44,6 +44,12 @@ struct WsCloseEvent {
     conn: String,
 }
 
+#[derive(IntoList)]
+struct SseCloseEvent {
+    server: i32,
+    stream: String,
+}
+
 /// One batch of events, grouped by kind. R handles the kinds in field
 /// order, which keeps causal order: headers before their request, and a
 /// WebSocket's open before its messages before its close.
@@ -55,6 +61,7 @@ pub struct Batch {
     ws_open: List,
     ws_message: List,
     ws_close: List,
+    sse_close: List,
 }
 
 impl Batch {
@@ -65,6 +72,7 @@ impl Batch {
         let mut ws_open = Vec::new();
         let mut ws_message = Vec::new();
         let mut ws_close = Vec::new();
+        let mut sse_close = Vec::new();
 
         for ev in events {
             match ev {
@@ -116,6 +124,10 @@ impl Batch {
                     server,
                     conn: conn.to_string(),
                 })),
+                Event::SseClose { server, stream } => sse_close.push(Robj::from(SseCloseEvent {
+                    server,
+                    stream: stream.to_string(),
+                })),
             }
         }
 
@@ -126,6 +138,7 @@ impl Batch {
             ws_open: List::from_values(ws_open),
             ws_message: List::from_values(ws_message),
             ws_close: List::from_values(ws_close),
+            sse_close: List::from_values(sse_close),
         })
     }
 }

@@ -153,13 +153,6 @@ httprs_request <- function(x) {
   NULL
 }
 
-register_plumber2_tag <- function(...) {
-  add_tag <- getExportedValue("plumber2", "add_plumber2_tag")
-  add_tag("sse", function(block, call, tags, values, env) {
-    block$handler <- sse_handler(block$handler)
-    block
-  })
-}
 
 start_sse <- function(req, setup) {
   stream <- req$start_sse()

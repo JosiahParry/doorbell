@@ -15,6 +15,12 @@ start_plumber2 <- function(port, file) {
             stream$close()
           })
         ) |>
+        plumber2::api_get("/slow", function() {
+          Sys.sleep(0.05)
+          "slow result"
+        }) |>
+        httprs::api_cache("GET", "/slow", 60) |>
+        httprs::api_fixed("GET", "/health", httprs::fixed_response("ok")) |>
         plumber2::api_run(
           port = port,
           block = TRUE,
@@ -65,4 +71,41 @@ test_that("plumber2 runs on httprs and streams server-sent events", {
   # sse_handler() with plumber2 handler arguments.
   r <- curl::curl_fetch_memory(local_url("/echo?x=hi", port))
   expect_identical(rawToChar(r$content), "data: hi\n\n")
+})
+
+test_that("plumber2 routes can be cached and served from Rust", {
+  port <- randomPort()
+  proc <- start_plumber2(
+    port,
+    normalizePath(test_path("apps/plumber2/api.R"))
+  )
+  on.exit(proc$kill())
+  expect_false(is.null(wait_for(local_url("/hello", port))))
+  cache_header <- function(r) curl::parse_headers_list(r$headers)$`x-httprs-cache`
+
+  # The @cache annotation: one plumber2 call per URL.
+  r1 <- curl::curl_fetch_memory(local_url("/cached/a", port))
+  r2 <- curl::curl_fetch_memory(local_url("/cached/a", port))
+  expect_identical(rawToChar(r1$content), rawToChar(r2$content))
+  expect_identical(cache_header(r1), "MISS")
+  expect_identical(cache_header(r2), "HIT")
+  curl::curl_fetch_memory(local_url("/cached/b", port))
+  hits <- curl::curl_fetch_memory(local_url("/hits", port))
+  expect_match(rawToChar(hits$content), "2")
+
+  # api_cache() in code.
+  expect_identical(cache_header(curl::curl_fetch_memory(local_url("/slow", port))), "MISS")
+  r <- curl::curl_fetch_memory(local_url("/slow", port))
+  expect_identical(cache_header(r), "HIT")
+  expect_match(rawToChar(r$content), "slow result")
+
+  # api_fixed(): answered without plumber2.
+  r <- curl::curl_fetch_memory(local_url("/health", port))
+  expect_identical(rawToChar(r$content), "ok")
+})
+
+test_that("plumber2 paths convert to router paths", {
+  expect_identical(plumber2_path("/users/<id>"), "/users/{id}")
+  expect_identical(plumber2_path("/users/<id:int>/posts/<post>"), "/users/{id}/posts/{post}")
+  expect_identical(plumber2_path("/files/*"), "/files/{*rest}")
 })

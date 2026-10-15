@@ -51,6 +51,9 @@ pub enum Target {
     Fixed(Arc<Fixed>),
     /// Subscribe the client to a broadcast event stream.
     Channel(broadcast::Sender<Bytes>),
+    /// In front of an httpuv-style app: hand the request to the app, caching
+    /// its responses if `cache` is set.
+    Pass { cache: Option<RouteCache> },
 }
 
 pub enum Match {
@@ -143,6 +146,24 @@ impl HttpRouter {
         Ok(self
             .table
             .insert(method, path, Target::Channel(channel.tx.clone()))?)
+    }
+
+    /// In front of an httpuv-style app: cache the app's successful responses
+    /// to `method path` for `cache_ttl` seconds.
+    fn pass(
+        &mut self,
+        method: &str,
+        path: &str,
+        cache_ttl: f64,
+        #[extendr(default = "67108864")] cache_max_bytes: f64,
+    ) -> Result<()> {
+        let cache = (cache_ttl.is_finite() && cache_ttl > 0.0).then(|| {
+            route_cache(
+                Duration::from_secs_f64(cache_ttl),
+                cache_max_bytes.max(0.0) as u64,
+            )
+        });
+        Ok(self.table.insert(method, path, Target::Pass { cache })?)
     }
 
     /// Route `method path` to R handler number `id`. With `cache_ttl > 0`,

@@ -1,4 +1,5 @@
 use std::convert::Infallible;
+use std::future::Future;
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -42,6 +43,9 @@ pub struct ServerShared {
     pub websockets: bool,
     pub gzip: bool,
     pub router: Option<RouteTable>,
+    /// The router sits in front of an httpuv-style app; unmatched requests
+    /// go to the app instead of getting 404.
+    pub app: bool,
     pub shutdown: CancellationToken,
 }
 
@@ -73,12 +77,32 @@ async fn handle(
         return Ok(resp);
     }
 
+    let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
+
     if let Some(router) = &server.router {
-        return Ok(routed(router, parts, body, &ctx).await);
+        if !server.app {
+            return Ok(routed(router, parts, body, &ctx).await);
+        }
+        // In front of an app: answer what Rust can, pass the rest along.
+        let head = parts.method == Method::HEAD;
+        let cacheable = parts.method == Method::GET || head;
+        match router.lookup(&parts.method, parts.uri.path()) {
+            Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head)),
+            Match::Found(Target::Channel(tx), _) => return Ok(subscribe(&tx)),
+            Match::Found(Target::Pass { cache: Some(cache) }, _) if cacheable && !upgrade => {
+                if let Some(hit) = cache.get(&cache_key(&parts)).await {
+                    return Ok(hit.response(head, true));
+                }
+                let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
+                let _ = inner.body.set(Bytes::new());
+                let resp = cached(&cache, &parts, || ask_app(inner.clone(), server.clone())).await;
+                return Ok(resp);
+            }
+            _ => {}
+        }
     }
 
     let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
-    let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
 
     // Without a body there is nothing to wait for between the headers and
     // the request, so R runs `onHeaders` and `call` in one trip.
@@ -142,6 +166,7 @@ async fn routed(
         Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD),
         Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
         Match::Found(Target::R { id, cache }, params) => (id, cache, params),
+        Match::Found(Target::Pass { .. }, _) => return status_response(404),
     };
     let cacheable = parts.method == Method::GET || parts.method == Method::HEAD;
     // Cache hits skip building the request entirely.
@@ -158,11 +183,32 @@ async fn routed(
     let _ = inner.body.set(bytes);
 
     match cache {
-        Some(cache) if cacheable => cached(&cache, &parts, id, params, inner).await,
+        Some(cache) if cacheable => {
+            cached(&cache, &parts, || ask_route(id, params.clone(), inner.clone())).await
+        }
         _ => match ask_route(id, params, inner).await {
             Some(spec) => spec.into_response().await,
             None => error_response(500, "request was dropped"),
         },
+    }
+}
+
+/// Run an httpuv-style app on a bodyless request and wait for its response.
+async fn ask_app(inner: Arc<RequestInner>, server: Arc<ServerShared>) -> Option<ResponseSpec> {
+    let ev = if server.on_headers {
+        Event::Full {
+            server: server.id,
+            req: inner.clone(),
+        }
+    } else {
+        Event::Request {
+            server: server.id,
+            req: inner.clone(),
+        }
+    };
+    match ask(ev, &inner).await? {
+        Reply::Respond(spec) => Some(spec),
+        Reply::Proceed => Some(ResponseSpec::error(500, "no response from application")),
     }
 }
 
@@ -184,15 +230,13 @@ async fn ask_route(
     }
 }
 
-/// Serve from the route's cache, running the R handler on a miss. Concurrent
-/// misses for the same URL share one R call.
-async fn cached(
-    cache: &RouteCache,
-    parts: &Parts,
-    id: i32,
-    params: Vec<(String, String)>,
-    inner: Arc<RequestInner>,
-) -> Response<Body> {
+/// Serve from `cache`, calling `fetch` for the response on a miss.
+/// Concurrent misses for the same URL share one call to R.
+async fn cached<F, Fut>(cache: &RouteCache, parts: &Parts, fetch: F) -> Response<Body>
+where
+    F: Fn() -> Fut,
+    Fut: Future<Output = Option<ResponseSpec>>,
+{
     let head = parts.method == Method::HEAD;
     let key = cache_key(parts);
     if let Some(hit) = cache.get(&key).await {
@@ -200,14 +244,13 @@ async fn cached(
     }
 
     // A response that can't be cached is handed back through this slot, but
-    // only to the request whose handler produced it.
+    // only to the request whose fetch produced it.
     let slot: Arc<Mutex<Option<ResponseSpec>>> = Arc::new(Mutex::new(None));
-    let fetch = {
+    let init = {
         let slot = slot.clone();
-        let params = params.clone();
-        let inner = inner.clone();
+        let response = fetch();
         async move {
-            let spec = ask_route(id, params, inner).await.ok_or(())?;
+            let spec = response.await.ok_or(())?;
             match CachedResponse::from_spec(&spec) {
                 Some(c) => Ok(Arc::new(c)),
                 None => {
@@ -217,18 +260,19 @@ async fn cached(
             }
         }
     };
-    match cache.try_get_with(key, fetch).await {
+    match cache.try_get_with(key, init).await {
         Ok(c) => c.response(head, false),
         Err(_) => {
             let own = lock(&slot).take();
-            match own {
+            let spec = match own {
+                Some(spec) => Some(spec),
+                // Another request's fetch ran and its response was not
+                // cacheable; fetch ours.
+                None => fetch().await,
+            };
+            match spec {
                 Some(spec) => spec.into_response().await,
-                // Another request's handler ran and its response was not
-                // cacheable; run ours.
-                None => match ask_route(id, params, inner).await {
-                    Some(spec) => spec.into_response().await,
-                    None => error_response(500, "request was dropped"),
-                },
+                None => error_response(500, "request was dropped"),
             }
         }
     }
@@ -310,6 +354,7 @@ struct Settings {
     websockets: bool,
     gzip: bool,
     router: Option<RouteTable>,
+    app: bool,
     statics: StaticConfig,
 }
 
@@ -322,6 +367,7 @@ impl Settings {
             websockets: self.websockets,
             gzip: self.gzip,
             router: self.router,
+            app: self.app,
             shutdown: CancellationToken::new(),
         })
     }
@@ -341,6 +387,7 @@ impl HttpServer {
         static_paths: Robj,
         static_options: Robj,
         router: Robj,
+        app: bool,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -349,6 +396,7 @@ impl HttpServer {
             gzip,
             statics: build_statics(&static_paths, &static_options)?,
             router: route_table(&router)?,
+            app,
         };
         Ok(start_tcp(settings, host, port)?)
     }
@@ -365,6 +413,7 @@ impl HttpServer {
         static_paths: Robj,
         static_options: Robj,
         router: Robj,
+        app: bool,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -373,6 +422,7 @@ impl HttpServer {
             gzip,
             statics: build_statics(&static_paths, &static_options)?,
             router: route_table(&router)?,
+            app,
         };
         Ok(start_pipe(settings, name, mask)?)
     }

@@ -10,3 +10,16 @@ function(stream) {
   stream$send("two", event = "tick")
   stream$close()
 }
+
+#* @get /cached/<id>
+#* @cache 60
+function(id) {
+  hits <- get0("httprs_test_hits", envir = .GlobalEnv, ifnotfound = 0) + 1
+  assign("httprs_test_hits", hits, envir = .GlobalEnv)
+  paste(id, hits)
+}
+
+#* @get /hits
+function() {
+  get0("httprs_test_hits", envir = .GlobalEnv, ifnotfound = 0)
+}

@@ -163,7 +163,8 @@ WebServer <- R6Class(
           use_gzip(),
           paths,
           opts,
-          NULL
+          build_front_router(front_routes(app)),
+          TRUE
         )
       })
       private$port <- private$handle$port()
@@ -208,7 +209,8 @@ PipeServer <- R6Class(
           use_gzip(),
           paths,
           opts,
-          NULL
+          build_front_router(front_routes(app)),
+          TRUE
         )
       })
       private$name <- normalizePath(name)

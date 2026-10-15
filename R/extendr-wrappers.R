@@ -134,6 +134,11 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'`channel` without involving R.
 #'}
 #'
+#'\subsection{Method `pass`}{
+#'In front of an httpuv-style app: cache the app's successful responses
+#'to `method path` for `cache_ttl` seconds.
+#'}
+#'
 #'\subsection{Method `handler`}{
 #'Route `method path` to R handler number `id`. With `cache_ttl > 0`,
 #'successful responses are cached for that many seconds, keyed by path
@@ -153,6 +158,8 @@ HttpRouter <- new.env(parent = emptyenv())
 HttpRouter$new <- function() .Call(wrap__HttpRouter__new)
 
 HttpRouter$channel <- function(method, path, channel) .Call(wrap__HttpRouter__channel, self, method, path, channel)
+
+HttpRouter$pass <- function(method, path, cache_ttl, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__pass, self, method, path, cache_ttl, cache_max_bytes)
 
 HttpRouter$handler <- function(method, path, id, cache_ttl = 0, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__handler, self, method, path, id, cache_ttl, cache_max_bytes)
 
@@ -188,9 +195,9 @@ HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
 #'
 HttpServer <- new.env(parent = emptyenv())
 
-HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router)
+HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app)
 
-HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router)
+HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app)
 
 HttpServer$id <- function() .Call(wrap__HttpServer__id, self)
 
@@ -265,7 +272,7 @@ SseStream$close_callbacks <- function() .Call(wrap__SseStream__close_callbacks, 
 #'}
 #'
 #'\subsection{Method `publish`}{
-#'Send an event to every subscriber. Returns how many received it.
+#'Send an event to every subscriber. Returns how many are subscribed.
 #'}
 #'
 SseChannel <- new.env(parent = emptyenv())

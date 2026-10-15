@@ -231,7 +231,8 @@ RouterServer <- R6Class(
             use_gzip(),
             paths,
             opts,
-            compiled$table
+            compiled$table,
+            FALSE
           )
         }
       )

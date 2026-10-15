@@ -9,7 +9,16 @@ if (impl == "httprs") {
   httprs::mask_plumber2()
 }
 
-api() |>
+app <- api() |>
   api_get("/hello", function() "Hello world!") |>
   api_get("/penguins", function() datasets::penguins) |>
-  api_run(port = port, block = TRUE, showcase = FALSE, silent = TRUE)
+  api_get("/penguins-cached", function() datasets::penguins) |>
+  api_get("/hello-cached", function() "Hello world!")
+
+if (impl == "httprs") {
+  app <- app |>
+    httprs::api_cache("GET", "/penguins-cached", 60) |>
+    httprs::api_cache("GET", "/hello-cached", 60)
+}
+
+api_run(app, port = port, block = TRUE, showcase = FALSE, silent = TRUE)

@@ -136,4 +136,3 @@ for methods and caveats.
 
 httprs is experimental. It passes httpuv's own test suite, and Shiny,
 plumber2, fiery and ambiorix apps run on it, but the API may change.
-Windows pipe servers are not supported yet.

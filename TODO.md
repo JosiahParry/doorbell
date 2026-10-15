@@ -72,7 +72,6 @@ rules out the slower string lookup and `dlsym` fallback.
 
 ## httprs
 
-- Windows pipe servers (`startPipeServer()`).
 - CRAN readiness: vendor the crates (`rextendr::vendor_pkgs()`) and depend on
   an extendr release from crates.io instead of git. `R CMD check` passes with
   one NOTE, for the `unlockBinding()` that `mask_httpuv()` needs.

@@ -4,7 +4,7 @@
 \alias{PipeServer}
 \title{Pipe server}
 \description{
-A server listening on a Unix domain socket. Create with
+A server listening on a Unix domain socket or Windows named pipe. Create with
 \code{\link[=startPipeServer]{startPipeServer()}}.
 }
 \keyword{internal}
@@ -43,7 +43,7 @@ A server listening on a Unix domain socket. Create with
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{name}}{Path of the socket.}
+      \item{\code{name}}{Path of the socket, or name of the named pipe.}
       \item{\code{mask}}{Optional umask applied while creating the socket.}
       \item{\code{app}}{An httpuv-style app; see \code{\link[=startServer]{startServer()}}.}
       \item{\code{quiet}}{Ignored.}

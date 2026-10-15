@@ -21,9 +21,11 @@ startDaemonizedServer(host, port, app, quiet = FALSE)
 
 \item{quiet}{Kept for compatibility; failures always raise an error.}
 
-\item{name}{Path of the Unix domain socket.}
+\item{name}{Path of the Unix domain socket, or on Windows the name of the
+named pipe, such as \code{"\\\\\\\\.\\\\pipe\\\\myapp"}.}
 
-\item{mask}{If non-negative, the umask used while creating the socket.}
+\item{mask}{If non-negative, the umask used while creating the socket.
+Ignored on Windows.}
 }
 \value{
 A \link{WebServer} object.

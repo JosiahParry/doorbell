@@ -581,11 +581,48 @@ fn start_pipe(settings: Settings, name: &str, mask: i32) -> Result<HttpServer> {
     })
 }
 
+/// A named pipe server (`\\.\pipe\name`). Each pipe instance serves one
+/// client, so a fresh instance is created before each connection is handed
+/// off. `mask` has no Windows equivalent and is ignored, as in httpuv.
 #[cfg(windows)]
-fn start_pipe(_settings: Settings, _name: &str, _mask: i32) -> Result<HttpServer> {
-    Err(Error::Server(
-        "pipe servers are not yet supported on Windows".into(),
-    ))
+fn start_pipe(settings: Settings, name: &str, _mask: i32) -> Result<HttpServer> {
+    use tokio::net::windows::named_pipe::ServerOptions;
+
+    let rt = runtime()?;
+    queue::events()?;
+    let create_err = |e: std::io::Error| Error::Server(format!("Failed to create server: {e}"));
+    let mut pipe = {
+        let _enter = rt.enter();
+        ServerOptions::new()
+            .first_pipe_instance(true)
+            .create(name)
+            .map_err(create_err)?
+    };
+    let shared = settings.into_shared();
+    let (done_tx, done_rx) = oneshot::channel();
+    let s = shared.clone();
+    let name = name.to_string();
+    rt.spawn(async move {
+        loop {
+            tokio::select! {
+                _ = s.shutdown.cancelled() => break,
+                connected = pipe.connect() => {
+                    let Ok(next) = ServerOptions::new().create(&name) else { break };
+                    let client = std::mem::replace(&mut pipe, next);
+                    if connected.is_ok() {
+                        serve_connection(client, ConnCtx { server: s.clone(), local: None, peer: None });
+                    }
+                }
+            }
+        }
+        drop(pipe);
+        let _ = done_tx.send(());
+    });
+    Ok(HttpServer {
+        shared,
+        port: 0,
+        stopped: Some(done_rx),
+    })
 }
 
 extendr_module! {

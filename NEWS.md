@@ -16,6 +16,8 @@ First version.
 * `startServer()`, `startPipeServer()`, `stopServer()`, `service()`,
   `runServer()`, the `WebSocket` class, static paths and the utility
   functions behave like httpuv's. httprs passes httpuv's test suite.
+* `startPipeServer()` listens on a Unix domain socket, or a named pipe on
+  Windows.
 * Requests without a body run `onHeaders` and `call` in a single trip to R.
 * `mask_shiny()`, `mask_plumber2()`, `mask_fiery()`, `mask_ambiorix()` and
   `mask_httpuv()` run existing apps on httprs without changing them.

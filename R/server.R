@@ -180,7 +180,7 @@ WebServer <- R6Class(
 
 #' Pipe server
 #'
-#' A server listening on a Unix domain socket. Create with
+#' A server listening on a Unix domain socket or Windows named pipe. Create with
 #' [startPipeServer()].
 #'
 #' @keywords internal
@@ -191,7 +191,7 @@ PipeServer <- R6Class(
   inherit = Server,
   public = list(
     #' @description Start a server.
-    #' @param name Path of the socket.
+    #' @param name Path of the socket, or name of the named pipe.
     #' @param mask Optional umask applied while creating the socket.
     #' @param app An httpuv-style app; see [startServer()].
     #' @param quiet Ignored.
@@ -254,8 +254,10 @@ startServer <- function(host, port, app, quiet = FALSE) {
 }
 
 #' @rdname startServer
-#' @param name Path of the Unix domain socket.
+#' @param name Path of the Unix domain socket, or on Windows the name of the
+#'   named pipe, such as `"\\\\.\\pipe\\myapp"`.
 #' @param mask If non-negative, the umask used while creating the socket.
+#'   Ignored on Windows.
 #' @export
 startPipeServer <- function(name, mask, app, quiet = FALSE) {
   PipeServer$new(name, mask, app, quiet)

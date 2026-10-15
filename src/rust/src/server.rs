@@ -10,7 +10,8 @@ use hyper::body::Incoming;
 use hyper::server::conn::http1;
 
 use hyper::http::Extensions;
-use hyper::{HeaderMap, Request, Response, StatusCode, Version};
+use hyper::http::request::Parts;
+use hyper::{HeaderMap, Method, Request, Response, StatusCode, Version};
 use hyper_util::rt::TokioIo;
 use hyper_util::service::TowerToHyperService;
 use tower::ServiceBuilder;
@@ -24,6 +25,7 @@ use crate::error::{Error, Result};
 use crate::queue::{self, Event};
 use crate::request::{Reply, RequestInner};
 use crate::response::{error_response, status_response, Body};
+use crate::router::{method_not_allowed, HttpRouter, Match, RouteTable, Target};
 use crate::runtime::runtime;
 use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
 use crate::ws;
@@ -35,6 +37,7 @@ pub struct ServerShared {
     pub on_headers: bool,
     pub websockets: bool,
     pub gzip: bool,
+    pub router: Option<RouteTable>,
     pub shutdown: CancellationToken,
 }
 
@@ -64,6 +67,10 @@ async fn handle(
     let statics = server.statics.snapshot();
     if let Some(resp) = crate::statics::serve(&statics, &parts).await {
         return Ok(resp);
+    }
+
+    if let Some(router) = &server.router {
+        return Ok(routed(router, parts, body, &ctx).await);
     }
 
     let inner = Arc::new(RequestInner::new(&parts, ctx.local, ctx.peer));
@@ -101,6 +108,46 @@ async fn handle(
         Some(Reply::Proceed) => error_response(500, "no response from application"),
         None => error_response(500, "request was dropped"),
     })
+}
+
+/// Serve a request through the route table. Only R-handled routes reach R.
+async fn routed(
+    router: &RouteTable,
+    parts: Parts,
+    body: Incoming,
+    ctx: &ConnCtx,
+) -> Response<Body> {
+    let (id, params) = match router.lookup(&parts.method, parts.uri.path()) {
+        Match::NotFound => return status_response(404),
+        Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
+        Match::Found(Target::Fixed(fixed), _) => return fixed.response(parts.method == Method::HEAD),
+        Match::Found(Target::R(id), params) => (id, params),
+    };
+    let inner = Arc::new(RequestInner::new(&parts, ctx.local, ctx.peer));
+    let bytes = match body.collect().await {
+        Ok(b) => b.to_bytes(),
+        Err(_) => return status_response(400),
+    };
+    let _ = inner.body.set(bytes);
+    let ev = Event::Route {
+        server: ctx.server.id,
+        route: id,
+        req: inner.clone(),
+        params,
+    };
+    match ask(ev, &inner).await {
+        Some(Reply::Respond(spec)) => spec.into_response().await,
+        Some(Reply::Proceed) => error_response(500, "no response from handler"),
+        None => error_response(500, "request was dropped"),
+    }
+}
+
+fn route_table(x: &Robj) -> Result<Option<RouteTable>> {
+    if x.is_null() {
+        return Ok(None);
+    }
+    let router = <&HttpRouter>::try_from(x)?;
+    Ok(Some(router.table.clone()))
 }
 
 fn serve_connection<S>(io: S, ctx: ConnCtx)
@@ -160,6 +207,7 @@ struct Settings {
     on_headers: bool,
     websockets: bool,
     gzip: bool,
+    router: Option<RouteTable>,
     statics: StaticConfig,
 }
 
@@ -171,6 +219,7 @@ impl Settings {
             on_headers: self.on_headers,
             websockets: self.websockets,
             gzip: self.gzip,
+            router: self.router,
             shutdown: CancellationToken::new(),
         })
     }
@@ -189,6 +238,7 @@ impl HttpServer {
         gzip: bool,
         static_paths: Robj,
         static_options: Robj,
+        router: Robj,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -196,6 +246,7 @@ impl HttpServer {
             websockets,
             gzip,
             statics: build_statics(&static_paths, &static_options)?,
+            router: route_table(&router)?,
         };
         Ok(start_tcp(settings, host, port)?)
     }
@@ -211,6 +262,7 @@ impl HttpServer {
         gzip: bool,
         static_paths: Robj,
         static_options: Robj,
+        router: Robj,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -218,6 +270,7 @@ impl HttpServer {
             websockets,
             gzip,
             statics: build_statics(&static_paths, &static_options)?,
+            router: route_table(&router)?,
         };
         Ok(start_pipe(settings, name, mask)?)
     }

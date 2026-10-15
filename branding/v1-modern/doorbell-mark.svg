@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>doorbell</title>
+  <style>
+    .s0 { fill: #000000; }
+    .s1 { fill: none; stroke: #000000; stroke-width: 14; stroke-linecap: round; }
+    @media (prefers-color-scheme: dark) {
+      .s0 { fill: #ffffff; }
+      .s1 { stroke: #ffffff; }
+    }
+  </style>
+  <g transform="translate(-2 0)">
+    <path class="s0" fill-rule="evenodd" d="M52 84A44 44 0 0 1 140 84V172A44 44 0 0 1 52 172Z M84 66H108A6 6 0 0 1 108 78H84A6 6 0 0 1 84 66Z M124 140A28 28 0 1 0 68 140A28 28 0 1 0 124 140Z"/>
+    <circle class="s0" cx="96" cy="140" r="18"/>
+    <path class="s1" d="M155.87 96.5A74 74 0 0 1 155.87 183.5"/>
+    <path class="s1" d="M180.14 78.87A104 104 0 0 1 180.14 201.13"/>
+  </g>
+</svg>

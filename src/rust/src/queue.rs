@@ -22,6 +22,13 @@ pub enum Event {
     Headers { server: i32, req: Arc<RequestInner> },
     /// A complete request (headers and body) ready for the app.
     Request { server: i32, req: Arc<RequestInner> },
+    /// A request matched to R handler number `route`.
+    Route {
+        server: i32,
+        route: i32,
+        req: Arc<RequestInner>,
+        params: Vec<(String, String)>,
+    },
     WsOpen { server: i32, conn: Arc<WsConn>, req: Arc<RequestInner> },
     WsMessage { server: i32, conn: u64, message: WsPayload },
     WsClose { server: i32, conn: u64 },

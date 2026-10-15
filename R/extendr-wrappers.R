@@ -6,7 +6,8 @@
 NULL
 
 #' Take up to `max` pending events, waiting up to `timeout` seconds for
-#' the first one. Returns a list of events (possibly empty).
+#' the first one. Returns `NULL` if there were none, otherwise the events
+#' grouped by kind (see `Batch`).
 poll_events <- function(timeout, max) .Call(wrap__poll_events, timeout, max)
 
 #' File descriptor (socket on Windows) that becomes readable when events
@@ -118,6 +119,37 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #' @export
 `[[.HttpRequest` <- `$.HttpRequest`
 
+#' A set of routes, built from R and handed to a server when it starts.
+#'
+#' @section Methods:
+#'\subsection{Method `handler`}{
+#'Route `method path` to R handler number `id`.
+#'}
+#'
+#'\subsection{Method `fixed`}{
+#'Route `method path` to a response that never involves R.
+#'}
+#'
+#'\subsection{Method `fallback`}{
+#'R handler number `id` answers requests no route matched.
+#'}
+#'
+HttpRouter <- new.env(parent = emptyenv())
+
+HttpRouter$new <- function() .Call(wrap__HttpRouter__new)
+
+HttpRouter$handler <- function(method, path, id) .Call(wrap__HttpRouter__handler, self, method, path, id)
+
+HttpRouter$fixed <- function(method, path, status, content_type, body) .Call(wrap__HttpRouter__fixed, self, method, path, status, content_type, body)
+
+HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
+
+#' @export
+`$.HttpRouter` <- function (self, name) { func <- HttpRouter[[name]]; environment(func) <- environment(); func }
+
+#' @export
+`[[.HttpRouter` <- `$.HttpRouter`
+
 #' A running server. Dropping it does not stop it; call `stop()`.
 #'
 #' @section Methods:
@@ -140,9 +172,9 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'
 HttpServer <- new.env(parent = emptyenv())
 
-HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options)
+HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router)
 
-HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options)
+HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router)
 
 HttpServer$id <- function() .Call(wrap__HttpServer__id, self)
 

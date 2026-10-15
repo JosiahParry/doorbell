@@ -116,11 +116,11 @@ send_response <- function(req, resp) {
   invisible()
 }
 
-# Call `f(arg)` and send its result, which may be a promise.
-answer <- function(req, f, arg) {
+# Call `f(...)` and send its result, which may be a promise.
+answer <- function(req, f, ...) {
   tryCatch(
     {
-      resp <- f(arg)
+      resp <- f(...)
       # A plain list is the common case; skip the S3 lookup in is.promising().
       if (is.object(resp) && promises::is.promising(resp)) {
         promises::then(

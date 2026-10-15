@@ -1,0 +1,170 @@
+//! Request routing on the tokio workers.
+//!
+//! Routes are matched here, before R is involved: unknown paths get 404,
+//! known paths with the wrong method get 405, and fixed routes are answered
+//! from memory. Only requests for R handlers reach R, tagged with the
+//! handler's index and the extracted path parameters.
+
+use std::collections::HashMap;
+use std::sync::Arc;
+
+use bytes::Bytes;
+use extendr_api::prelude::*;
+use extendr_api::Result;
+use hyper::header::{HeaderValue, ALLOW, CONTENT_TYPE};
+use hyper::{Method, Response, StatusCode};
+
+use crate::error::Error;
+use crate::response::{empty, full, status_response, Body};
+
+/// A response known when the route is registered.
+pub struct Fixed {
+    status: StatusCode,
+    content_type: HeaderValue,
+    body: Bytes,
+}
+
+impl Fixed {
+    pub fn response(&self, head: bool) -> Response<Body> {
+        let body = if head {
+            empty()
+        } else {
+            full(self.body.clone())
+        };
+        let mut resp = Response::new(body);
+        *resp.status_mut() = self.status;
+        resp.headers_mut()
+            .insert(CONTENT_TYPE, self.content_type.clone());
+        resp
+    }
+}
+
+#[derive(Clone)]
+pub enum Target {
+    /// Index into the R-side handler list.
+    R(i32),
+    Fixed(Arc<Fixed>),
+}
+
+pub enum Match {
+    Found(Target, Vec<(String, String)>),
+    MethodNotAllowed(Vec<Method>),
+    NotFound,
+}
+
+#[derive(Clone, Default)]
+pub struct RouteTable {
+    by_method: HashMap<Method, matchit::Router<Target>>,
+    /// R handler for requests no route matched.
+    fallback: Option<i32>,
+}
+
+impl RouteTable {
+    fn insert(&mut self, method: &str, path: &str, target: Target) -> crate::error::Result<()> {
+        let method = Method::from_bytes(method.to_ascii_uppercase().as_bytes())
+            .map_err(|_| Error::Server(format!("invalid method `{method}`")))?;
+        self.by_method
+            .entry(method)
+            .or_default()
+            .insert(path, target)
+            .map_err(|e| Error::Server(format!("route `{path}`: {e}")))
+    }
+
+    pub fn lookup(&self, method: &Method, path: &str) -> Match {
+        let routes = self
+            .by_method
+            .get(method)
+            .or_else(|| (method == Method::HEAD).then(|| self.by_method.get(&Method::GET)).flatten());
+        if let Some(m) = routes.and_then(|r| r.at(path).ok()) {
+            let params = m
+                .params
+                .iter()
+                .map(|(k, v)| {
+                    let v = percent_encoding::percent_decode_str(v).decode_utf8_lossy();
+                    (k.to_string(), v.into_owned())
+                })
+                .collect();
+            return Match::Found(m.value.clone(), params);
+        }
+        if let Some(id) = self.fallback {
+            return Match::Found(Target::R(id), Vec::new());
+        }
+        let allowed: Vec<Method> = self
+            .by_method
+            .iter()
+            .filter(|(_, r)| r.at(path).is_ok())
+            .map(|(m, _)| m.clone())
+            .collect();
+        if allowed.is_empty() {
+            Match::NotFound
+        } else {
+            Match::MethodNotAllowed(allowed)
+        }
+    }
+}
+
+pub fn method_not_allowed(allowed: &[Method]) -> Response<Body> {
+    let mut resp = status_response(405);
+    let list = allowed
+        .iter()
+        .map(Method::as_str)
+        .collect::<Vec<_>>()
+        .join(", ");
+    if let Ok(v) = HeaderValue::from_str(&list) {
+        resp.headers_mut().insert(ALLOW, v);
+    }
+    resp
+}
+
+/// A set of routes, built from R and handed to a server when it starts.
+#[extendr]
+pub struct HttpRouter {
+    pub(crate) table: RouteTable,
+}
+
+#[extendr]
+impl HttpRouter {
+    fn new() -> Self {
+        HttpRouter {
+            table: RouteTable::default(),
+        }
+    }
+
+    /// Route `method path` to R handler number `id`.
+    fn handler(&mut self, method: &str, path: &str, id: i32) -> Result<()> {
+        Ok(self.table.insert(method, path, Target::R(id))?)
+    }
+
+    /// Route `method path` to a response that never involves R.
+    fn fixed(
+        &mut self,
+        method: &str,
+        path: &str,
+        status: i32,
+        content_type: &str,
+        body: Raw,
+    ) -> Result<()> {
+        let status = u16::try_from(status)
+            .ok()
+            .and_then(|s| StatusCode::from_u16(s).ok())
+            .ok_or_else(|| Error::Server(format!("invalid status {status}")))?;
+        let content_type = HeaderValue::from_str(content_type)
+            .map_err(|_| Error::Server(format!("invalid content type `{content_type}`")))?;
+        let fixed = Fixed {
+            status,
+            content_type,
+            body: Bytes::copy_from_slice(body.as_slice()),
+        };
+        Ok(self.table.insert(method, path, Target::Fixed(Arc::new(fixed)))?)
+    }
+
+    /// R handler number `id` answers requests no route matched.
+    fn fallback(&mut self, id: i32) {
+        self.table.fallback = Some(id);
+    }
+}
+
+extendr_module! {
+    mod router;
+    impl HttpRouter;
+}

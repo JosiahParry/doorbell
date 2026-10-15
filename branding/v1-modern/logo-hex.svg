@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 518 600" width="518" height="600">
+  <title>doorbell</title>
+  <defs>
+    <clipPath id="hex">
+      <path d="M259 0L518 150V450L259 600L0 450V150Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#hex)">
+    <rect width="518" height="600" fill="#1e1e2e"/>
+    <circle cx="259" cy="270" r="420" fill="#232336"/>
+    <circle cx="259" cy="270" r="350" fill="#1e1e2e"/>
+    <circle cx="259" cy="270" r="280" fill="#232336"/>
+    <circle cx="259" cy="270" r="210" fill="#1e1e2e"/>
+
+    <g fill="none" stroke="#f9e2af" stroke-width="16" stroke-linecap="round">
+      <path d="M331.5 213.36A92 92 0 0 1 331.5 326.64"/>
+      <path d="M356.71 193.65A124 124 0 0 1 356.71 346.35"/>
+      <path d="M186.5 213.36A92 92 0 0 0 186.5 326.64"/>
+      <path d="M161.29 193.65A124 124 0 0 0 161.29 346.35"/>
+    </g>
+
+    <path fill="#cdd6f4" fill-rule="evenodd" d="M211 198A48 48 0 0 1 307 198V302A48 48 0 0 1 211 302Z M244 184H274A7 7 0 0 1 274 198H244A7 7 0 0 1 244 184Z M293 270A34 34 0 1 0 225 270A34 34 0 1 0 293 270Z"/>
+    <circle cx="259" cy="270" r="23" fill="#f9e2af"/>
+
+    <g fill="none" stroke="#cdd6f4" stroke-width="14" stroke-linecap="round" transform="translate(153 418) scale(0.5)">
+      <circle cx="29" cy="71" r="22"/><path d="M51 7V93"/>
+      <circle cx="97" cy="71" r="22"/>
+      <circle cx="165" cy="71" r="22"/>
+      <path d="M211 49V93 M211 71A22 22 0 0 1 233 49"/>
+      <path d="M257 7V93"/><circle cx="279" cy="71" r="22"/>
+      <path d="M325 71H369A22 22 0 1 0 363.85 85.14"/>
+      <path d="M393 7V93"/>
+      <path d="M417 7V93"/>
+    </g>
+
+    <path d="M259 0L518 150V450L259 600L0 450V150Z" fill="none" stroke="#f9e2af" stroke-width="36"/>
+  </g>
+</svg>

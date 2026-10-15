@@ -103,7 +103,19 @@ Server <- R6Class(
       } else if (!inherits(opts, "staticPathOptions")) {
         stop("staticPathOptions must be an object of class staticPathOptions.")
       }
-      private$static_options <- normalizeStaticPathOptions(opts)
+      private$launch_handlers(
+        handlers,
+        private$static_paths,
+        normalizeStaticPathOptions(opts),
+        start
+      )
+    },
+
+    # Register `handlers` and start serving via `start()`, which receives
+    # the server id, handlers, static paths and static options.
+    launch_handlers = function(handlers, static_paths, static_options, start) {
+      private$static_paths <- static_paths
+      private$static_options <- static_options
       private$id <- register_server(handlers)
       private$handle <- tryCatch(
         start(
@@ -150,7 +162,8 @@ WebServer <- R6Class(
           handlers$has_ws,
           use_gzip(),
           paths,
-          opts
+          opts,
+          NULL
         )
       })
       private$port <- private$handle$port()
@@ -194,7 +207,8 @@ PipeServer <- R6Class(
           handlers$has_ws,
           use_gzip(),
           paths,
-          opts
+          opts,
+          NULL
         )
       })
       private$name <- normalizePath(name)

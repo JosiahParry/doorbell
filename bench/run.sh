@@ -26,11 +26,11 @@ rps() {
 
 # Median latency in microseconds over one connection.
 p50() {
-  oha --no-tui -n 2000 -c 1 "$@" | awk '/50.00% in/ {printf "%.0f", $3 * 1000}'
+  oha --no-tui -n 2000 -c 1 "$@" | awk '/50.00% in/ {m = ($4 == "ms") ? 1000 : ($4 == "s") ? 1e6 : 1; printf "%.0f", $3 * m}'
 }
 
-printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %9s\n" \
-  impl mode hello header big10k post10k json static "p50(us)"
+printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %8s %9s\n" \
+  impl mode hello header big10k post10k json static fixed "p50(us)"
 for impl in ${IMPLS:-httpuv httprs}; do
   for mode in service later; do
     Rscript bench/server.R "$impl" "$PORT" "$mode" 2>/dev/null &
@@ -43,10 +43,11 @@ for impl in ${IMPLS:-httpuv httprs}; do
     post=$(rps -m POST -D "$TMP/body.bin" "$URL/echo")
     json=$(rps "$URL/json")
     static=$(rps "$URL/static/index.html")
+    fixed=$(rps "$URL/fixed")
     lat=$(p50 "$URL/")
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
-    printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %9s\n" \
-      "$impl" "$mode" "$hello" "$header" "$big" "$post" "$json" "$static" "$lat"
+    printf "%-7s %-8s %8s %8s %8s %8s %8s %8s %8s %9s\n" \
+      "$impl" "$mode" "$hello" "$header" "$big" "$post" "$json" "$static" "$fixed" "$lat"
   done
 done

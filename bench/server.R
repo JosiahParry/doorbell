@@ -10,7 +10,7 @@ impl <- args[[1]]
 port <- as.integer(args[[2]])
 mode <- if (length(args) >= 3) args[[3]] else "service"
 
-ns <- asNamespace(impl)
+ns <- asNamespace(if (impl == "router") "httprs" else impl)
 site <- system.file("example-static-site", package = "httprs")
 payload <- paste(rep("x", 10000), collapse = "")
 
@@ -42,7 +42,28 @@ app <- list(
   staticPaths = list("/static" = site)
 )
 
-s <- ns$startServer("127.0.0.1", port, app)
+if (impl == "router") {
+  text <- function(body) ns$http_response(body, type = "text/plain")
+  app_router <- ns$router() |>
+    ns$route("GET", "/", function(req) text("Hello world!")) |>
+    ns$route("GET", "/header", function(req) {
+      ua <- req$header("user-agent")
+      text(if (is.null(ua)) "none" else ua)
+    }) |>
+    ns$route("GET", "/big", function(req) text(payload)) |>
+    ns$route("POST", "/echo", function(req) text(as.character(req$body_length()))) |>
+    ns$route("GET", "/json", function(req) {
+      ns$http_response(
+        yyjsonr::write_json_raw(datasets::penguins),
+        type = "application/json"
+      )
+    }) |>
+    ns$route("GET", "/fixed", ns$fixed_response("Hello world!")) |>
+    ns$route_static("/static", site)
+  s <- ns$serve(app_router, port = port, block = FALSE)
+} else {
+  s <- ns$startServer("127.0.0.1", port, app)
+}
 
 # HTTPRS_PROF=out.prof records an R profile; summarise with
 # Rscript bench/profile.R out.prof

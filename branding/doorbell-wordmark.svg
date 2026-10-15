@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 717 172" width="717" height="172">
+  <title>doorbell</title>
+  <style>
+    .s0 { fill: #000000; }
+    .s1 { fill: none; stroke: #000000; stroke-linecap: round; }
+    @media (prefers-color-scheme: dark) {
+      .s0 { fill: #ffffff; }
+      .s1 { stroke: #ffffff; }
+    }
+  </style>
+  <defs>
+    <mask id="e-eye">
+      <rect x="-20" y="-20" width="760" height="200" fill="#fff"/>
+      <path d="M531 103L620 103L620 178Z" fill="#000"/>
+    </mask>
+  </defs>
+  <g class="s0">
+    <path fill-rule="evenodd" d="M84 100A42 52 0 1 0 0 100A42 52 0 1 0 84 100Z M62 100A20 46 0 1 0 22 100A20 46 0 1 0 62 100Z"/>
+    <rect x="58" y="0" width="26" height="150"/><rect x="44" y="0" width="40" height="6"/><rect x="84" y="144" width="12" height="6"/>
+    <path fill-rule="evenodd" d="M188 100A42 52 0 1 0 104 100A42 52 0 1 0 188 100Z M166 100A20 46 0 1 0 126 100A20 46 0 1 0 166 100Z"/>
+    <path fill-rule="evenodd" d="M280 100A42 52 0 1 0 196 100A42 52 0 1 0 280 100Z M258 100A20 46 0 1 0 218 100A20 46 0 1 0 258 100Z"/>
+    <rect x="302" y="50" width="26" height="100"/><rect x="288" y="50" width="40" height="6"/><rect x="288" y="144" width="54" height="6"/>
+    <circle cx="362" cy="68" r="13"/>
+    <rect x="397" y="0" width="26" height="150"/><rect x="383" y="0" width="40" height="6"/>
+    <path fill-rule="evenodd" d="M481 100A42 52 0 1 0 397 100A42 52 0 1 0 481 100Z M459 100A20 46 0 1 0 419 100A20 46 0 1 0 459 100Z"/>
+    <g mask="url(#e-eye)">
+      <path fill-rule="evenodd" d="M573 100A42 52 0 1 0 489 100A42 52 0 1 0 573 100Z M551 100A20 46 0 1 0 511 100A20 46 0 1 0 551 100Z"/>
+    </g>
+    <rect x="511" y="92" width="62" height="6"/>
+    <rect x="595" y="0" width="26" height="150"/><rect x="581" y="0" width="40" height="6"/><rect x="581" y="144" width="54" height="6"/>
+    <rect x="657" y="0" width="26" height="150"/><rect x="643" y="0" width="40" height="6"/><rect x="643" y="144" width="54" height="6"/>
+  </g>
+  <path class="s1" stroke-width="6" d="M328 76C334 60 346 54 358 56"/>
+</svg>

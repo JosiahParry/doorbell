@@ -47,10 +47,30 @@ fn scalar_to_string(x: &Robj) -> Option<String> {
 }
 
 impl ResponseSpec {
+    fn ok(content_type: &str, body: Bytes) -> Self {
+        ResponseSpec {
+            status: 200,
+            headers: vec![("Content-Type".into(), content_type.into())],
+            body: BodySpec::Bytes(body),
+        }
+    }
+
     /// Parse a Rook-style response: `list(status, headers, body)`.
     ///
     /// `body` may be a string, a raw vector, `NULL`, or `list(file =, owned =)`.
     pub fn from_robj(x: &Robj) -> Result<Self> {
+        // Bare bodies from route handlers: a string or a raw vector.
+        if !x.is_list() {
+            if let Some(raw) = x.as_raw_slice() {
+                return Ok(Self::ok("application/octet-stream", Bytes::copy_from_slice(raw)));
+            }
+            if let Some(s) = x.as_str_vector().and_then(|v| v.first().copied()) {
+                return Ok(Self::ok(
+                    "text/plain; charset=UTF-8",
+                    Bytes::copy_from_slice(s.as_bytes()),
+                ));
+            }
+        }
         let list = List::try_from(x)
             .map_err(|_| Error::Response("expected a list with `status`".into()))?;
         let mut status: Option<u16> = None;

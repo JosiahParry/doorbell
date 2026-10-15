@@ -63,46 +63,56 @@ drain <- function(timeout = 0) {
   dispatch_events(poll_events(timeout, batch_size))
 }
 
-# One tryCatch per batch, not per event: after an error, resume with the
+# How each kind of event reaches its server's handlers. `poll_events()`
+# groups a batch by kind, in this order.
+event_handlers <- list(
+  headers = function(h, ev) h$headers(ev$req),
+  request = function(h, ev) h$request(ev$req),
+  route = function(h, ev) h$route(ev$route, ev$req, ev$params),
+  ws_open = function(h, ev) h$ws_open(ev$conn, ev$handle, ev$req),
+  ws_message = function(h, ev) h$ws_message(ev$conn, ev$binary, ev$data),
+  ws_close = function(h, ev) h$ws_close(ev$conn)
+)
+
+dispatch_events <- function(batch) {
+  if (is.null(batch)) {
+    return(0L)
+  }
+  n <- 0L
+  for (kind in names(batch)) {
+    events <- batch[[kind]]
+    if (length(events) > 0) {
+      dispatch_kind(event_handlers[[kind]], events)
+      n <- n + length(events)
+    }
+  }
+  n
+}
+
+# One tryCatch per kind, not per event: after an error, resume with the
 # next event.
-dispatch_events <- function(events) {
+dispatch_kind <- function(handle, events) {
   n <- length(events)
   i <- 0L
   while (i < n) {
     tryCatch(
       while (i < n) {
         i <- i + 1L
-        dispatch_event(events[[i]])
+        ev <- events[[i]]
+        h <- .httprs$servers[[as.character(ev$server)]]
+        if (is.null(h)) {
+          if (!is.null(ev$req)) {
+            ev$req$respond(list(status = 503L, body = "Server stopped"))
+          }
+        } else {
+          handle(h, ev)
+        }
       },
       error = function(e) {
-        message(
-          "httprs: error while dispatching ",
-          events[[i]]$type,
-          ": ",
-          conditionMessage(e)
-        )
+        message("httprs: error while dispatching: ", conditionMessage(e))
       }
     )
   }
-  n
-}
-
-dispatch_event <- function(ev) {
-  handlers <- .httprs$servers[[as.character(ev$server)]]
-  if (is.null(handlers)) {
-    if (!is.null(ev$req)) {
-      ev$req$respond(list(status = 503L, body = "Server stopped"))
-    }
-    return(invisible())
-  }
-  switch(
-    ev$type,
-    request = handlers$request(ev$req),
-    headers = handlers$headers(ev$req),
-    ws_open = handlers$ws_open(ev$conn, ev$handle, ev$req),
-    ws_message = handlers$ws_message(ev$conn, ev$binary, ev$data),
-    ws_close = handlers$ws_close(ev$conn)
-  )
   invisible()
 }
 

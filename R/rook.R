@@ -196,6 +196,19 @@ rook_handlers <- function(app) {
       }
     },
 
+    # A bodyless request: onHeaders, then call, in one dispatch.
+    full = function(req) {
+      env <- rook_env(req)
+      resp <- tryCatch(on_headers(env), error = error_response)
+      if (!is.null(resp)) {
+        send_response(req, resp)
+      } else if (is.null(call)) {
+        send_response(req, not_found)
+      } else {
+        answer(req, call, env)
+      }
+    },
+
     headers = function(req) {
       env <- rook_env(req)
       resp <- tryCatch(on_headers(env), error = error_response)

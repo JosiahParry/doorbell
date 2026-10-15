@@ -80,6 +80,21 @@ async fn handle(
     let inner = Arc::new(RequestInner::new(&parts, ctx.server.id, ctx.local, ctx.peer));
     let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
 
+    // Without a body there is nothing to wait for between the headers and
+    // the request, so R runs `onHeaders` and `call` in one trip.
+    if server.on_headers && !upgrade && !has_body(&parts.headers) {
+        let _ = inner.body.set(Bytes::new());
+        let ev = Event::Full {
+            server: server.id,
+            req: inner.clone(),
+        };
+        return Ok(match ask(ev, &inner).await {
+            Some(Reply::Respond(spec)) => spec.into_response().await,
+            Some(Reply::Proceed) => error_response(500, "no response from application"),
+            None => error_response(500, "request was dropped"),
+        });
+    }
+
     if server.on_headers {
         let ev = Event::Headers {
             server: server.id,
@@ -498,4 +513,12 @@ fn cache_key(parts: &Parts) -> String {
         .uri
         .path_and_query()
         .map_or_else(|| parts.uri.path().to_string(), |pq| pq.as_str().to_string())
+}
+
+/// Does the request declare a body?
+fn has_body(headers: &HeaderMap) -> bool {
+    headers.contains_key(hyper::header::TRANSFER_ENCODING)
+        || headers
+            .get(hyper::header::CONTENT_LENGTH)
+            .is_some_and(|v| v.as_bytes() != b"0")
 }

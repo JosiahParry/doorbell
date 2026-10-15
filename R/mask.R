@@ -58,6 +58,49 @@ unmask_httpuv <- function(pkg) {
   invisible(names(masked))
 }
 
+#' Run a web framework on httprs
+#'
+#' Convenience wrappers around [mask_httpuv()] for the frameworks httprs has
+#' been tested with. Call one before starting the app. plumber2 runs on fiery,
+#' so `mask_plumber2()` masks fiery.
+#'
+#' @return The names of the rebound functions, invisibly.
+#' @examples
+#' \dontrun{
+#' httprs::mask_shiny()
+#' shiny::runApp("my-app")
+#' }
+#' @export
+mask_fiery <- function() {
+  mask_httpuv(require_framework("fiery"))
+}
+
+#' @rdname mask_fiery
+#' @export
+mask_plumber2 <- function() {
+  require_framework("plumber2")
+  mask_fiery()
+}
+
+#' @rdname mask_fiery
+#' @export
+mask_shiny <- function() {
+  mask_httpuv(require_framework("shiny"))
+}
+
+#' @rdname mask_fiery
+#' @export
+mask_ambiorix <- function() {
+  mask_httpuv(require_framework("ambiorix"))
+}
+
+require_framework <- function(pkg) {
+  if (!requireNamespace(pkg, quietly = TRUE)) {
+    stop("Package '", pkg, "' is not installed.", call. = FALSE)
+  }
+  pkg
+}
+
 rebind <- function(env, name, value) {
   locked <- bindingIsLocked(name, env)
   if (locked) {

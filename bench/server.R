@@ -81,7 +81,7 @@ if (impl == "router") {
 # Rscript bench/profile.R out.prof
 prof <- Sys.getenv("HTTPRS_PROF")
 if (nzchar(prof)) {
-  Rprof(prof, interval = 0.001)
+  Rprof(prof, interval = 0.001, gc.profiling = TRUE)
   seconds <- as.numeric(Sys.getenv("HTTPRS_PROF_SECONDS", "10"))
   later::later(
     function() {

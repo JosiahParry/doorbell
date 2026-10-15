@@ -16,4 +16,19 @@ app$on("request", function(server, request, ...) {
   response$body <- "Hello world!"
   response$type <- "text/plain"
 })
+# HTTPRS_PROF=out.prof records an R profile for HTTPRS_PROF_SECONDS, then
+# quits; summarise with Rscript bench/profile.R out.prof
+prof <- Sys.getenv("HTTPRS_PROF")
+if (nzchar(prof)) {
+  Rprof(prof, interval = 0.001, gc.profiling = TRUE)
+  seconds <- as.numeric(Sys.getenv("HTTPRS_PROF_SECONDS", "10"))
+  later::later(
+    function() {
+      Rprof(NULL)
+      quit(save = "no")
+    },
+    seconds
+  )
+}
+
 app$ignite(block = TRUE, silent = TRUE)

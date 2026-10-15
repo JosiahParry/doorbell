@@ -26,9 +26,13 @@ Imports:
     stats,
     utils
 Suggests:
+    callr,
     coro,
     curl,
+    fiery,
     httpuv,
+    plumber2,
+    shiny,
     testthat (>= 3.0.0),
     websocket
 Config/testthat/edition: 3

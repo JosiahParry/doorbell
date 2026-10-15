@@ -69,6 +69,7 @@ drain <- function(timeout = 0) {
 # groups a batch by kind, in this order.
 event_handlers <- list(
   headers = function(h, ev) h$headers(ev$req),
+  full = function(h, ev) h$full(ev$req),
   request = function(h, ev) h$request(ev$req),
   route = function(h, ev) h$route(ev$route, ev$req, ev$params),
   ws_open = function(h, ev) h$ws_open(ev$conn, ev$handle, ev$req),

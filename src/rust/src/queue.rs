@@ -22,6 +22,9 @@ pub enum Event {
     Headers { server: i32, req: Arc<RequestInner> },
     /// A complete request (headers and body) ready for the app.
     Request { server: i32, req: Arc<RequestInner> },
+    /// A request without a body, for apps with `onHeaders`: R runs
+    /// `onHeaders` and then `call` without a round trip in between.
+    Full { server: i32, req: Arc<RequestInner> },
     /// A request matched to R handler number `route`.
     Route {
         server: i32,

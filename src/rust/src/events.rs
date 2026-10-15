@@ -56,6 +56,7 @@ struct SseCloseEvent {
 #[derive(IntoList)]
 pub struct Batch {
     headers: List,
+    full: List,
     request: List,
     route: List,
     ws_open: List,
@@ -67,6 +68,7 @@ pub struct Batch {
 impl Batch {
     pub fn new(events: Vec<Event>) -> Result<Self> {
         let mut headers = Vec::new();
+        let mut full = Vec::new();
         let mut request = Vec::new();
         let mut route = Vec::new();
         let mut ws_open = Vec::new();
@@ -77,6 +79,10 @@ impl Batch {
         for ev in events {
             match ev {
                 Event::Headers { server, req } => headers.push(Robj::from(RequestEvent {
+                    server,
+                    req: Robj::from(HttpRequest { inner: req }),
+                })),
+                Event::Full { server, req } => full.push(Robj::from(RequestEvent {
                     server,
                     req: Robj::from(HttpRequest { inner: req }),
                 })),
@@ -133,6 +139,7 @@ impl Batch {
 
         Ok(Batch {
             headers: List::from_values(headers),
+            full: List::from_values(full),
             request: List::from_values(request),
             route: List::from_values(route),
             ws_open: List::from_values(ws_open),

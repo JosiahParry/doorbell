@@ -162,6 +162,12 @@ encodeURIComponent <- function(value) {
   encode_uri_component(enc2utf8(as.character(value)))
 }
 
+#' Convert a raw vector to a base64 string
+#'
+#' @param x A raw vector.
+#' @export
+rawToBase64 <- function(x) b64::encode(x)
+
 #' Compatibility no-op
 #'
 #' httpuv needs this to restore `.Random.seed` after Rcpp calls; httprs does

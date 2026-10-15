@@ -32,12 +32,6 @@ decodeURI <- function(value) .Call(wrap__decode_uri, value)
 #' @export
 decodeURIComponent <- function(value) .Call(wrap__decode_uri_component, value)
 
-#' Convert a raw vector to a base64 string
-#'
-#' @param x A raw vector.
-#' @export
-rawToBase64 <- function(x) .Call(wrap__raw_to_base64, x)
-
 #' Is an address IPv4 or IPv6?
 #'
 #' @param ip A single string.

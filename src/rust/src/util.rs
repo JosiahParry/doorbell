@@ -1,4 +1,3 @@
-use base64::Engine;
 use extendr_api::prelude::*;
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 
@@ -87,16 +86,9 @@ fn decode_uri(value: Strings) -> Strings {
 /// @export
 #[extendr(r_name = "decodeURIComponent")]
 fn decode_uri_component(value: Strings) -> Strings {
-    map_strings(value, |s| percent_decode_str(s).decode_utf8_lossy().into_owned())
-}
-
-/// Convert a raw vector to a base64 string
-///
-/// @param x A raw vector.
-/// @export
-#[extendr(r_name = "rawToBase64")]
-fn raw_to_base64(x: Raw) -> String {
-    base64::engine::general_purpose::STANDARD.encode(x.as_slice())
+    map_strings(value, |s| {
+        percent_decode_str(s).decode_utf8_lossy().into_owned()
+    })
 }
 
 /// Is an address IPv4 or IPv6?
@@ -127,6 +119,5 @@ extendr_module! {
     fn encode_uri_component;
     fn decode_uri;
     fn decode_uri_component;
-    fn raw_to_base64;
     fn ip_family;
 }

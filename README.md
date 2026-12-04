@@ -11,7 +11,7 @@ only runs your handlers.
 
 It does three things:
 
-- **Runs existing apps faster, unchanged.** doorbell implements httpuv's API.
+- **A drop in replacement for httpuv** doorbell implements httpuv's API.
   Shiny, plumber2, fiery and ambiorix run on it with one call such as
   `mask_shiny()`.
 - **Adds what httpuv can't do.** Routing in Rust, responses cached in Rust,
@@ -22,14 +22,14 @@ It does three things:
 
 doorbell needs a Rust toolchain ([rustup.rs](https://rustup.rs)).
 
-``` r
+```r
 # install.packages("pak")
 pak::pak("JosiahParry/doorbell")
 ```
 
 ## A native app
 
-``` r
+```r
 library(doorbell)
 
 app <- router() |>
@@ -50,12 +50,12 @@ hits are answered from memory by the server threads.
 
 ## Existing apps
 
-``` r
+```r
 doorbell::mask_shiny(cache_page = 60)   # cache the rendered UI page in Rust
 shiny::runApp("my-app")
 ```
 
-``` r
+```r
 library(plumber2)
 doorbell::mask_plumber2()
 
@@ -69,7 +69,7 @@ turns it into an event stream.
 
 ## Server-sent events
 
-``` r
+```r
 news <- sse_channel()
 
 app <- router() |>
@@ -94,7 +94,7 @@ news$publish("{\"headline\": \"hello\"}", event = "news")  # one call, every sub
 `stream_response()` sends a body in chunks as R produces it, such as
 newline-delimited JSON or an Arrow IPC stream:
 
-``` r
+```r
 app <- router() |>
   route("GET", "/rows", function(req) {
     stream_response(function(stream) {
@@ -111,21 +111,21 @@ WebSockets take binary messages too: `ws$send(raw_vector)`.
 Measured on an Apple Silicon laptop with one R process, 32 keep-alive
 connections, against httpuv in its fastest mode. Requests per second.
 
-| Workload | httpuv | doorbell (drop-in) | doorbell (router) |
-|:---|---:|---:|---:|
-| Text response from R | 35,700 | 57,000 | 82,900 |
-| 10 KB upload | 5,600 | 24,300 | 67,400 |
-| Static file | 31,100 | 182,400 | 182,800 |
-| Cached or fixed route | | | 183,800 |
+| Workload              | httpuv | doorbell (drop-in) | doorbell (router) |
+| :-------------------- | -----: | -----------------: | ----------------: |
+| Text response from R  | 35,700 |             57,000 |            82,900 |
+| 10 KB upload          |  5,600 |             24,300 |            67,400 |
+| Static file           | 31,100 |            182,400 |           182,800 |
+| Cached or fixed route |        |                    |           183,800 |
 
 Existing frameworks, unchanged code:
 
-| Framework | httpuv | doorbell | With Rust caching |
-|:---|---:|---:|---:|
-| Shiny UI page | 208 | 271 | 41,700 |
-| plumber2 JSON endpoint (45 KB) | 833 | 870 | 37,700 |
-| fiery | 4,160 | 5,650 | |
-| ambiorix | 6,020 | 7,050 | |
+| Framework                      | httpuv | doorbell | With Rust caching |
+| :----------------------------- | -----: | -------: | ----------------: |
+| Shiny UI page                  |    208 |      271 |            41,700 |
+| plumber2 JSON endpoint (45 KB) |    833 |      870 |            37,700 |
+| fiery                          |  4,160 |    5,650 |                   |
+| ambiorix                       |  6,020 |    7,050 |                   |
 
 Under 1,000 concurrent connections every request succeeds, and a broadcast
 channel delivered 100,000 events to 500 subscribers without a loss. See the

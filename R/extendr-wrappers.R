@@ -7,7 +7,7 @@ NULL
 
 #' Take up to `max` pending events, waiting up to `timeout` seconds for
 #' the first one. Returns `NULL` if there were none, otherwise the events
-#' grouped by kind (see `Batch`).
+#' grouped by type (see `Batch`).
 #' @noRd
 poll_events <- function(timeout, max) .Call(wrap__poll_events, timeout, max)
 
@@ -15,6 +15,32 @@ poll_events <- function(timeout, max) .Call(wrap__poll_events, timeout, max)
 #' are pending, for `later::later_fd()`.
 #' @noRd
 doorbell_fd <- function() .Call(wrap__doorbell_fd)
+
+#' The parts of a form, in order.
+#' @noRd
+parse_multipart <- function(body, content_type) .Call(wrap__parse_multipart, body, content_type)
+
+#' Decode a URL-encoded form body into a named list.
+#' @noRd
+parse_form_body <- function(body) .Call(wrap__parse_form_body, body)
+
+#' Can yyjsonr write `x`? Version 0.1.22 crashes on a one-dimensional array
+#' and fails on latin1 text and on a data frame without columns.
+#' @noRd
+suits_json <- function(x) .Call(wrap__suits_json, x)
+
+#' Does JSON text nest arrays and objects deeper than `limit`? yyjsonr overflows
+#' the C stack on deep nesting, which ends the R process.
+#' @noRd
+nests_deeper <- function(json, limit) .Call(wrap__nests_deeper, json, limit)
+
+#' The name of a status code, such as `404 Not Found`.
+#' @noRd
+status_text <- function(status) .Call(wrap__status_text, status)
+
+#' The MIME type a file's extension suggests.
+#' @noRd
+guess_type <- function(path) .Call(wrap__guess_type, path)
 
 #' Expects UTF-8 input; see `encodeURI()` in R/utils.R.
 #' @noRd
@@ -24,25 +50,27 @@ encode_uri <- function(value) .Call(wrap__encode_uri, value)
 #' @noRd
 encode_uri_component <- function(value) .Call(wrap__encode_uri_component, value)
 
-#' @rdname encodeURI
-#' @export
-decodeURI <- function(value) .Call(wrap__decode_uri, value)
+#' Expects UTF-8 input; see `decodeURI()` in R/utils.R.
+#' @noRd
+decode_uri <- function(value) .Call(wrap__decode_uri, value)
 
-#' @rdname encodeURI
-#' @export
-decodeURIComponent <- function(value) .Call(wrap__decode_uri_component, value)
+#' Expects UTF-8 input; see `decodeURIComponent()` in R/utils.R.
+#' @noRd
+decode_uri_component <- function(value) .Call(wrap__decode_uri_component, value)
 
-#' Is an address IPv4 or IPv6?
+#' Check whether an address is IPv4 or IPv6
 #'
-#' @param ip A single string.
-#' @return `4`, `6`, or `-1` if it is neither.
+#' @param ip String. An IP address.
+#' @return `4`, `6`, or `-1` for anything else.
+#' @examples
+#' ipFamily("127.0.0.1")
+#' ipFamily("::1")
+#' ipFamily("localhost")
 #' @export
 ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 
-#' An HTTP request as seen from R.
-#'
-#' Fields are read lazily from Rust: nothing is copied into R until the app
-#' asks for it.
+#' An HTTP request as seen from R. Nothing is copied into R until the app asks.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `id`}{
@@ -61,22 +89,32 @@ ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 #'All headers as a named character vector with lowercase names.
 #'}
 #'
+#'\subsection{Method `query_params`}{
+#'The query string as a named list. A repeated key gives a longer
+#'character vector.
+#'}
+#'
+#'\subsection{Method `cookies`}{
+#'The cookies the client sent, as a named list.
+#'}
+#'
 #'\subsection{Method `body`}{
 #'The request body as a raw vector.
 #'}
 #'
 #'\subsection{Method `rook_vars`}{
 #'The CGI-style variables of a Rook request environment.
-#'
-#'Returns `list(vars, headers, has_body)`: every Rook string variable
-#'as one named character vector, the `HEADERS` vector, and whether
-#'there is a body. Three R objects per request instead of one per
-#'variable.
+#'Returns `list(vars, headers, has_body)`. One character vector costs less
+#'than an R object per variable.
 #'}
 #'
 #'\subsection{Method `respond`}{
 #'Send the response. Accepts a Rook-style response list.
 #'Returns `FALSE` if the client already went away.
+#'}
+#'
+#'\subsection{Method `send`}{
+#'`respond()` for the fields of a response, which saves unpacking the list.
 #'}
 #'
 #'\subsection{Method `start_sse`}{
@@ -108,6 +146,10 @@ HttpRequest$header <- function(name) .Call(wrap__HttpRequest__header, self, name
 
 HttpRequest$headers <- function() .Call(wrap__HttpRequest__headers, self)
 
+HttpRequest$query_params <- function() .Call(wrap__HttpRequest__query_params, self)
+
+HttpRequest$cookies <- function() .Call(wrap__HttpRequest__cookies, self)
+
 HttpRequest$body <- function() .Call(wrap__HttpRequest__body, self)
 
 HttpRequest$body_length <- function() .Call(wrap__HttpRequest__body_length, self)
@@ -120,7 +162,9 @@ HttpRequest$rook_vars <- function() .Call(wrap__HttpRequest__rook_vars, self)
 
 HttpRequest$respond <- function(response) .Call(wrap__HttpRequest__respond, self, response)
 
-HttpRequest$start_sse <- function() .Call(wrap__HttpRequest__start_sse, self)
+HttpRequest$send <- function(status, headers, body) .Call(wrap__HttpRequest__send, self, status, headers, body)
+
+HttpRequest$start_sse <- function(response) .Call(wrap__HttpRequest__start_sse, self, response)
 
 HttpRequest$start_stream <- function(response) .Call(wrap__HttpRequest__start_stream, self, response)
 
@@ -133,6 +177,7 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 `[[.HttpRequest` <- `$.HttpRequest`
 
 #' A set of routes, built from R and handed to a server when it starts.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `channel`}{
@@ -155,6 +200,10 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'Route `method path` to a response that never involves R.
 #'}
 #'
+#'\subsection{Method `socket`}{
+#'Route WebSocket connections at `path` to R handler number `id`.
+#'}
+#'
 #'\subsection{Method `fallback`}{
 #'R handler number `id` answers requests no route matched.
 #'}
@@ -169,7 +218,9 @@ HttpRouter$pass <- function(method, path, cache_ttl, cache_max_bytes = 67108864)
 
 HttpRouter$handler <- function(method, path, id, cache_ttl = 0, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__handler, self, method, path, id, cache_ttl, cache_max_bytes)
 
-HttpRouter$fixed <- function(method, path, status, content_type, body) .Call(wrap__HttpRouter__fixed, self, method, path, status, content_type, body)
+HttpRouter$fixed <- function(method, path, response) .Call(wrap__HttpRouter__fixed, self, method, path, response)
+
+HttpRouter$socket <- function(path, id, origins) .Call(wrap__HttpRouter__socket, self, path, id, origins)
 
 HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
 
@@ -180,6 +231,7 @@ HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
 `[[.HttpRouter` <- `$.HttpRouter`
 
 #' A running server. Dropping it does not stop it; call `stop()`.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `start_tcp`}{
@@ -201,9 +253,9 @@ HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
 #'
 HttpServer <- new.env(parent = emptyenv())
 
-HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body)
+HttpServer$start_tcp <- function(id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body, cors) .Call(wrap__HttpServer__start_tcp, id, host, port, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body, cors)
 
-HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body)
+HttpServer$start_pipe <- function(id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body, cors) .Call(wrap__HttpServer__start_pipe, id, name, mask, on_headers, websockets, gzip, static_paths, static_options, router, app, max_body, cors)
 
 HttpServer$id <- function() .Call(wrap__HttpServer__id, self)
 
@@ -226,6 +278,7 @@ HttpServer$set_static_options <- function(options) .Call(wrap__HttpServer__set_s
 `[[.HttpServer` <- `$.HttpServer`
 
 #' One client's event stream, as seen from R.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `send`}{
@@ -235,6 +288,10 @@ HttpServer$set_static_options <- function(options) .Call(wrap__HttpServer__set_s
 #'
 #'\subsection{Method `comment`}{
 #'Send a comment, which clients ignore.
+#'}
+#'
+#'\subsection{Method `buffered`}{
+#'How many bytes the client hasn't taken yet.
 #'}
 #'
 #'\subsection{Method `close`}{
@@ -254,6 +311,8 @@ SseStream$send <- function(data, event = NULL, id = NULL, retry = NULL) .Call(wr
 
 SseStream$comment <- function(text) .Call(wrap__SseStream__comment, self, text)
 
+SseStream$buffered <- function() .Call(wrap__SseStream__buffered, self)
+
 SseStream$close <- function() .Call(wrap__SseStream__close, self)
 
 SseStream$is_open <- function() .Call(wrap__SseStream__is_open, self)
@@ -270,6 +329,7 @@ SseStream$close_callbacks <- function() .Call(wrap__SseStream__close_callbacks, 
 
 #' An event stream many clients subscribe to. Publishing formats the event
 #' once; Rust copies it to every subscriber.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `new`}{
@@ -296,6 +356,7 @@ SseChannel$subscribers <- function() .Call(wrap__SseChannel__subscribers, self)
 `[[.SseChannel` <- `$.SseChannel`
 
 #' One client's streamed response, as seen from R.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `write`}{
@@ -340,6 +401,7 @@ ResponseStream$close_callbacks <- function() .Call(wrap__ResponseStream__close_c
 `[[.ResponseStream` <- `$.ResponseStream`
 
 #' R's handle to a WebSocket connection.
+#' @noRd
 #'
 #' @section Methods:
 #'\subsection{Method `send_text`}{
@@ -354,6 +416,10 @@ ResponseStream$close_callbacks <- function() .Call(wrap__ResponseStream__close_c
 #'Start the closing handshake.
 #'}
 #'
+#'\subsection{Method `buffered`}{
+#'How many bytes the client hasn't taken yet.
+#'}
+#'
 WsHandle <- new.env(parent = emptyenv())
 
 WsHandle$id <- function() .Call(wrap__WsHandle__id, self)
@@ -363,6 +429,8 @@ WsHandle$send_text <- function(message) .Call(wrap__WsHandle__send_text, self, m
 WsHandle$send_binary <- function(message) .Call(wrap__WsHandle__send_binary, self, message)
 
 WsHandle$close <- function(code, reason) .Call(wrap__WsHandle__close, self, code, reason)
+
+WsHandle$buffered <- function() .Call(wrap__WsHandle__buffered, self)
 
 WsHandle$is_open <- function() .Call(wrap__WsHandle__is_open, self)
 

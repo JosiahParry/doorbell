@@ -7,9 +7,15 @@
 as.staticPath(path)
 }
 \arguments{
-\item{path}{A directory or a \code{staticPath} object.}
+\item{path}{String or \code{staticPath} object.}
+}
+\value{
+A \code{staticPath} object.
 }
 \description{
 Convert to a staticPath
+}
+\examples{
+as.staticPath(tempdir())
 }
 \keyword{internal}

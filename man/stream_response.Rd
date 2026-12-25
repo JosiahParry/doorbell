@@ -2,8 +2,7 @@
 % Please edit documentation in R/stream.R
 \name{stream_response}
 \alias{stream_response}
-\alias{stream_upgrade}
-\title{Streamed responses}
+\title{Stream a response}
 \usage{
 stream_response(
   setup,
@@ -11,83 +10,54 @@ stream_response(
   status = 200L,
   headers = list()
 )
-
-stream_upgrade(
-  request,
-  setup,
-  type = "application/octet-stream",
-  status = 200L,
-  headers = list()
-)
 }
 \arguments{
-\item{setup}{A function of one argument, the stream.}
+\item{setup}{Function. Receives the stream.}
 
-\item{type}{The \code{Content-Type} of the response.}
+\item{type}{String. The \code{Content-Type}.}
 
-\item{status}{The HTTP status code.}
+\item{status}{Integer. The HTTP status code.}
 
-\item{headers}{A named list or character vector of extra response
-headers.}
-
-\item{request}{The framework's request object.}
+\item{headers}{Named list. Response headers.}
 }
 \value{
-\code{stream_response()} returns an object to return from a handler.
-\code{stream_upgrade()} returns \code{TRUE}, invisibly.
+A stream, for a \code{\link[=route]{route()}} handler to return.
 }
 \description{
-Return \code{stream_response(setup)} from a handler to send the body in chunks
-as R produces them, for example Arrow IPC record batches, newline-delimited
-JSON, or a large export. The status and headers go out at once; then
-\code{setup(stream)} runs and writes chunks with \code{stream$write(data)}, where
-\code{data} is a raw vector, or a character vector sent as UTF-8 text.
+\code{stream_response()} sends the status and headers, then calls \code{setup(stream)}
+to write the body in chunks. Use it for large exports, newline-delimited
+JSON or Arrow data.
 }
 \details{
-Writing never blocks: each chunk is handed to Rust and sent as soon as the
-client can take it. Write everything in \code{setup}, or schedule more writes
-with \code{\link[later:later]{later::later()}}, promises or \code{coro::async()} functions.
-\code{stream$buffered()} reports bytes written but not yet sent, so a producer
-can wait for a slow client before writing more.
+\itemize{
+\item \code{stream$write(data)} queues a raw or character vector and returns at once.
+It returns \code{FALSE} after the client leaves.
+\item \code{stream$buffered()} counts the bytes the client hasn't taken yet. Wait for
+the client to catch up before you write more.
+\item \code{stream$is_open()} is \code{FALSE} after the client leaves or you close.
+\item \code{stream$on_close(callback)} runs a function after you or the client
+close the stream.
+\item \code{stream$close()} ends the response. The client waits until you call it.
+}
 
-The response ends when \code{stream$close()} is called, the client
-disconnects, or, if \code{setup} returns a promise, that promise settles.
-Remember to close the stream: until then the client keeps waiting for
-more. \code{stream$is_open()} is \code{FALSE} once the client has gone, and
-functions registered with \code{stream$on_close()} run in every case.
+\code{setup} can write everything, or write more later from \code{\link[later:later]{later::later()}} or a
+promise. If \code{setup} returns a promise, as a \code{coro::async()} function does,
+doorbell waits for it and then closes the stream.
 
-Streamed responses are never compressed or cached, and are sent with
-chunked transfer encoding.
-
-\code{stream_upgrade()} does the same from inside a framework running on
-doorbell, like \code{\link[=sse_upgrade]{sse_upgrade()}}.
+doorbell doesn't compress or cache streams.
 }
 \examples{
-app <- router() |>
-  route("GET", "/numbers", function(req) {
-    stream_response(function(stream) {
-      for (i in 1:10) stream$write(paste0(i, "\n"))
+router() |>
+  route_get("/rows", \() {
+    stream_response(type = "application/x-ndjson", function(stream) {
+      for (i in 1:1000) {
+        stream$write(paste0("{\"row\":", i, "}\n"))
+      }
       stream$close()
-    }, type = "text/plain")
-  })
-
-# An Arrow IPC stream, sent 64 KB at a time.
-if (requireNamespace("nanoarrow", quietly = TRUE)) {
-  app <- router() |>
-    route("GET", "/cars", function(req) {
-      con <- rawConnection(raw(), "wb")
-      nanoarrow::write_nanoarrow(datasets::mtcars, con)
-      ipc <- rawConnectionValue(con)
-      close(con)
-      stream_response(function(stream) {
-        for (i in seq(1, length(ipc), by = 65536)) {
-          stream$write(ipc[i:min(i + 65535, length(ipc))])
-        }
-        stream$close()
-      }, type = "application/vnd.apache.arrow.stream")
     })
-}
+  })
 }
 \seealso{
-\code{\link[=sse]{sse()}} for server-sent events.
+\code{\link[=stream_events]{stream_events()}} for server-sent events, \code{\link[=send_stream]{send_stream()}} for other
+frameworks.
 }

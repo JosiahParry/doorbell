@@ -2,63 +2,54 @@
 % Please edit documentation in R/plumber2.R
 \name{api_cache}
 \alias{api_cache}
-\alias{api_fixed}
+\alias{api_respond}
 \alias{api_channel}
-\title{Serve plumber2 routes from Rust}
+\title{Answer 'plumber2' routes from 'Rust'}
 \usage{
 api_cache(api, method, path, seconds)
 
-api_fixed(api, method, path, response)
+api_respond(api, method, path, response)
 
 api_channel(api, path, channel)
 }
 \arguments{
-\item{api}{A plumber2 API.}
+\item{api}{A 'plumber2' API.}
 
-\item{method}{An HTTP method.}
+\item{method}{String. An HTTP method.}
 
-\item{path}{The path, as written for plumber2.}
+\item{path}{String. A path in 'plumber2' syntax, such as \code{"/users/<id>"}.}
 
-\item{seconds}{How long to keep a cached response.}
+\item{seconds}{Number. How long to keep a response.}
 
-\item{response}{A \code{\link[=fixed_response]{fixed_response()}}.}
+\item{response}{Any value \code{\link[=as_response]{as_response()}} converts.}
 
-\item{channel}{An \code{\link[=sse_channel]{sse_channel()}}.}
+\item{channel}{An \code{\link[=event_channel]{event_channel()}}.}
 }
 \value{
-The API, so calls can be piped.
+The API.
 }
 \description{
-These add routes that doorbell answers before plumber2 sees the request,
-for an API running on doorbell (see \code{\link[=mask_plumber2]{mask_plumber2()}}). Everything else is
-handled by plumber2 exactly as before.
+These answer a path before 'plumber2' sees the request. Call
+\code{\link[=mask_plumber2]{mask_plumber2()}} first, and add them before you start the API.
 }
 \details{
 \itemize{
-\item \code{api_cache()} caches an endpoint's successful (2xx) responses to \code{GET}
-and \code{HEAD} for \code{seconds}, keyed by path and query string. The first
-request runs plumber2 as normal; repeats are answered from memory
-without involving R. If many requests miss at once, plumber2 runs once.
-\item \code{api_fixed()} answers with a \code{\link[=fixed_response]{fixed_response()}}.
-\item \code{api_channel()} streams an \code{\link[=sse_channel]{sse_channel()}}: clients subscribe without
-involving R, and \code{channel$publish()} reaches all of them.
+\item \code{api_cache()} keeps successful \code{GET} responses in memory, with the rules
+in \code{\link[=route]{route()}}. In an annotated file, \verb{#* @cache 60} does the same for the
+route below it.
+\item \code{api_respond()} always sends the same response.
+\item \code{api_channel()} subscribes clients to an \code{\link[=event_channel]{event_channel()}}.
 }
-
-In annotated files, \verb{#* @cache 60} under a route caches it the same way.
-
-Paths use plumber2's syntax (\verb{/users/<id>}). Routes take effect when the
-API starts.
 }
 \examples{
-\dontrun{
+\dontshow{if (rlang::is_installed("plumber2")) withAutoprint(\{ # examplesIf}
 library(plumber2)
-doorbell::mask_plumber2()
-news <- doorbell::sse_channel()
+news <- event_channel()
+
 api() |>
-  api_get("/penguins", function() datasets::penguins) |>
-  doorbell::api_cache("GET", "/penguins", 60) |>
-  doorbell::api_fixed("GET", "/health", doorbell::fixed_response("ok")) |>
-  doorbell::api_channel("/news", news) |>
-  api_run(port = 8080)
-}
+  api_get("/cars", function() mtcars) |>
+  api_cache("GET", "/cars", seconds = 60) |>
+  api_respond("GET", "/health", "ok") |>
+  api_channel("/news", news)
+\dontshow{\}) # examplesIf}
 }

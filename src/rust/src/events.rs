@@ -1,25 +1,35 @@
-//! Events as R sees them. Each kind is a typed struct whose fields become
+//! Events as R sees them. Each event type is a struct whose fields become
 //! the R list's elements.
+
+use std::sync::Arc;
 
 use extendr_api::prelude::*;
 use extendr_api::Result;
 
 use crate::queue::{Event, WsPayload};
-use crate::request::HttpRequest;
+use crate::request::{HttpRequest, RequestInner};
 use crate::ws::WsHandle;
 
+/// Requests have one element per request in each field: under load, a list per
+/// request costs more than answering it.
 #[derive(IntoList)]
-struct RequestEvent {
-    server: i32,
-    req: Robj,
+struct RequestEvents {
+    server: Vec<i32>,
+    req: List,
 }
 
 #[derive(IntoList)]
-struct RouteEvent {
-    server: i32,
-    route: i32,
-    req: Robj,
+struct RouteEvents {
+    server: Vec<i32>,
+    route: Vec<i32>,
+    req: List,
     params: List,
+}
+
+#[derive(IntoList)]
+struct DroppedEvent {
+    server: i32,
+    id: String,
 }
 
 #[derive(IntoList)]
@@ -28,6 +38,8 @@ struct WsOpenEvent {
     conn: String,
     handle: Robj,
     req: Robj,
+    route: i32,
+    params: List,
 }
 
 #[derive(IntoList)]
@@ -50,7 +62,7 @@ struct StreamCloseEvent {
     stream: String,
 }
 
-/// One batch of events, grouped by kind. R handles the kinds in field
+/// One batch of events, grouped by type. R handles the types in field
 /// order, which keeps causal order: headers before their request, and a
 /// WebSocket's open before its messages before its close.
 #[derive(IntoList)]
@@ -58,6 +70,7 @@ pub struct Batch {
     headers: Robj,
     full: Robj,
     request: Robj,
+    dropped: Robj,
     route: Robj,
     ws_open: Robj,
     ws_message: Robj,
@@ -65,50 +78,83 @@ pub struct Batch {
     stream_close: Robj,
 }
 
+#[derive(Default)]
+struct Requests {
+    server: Vec<i32>,
+    req: Vec<Robj>,
+}
+
+impl Requests {
+    fn push(&mut self, server: i32, req: Arc<RequestInner>) {
+        self.server.push(server);
+        self.req.push(Robj::from(HttpRequest { inner: req }));
+    }
+
+    fn into_robj(self) -> Robj {
+        if self.req.is_empty() {
+            return Robj::from(());
+        }
+        Robj::from(RequestEvents {
+            server: self.server,
+            req: List::from_values(self.req),
+        })
+    }
+}
+
 impl Batch {
     pub fn new(events: Vec<Event>) -> Result<Self> {
-        let mut headers = Vec::new();
-        let mut full = Vec::new();
-        let mut request = Vec::new();
-        let mut route = Vec::new();
+        let mut headers = Requests::default();
+        let mut full = Requests::default();
+        let mut request = Requests::default();
+        let mut dropped = Vec::new();
+        let (mut servers, mut routes) = (Vec::new(), Vec::new());
+        let (mut reqs, mut matched) = (Vec::new(), Vec::new());
+        let no_params = Robj::from(List::new(0));
         let mut ws_open = Vec::new();
         let mut ws_message = Vec::new();
         let mut ws_close = Vec::new();
         let mut stream_close = Vec::new();
 
         for ev in events {
+            if ev.is_abandoned() {
+                continue;
+            }
             match ev {
-                Event::Headers { server, req } => headers.push(Robj::from(RequestEvent {
-                    server,
-                    req: Robj::from(HttpRequest { inner: req }),
-                })),
-                Event::Full { server, req } => full.push(Robj::from(RequestEvent {
-                    server,
-                    req: Robj::from(HttpRequest { inner: req }),
-                })),
-                Event::Request { server, req } => request.push(Robj::from(RequestEvent {
-                    server,
-                    req: Robj::from(HttpRequest { inner: req }),
-                })),
+                Event::Headers { server, req } => headers.push(server, req),
+                Event::Full { server, req } => full.push(server, req),
+                Event::Request { server, req } => request.push(server, req),
                 Event::Route {
                     server,
-                    route: id,
+                    route,
                     req,
                     params,
                 } => {
-                    let (names, values): (Vec<String>, Vec<String>) = params.into_iter().unzip();
-                    route.push(Robj::from(RouteEvent {
-                        server,
-                        route: id,
-                        req: Robj::from(HttpRequest { inner: req }),
-                        params: List::from_names_and_values(names, values)?,
-                    }));
+                    servers.push(server);
+                    routes.push(route);
+                    reqs.push(Robj::from(HttpRequest { inner: req }));
+                    matched.push(if params.is_empty() {
+                        no_params.clone()
+                    } else {
+                        Robj::from(params_list(params)?)
+                    });
                 }
-                Event::WsOpen { server, conn, req } => ws_open.push(Robj::from(WsOpenEvent {
+                Event::Dropped { server, id } => dropped.push(Robj::from(DroppedEvent {
+                    server,
+                    id: id.to_string(),
+                })),
+                Event::WsOpen {
+                    server,
+                    conn,
+                    req,
+                    route,
+                    params,
+                } => ws_open.push(Robj::from(WsOpenEvent {
                     server,
                     conn: conn.id.to_string(),
                     handle: Robj::from(WsHandle { conn }),
                     req: Robj::from(HttpRequest { inner: req }),
+                    route,
+                    params: params_list(params)?,
                 })),
                 Event::WsMessage {
                     server,
@@ -139,25 +185,41 @@ impl Batch {
             }
         }
 
+        let route = if routes.is_empty() {
+            Robj::from(())
+        } else {
+            Robj::from(RouteEvents {
+                server: servers,
+                route: routes,
+                req: List::from_values(reqs),
+                params: List::from_values(matched),
+            })
+        };
         Ok(Batch {
-            headers: kind(headers),
-            full: kind(full),
-            request: kind(request),
-            route: kind(route),
-            ws_open: kind(ws_open),
-            ws_message: kind(ws_message),
-            ws_close: kind(ws_close),
-            stream_close: kind(stream_close),
+            headers: headers.into_robj(),
+            full: full.into_robj(),
+            request: request.into_robj(),
+            dropped: group(dropped),
+            route,
+            ws_open: group(ws_open),
+            ws_message: group(ws_message),
+            ws_close: group(ws_close),
+            stream_close: group(stream_close),
         })
     }
 }
 
-/// One kind's events as a list, or `NULL` when there are none, so a batch
+/// One type's events as a list, or `NULL` when there are none, so a batch
 /// of one event allocates one list, not eight.
-fn kind(events: Vec<Robj>) -> Robj {
+fn group(events: Vec<Robj>) -> Robj {
     if events.is_empty() {
         Robj::from(())
     } else {
         Robj::from(List::from_values(events))
     }
+}
+
+fn params_list(params: Vec<(String, String)>) -> Result<List> {
+    let (names, values): (Vec<String>, Vec<String>) = params.into_iter().unzip();
+    List::from_names_and_values(names, values)
 }

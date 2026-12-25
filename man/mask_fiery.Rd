@@ -16,23 +16,44 @@ mask_shiny(cache_page = NULL)
 mask_ambiorix()
 }
 \arguments{
-\item{cache_page}{Seconds to cache Shiny's rendered UI page in Rust, or
-\code{NULL} (the default) for no caching. Only use it when \code{ui} doesn't depend
-on the request (a \code{ui} written as \verb{function(req)} usually does). Applies to
-apps started after the call.}
+\item{cache_page}{Number. Seconds to cache the page 'shiny' builds from \code{ui},
+or \code{NULL}. Leave it \code{NULL} if \code{ui} is a function that reads the request.}
 }
 \value{
-The names of the rebound functions, invisibly.
+The names of the replaced functions, invisibly.
 }
 \description{
-Convenience wrappers around \code{\link[=mask_httpuv]{mask_httpuv()}} for the frameworks doorbell has
-been tested with. Call one before starting the app. plumber2 runs on fiery,
-so \code{mask_plumber2()} masks fiery. ambiorix calls \code{httpuv::fn()} directly, so
-\code{mask_ambiorix()} masks httpuv itself, for every package in the session.
+Call one of these before you start an app, and doorbell serves the app
+instead of 'httpuv'. You don't have to change the app.
 }
+\details{
+\code{mask_plumber2()} also covers 'fiery', which 'plumber2' runs on.
+\code{mask_ambiorix()} changes 'httpuv' for every package in the session.
+}
+\section{Differences from 'httpuv'}{
+\itemize{
+\item doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
+backslash in the path.
+\item Static files support range requests.
+\item The Rook environment has one more field, \code{doorbell.request}.
+}
+}
+
 \examples{
-\dontrun{
-doorbell::mask_shiny()
-shiny::runApp("my-app")
+\dontshow{if (rlang::is_installed("shiny")) withAutoprint(\{ # examplesIf}
+mask_shiny()
+
+app <- shiny::shinyApp(
+  ui = shiny::fluidPage("Hello from doorbell"),
+  server = function(input, output) NULL
+)
+if (interactive()) {
+  shiny::runApp(app)
 }
+
+unmask_httpuv("shiny")
+\dontshow{\}) # examplesIf}
+}
+\seealso{
+\code{\link[=api_cache]{api_cache()}} and \code{\link[=send_stream]{send_stream()}} for 'plumber2' apps on doorbell.
 }

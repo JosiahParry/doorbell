@@ -2,7 +2,7 @@
 % Please edit documentation in R/static_paths.R
 \name{staticPathOptions}
 \alias{staticPathOptions}
-\title{Options for static paths}
+\title{Set default options for static paths}
 \usage{
 staticPathOptions(
   indexhtml = TRUE,
@@ -14,22 +14,27 @@ staticPathOptions(
 )
 }
 \arguments{
-\item{indexhtml}{Serve \code{index.html} for requests to a directory?}
+\item{indexhtml}{Bool. Serve \code{index.html} for a directory?}
 
-\item{fallthrough}{If a file doesn't exist, pass the request to the app
-(\code{TRUE}) instead of answering 404 from Rust (\code{FALSE})?}
+\item{fallthrough}{Bool. Send a request to R if there is no such file? If
+\code{FALSE}, the client gets a 404 response.}
 
-\item{html_charset}{Charset added to the \code{Content-Type} of HTML files;
-\code{""} adds none.}
+\item{html_charset}{String. Character set of HTML files, or \code{""} to leave it
+out.}
 
-\item{headers}{Extra response headers, as a named list or character
-vector.}
+\item{headers}{Named list or character vector. Extra response headers.}
 
-\item{validation}{Optional header check of the form \code{'"name" == "value"'}.
-Requests without a matching header get 403.}
+\item{validation}{String. A header each request must have, written as
+\code{'"name" == "value"'}. Others get a 403 response.}
 
-\item{exclude}{Internal; see \code{\link[=excludeStaticPath]{excludeStaticPath()}}.}
+\item{exclude}{Bool. Send every request to R? See \code{\link[=excludeStaticPath]{excludeStaticPath()}}.}
+}
+\value{
+A \code{staticPathOptions} object.
 }
 \description{
-Options for static paths
+Set default options for static paths
+}
+\examples{
+staticPathOptions(fallthrough = TRUE)
 }

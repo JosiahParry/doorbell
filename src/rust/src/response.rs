@@ -11,6 +11,7 @@ use tokio_util::io::ReaderStream;
 
 use crate::error::{Error, Result};
 use crate::stream::Streaming;
+use crate::util::to_utf8;
 
 pub type Body = UnsyncBoxBody<Bytes, std::io::Error>;
 
@@ -19,7 +20,8 @@ pub enum BodySpec {
     Bytes(Bytes),
     File {
         path: PathBuf,
-        owned: bool,
+        /// For files doorbell deletes after the response.
+        remove: Option<RemoveOnDrop>,
     },
     /// A body that is produced over time, e.g. server-sent events.
     Stream(Body),
@@ -33,26 +35,37 @@ pub struct ResponseSpec {
     pub body: BodySpec,
 }
 
-fn scalar_to_string(x: &Robj) -> Option<String> {
-    if let Some(s) = x
+pub fn scalar_to_string(x: &Robj) -> Option<String> {
+    if let Some(s) = to_utf8(x)
         .as_str_vector()
         .and_then(|v| v.first().map(|s| s.to_string()))
     {
         return Some(s);
     }
-    if let Some(i) = x.as_integer_slice().and_then(|v| v.first().copied()) {
+    if let Some(i) = x.as_integer() {
         return Some(i.to_string());
     }
-    if let Some(d) = x.as_real_slice().and_then(|v| v.first().copied()) {
+    if let Some(d) = x.as_real() {
         if d.fract() == 0.0 && d.abs() < 1e15 {
             return Some(format!("{}", d as i64));
         }
         return Some(d.to_string());
     }
-    if let Some(b) = x.as_logical_slice().and_then(|v| v.first().copied()) {
-        return Some(if b.is_true() { "TRUE" } else { "FALSE" }.to_string());
+    let b = bool::try_from(x).ok()?;
+    Some(if b { "TRUE" } else { "FALSE" }.to_string())
+}
+
+/// The elements of a character vector, one per line.
+fn join_lines(text: &[&str]) -> Bytes {
+    match text {
+        [one] => Bytes::copy_from_slice(one.as_bytes()),
+        many => Bytes::from(many.join("\n")),
     }
-    None
+}
+
+/// A header value. Bytes over 127 are allowed, control characters are not.
+pub fn header_value(value: &str) -> Option<HeaderValue> {
+    HeaderValue::from_bytes(value.as_bytes()).ok()
 }
 
 impl ResponseSpec {
@@ -73,109 +86,121 @@ impl ResponseSpec {
     }
 
     /// Parse a Rook-style response: `list(status, headers, body)`.
-    ///
-    /// `body` may be a string, a raw vector, `NULL`, or `list(file =, owned =)`.
     pub fn from_robj(x: &Robj) -> Result<Self> {
         // Bare bodies from route handlers: a string or a raw vector.
         if !x.is_list() {
-            if let Some(raw) = x.as_raw_slice() {
+            if let Ok(raw) = Raw::try_from(x) {
                 return Ok(Self::ok(
                     "application/octet-stream",
-                    Bytes::copy_from_slice(raw),
+                    Bytes::copy_from_slice(raw.as_slice()),
                 ));
             }
-            if let Some(s) = x.as_str_vector().and_then(|v| v.first().copied()) {
-                return Ok(Self::ok(
-                    "text/plain; charset=UTF-8",
-                    Bytes::copy_from_slice(s.as_bytes()),
-                ));
+            if let Some(text) = to_utf8(x).as_str_vector() {
+                return Ok(Self::ok("text/plain; charset=UTF-8", join_lines(&text)));
             }
         }
         let list = List::try_from(x)
             .map_err(|_| Error::Response("expected a list with `status`".into()))?;
-        let mut status: Option<u16> = None;
-        let mut headers = Vec::new();
-        let mut body = BodySpec::Empty;
-        let mut body_file: Option<PathBuf> = None;
-        let mut body_file_owned = false;
-
+        let null = Robj::from(());
+        let (mut status, mut headers, mut body) = (null.clone(), null.clone(), null);
         for (name, value) in list.iter() {
             match name {
-                "status" => {
-                    let code = value
-                        .as_integer()
-                        .map(|i| i as f64)
-                        .or_else(|| value.as_real())
-                        .ok_or_else(|| Error::Response("`status` must be a number".into()))?;
-                    if !(100.0..=999.0).contains(&code) {
-                        return Err(Error::Response(format!("invalid status code {code}")));
-                    }
-                    status = Some(code as u16);
-                }
-                "headers" => {
-                    if value.is_null() {
-                        continue;
-                    }
-                    let names = value
-                        .names()
-                        .map(|n| n.collect::<Vec<_>>())
-                        .unwrap_or_default();
-                    if let Ok(hl) = List::try_from(&value) {
-                        for (i, v) in hl.values().enumerate() {
-                            let n = names.get(i).copied().unwrap_or("");
-                            if let (false, Some(s)) = (n.is_empty(), scalar_to_string(&v)) {
-                                headers.push((n.to_string(), s));
-                            }
-                        }
-                    } else if let Some(vals) = value.as_str_vector() {
-                        for (n, v) in names.iter().zip(vals) {
-                            if !n.is_empty() {
-                                headers.push((n.to_string(), v.to_string()));
-                            }
-                        }
-                    }
-                }
-                "body" => {
-                    if value.is_null() {
-                        body = BodySpec::Empty;
-                    } else if let Some(raw) = value.as_raw_slice() {
-                        body = BodySpec::Bytes(Bytes::copy_from_slice(raw));
-                    } else if let Some(s) = value.as_str_vector().and_then(|v| v.first().copied()) {
-                        body = BodySpec::Bytes(Bytes::copy_from_slice(s.as_bytes()));
-                    } else if let Ok(bl) = List::try_from(&value) {
-                        for (n, v) in bl.iter() {
-                            match n {
-                                "file" => body_file = v.as_str().map(PathBuf::from),
-                                "owned" => body_file_owned = v.as_bool().unwrap_or(false),
-                                _ => {}
-                            }
-                        }
-                        if body_file.is_none() {
-                            return Err(Error::Response("list `body` must contain `file`".into()));
-                        }
-                    } else {
-                        return Err(Error::Response(
-                            "`body` must be a string, raw vector, NULL, or list(file = )".into(),
-                        ));
-                    }
-                }
+                "status" => status = value,
+                "headers" => headers = value,
+                "body" => body = value,
                 _ => {}
             }
         }
-
-        if let Some(path) = body_file {
-            body = BodySpec::File {
-                path,
-                owned: body_file_owned,
-            };
+        if status.is_null() {
+            return Err(Error::Response("missing `status`".into()));
         }
+        Self::from_parts(&status, &headers, &body)
+    }
 
+    pub fn from_parts(status: &Robj, headers: &Robj, body: &Robj) -> Result<Self> {
+        let status = status
+            .as_integer()
+            .map(f64::from)
+            .or_else(|| status.as_real())
+            .ok_or_else(|| Error::Response("`status` must be a number".into()))?;
+        if !(100.0..=999.0).contains(&status) {
+            return Err(Error::Response(format!("invalid status code {status}")));
+        }
         Ok(ResponseSpec {
-            status: status.ok_or_else(|| Error::Response("missing `status`".into()))?,
-            headers,
-            body,
+            status: status as u16,
+            headers: parse_headers(headers)?,
+            body: parse_body(body)?,
         })
     }
+}
+
+/// Headers from a named list or a named character vector. Entries without a
+/// name or a scalar value are skipped.
+fn parse_headers(headers: &Robj) -> Result<Vec<(String, String)>> {
+    let Some(names) = headers.names() else {
+        return Ok(Vec::new());
+    };
+    let named = names.enumerate().filter(|(_, name)| !name.is_empty());
+    let parsed: Vec<(String, String)> = if let Ok(list) = List::try_from(headers) {
+        named
+            .filter_map(|(i, name)| {
+                let value = scalar_to_string(&list.elt(i).ok()?)?;
+                Some((name.to_string(), value))
+            })
+            .collect()
+    } else if let Some(values) = to_utf8(headers).as_str_vector() {
+        named
+            .filter_map(|(i, name)| Some((name.to_string(), values.get(i)?.to_string())))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    check_headers(&parsed)?;
+    Ok(parsed)
+}
+
+pub fn check_headers(headers: &[(String, String)]) -> Result<()> {
+    for (name, value) in headers {
+        if HeaderName::from_bytes(name.as_bytes()).is_err() {
+            return Err(Error::Response(format!("invalid header name `{name}`")));
+        }
+        if header_value(value).is_none() {
+            return Err(Error::Response(format!(
+                "header `{name}` contains a line break or control character"
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// `body` may be a string, a raw vector, `NULL`, or `list(file =, owned =)`.
+fn parse_body(body: &Robj) -> Result<BodySpec> {
+    if body.is_null() {
+        return Ok(BodySpec::Empty);
+    }
+    if let Some(text) = to_utf8(body).as_str_vector() {
+        return Ok(BodySpec::Bytes(join_lines(&text)));
+    }
+    if let Ok(raw) = Raw::try_from(body) {
+        return Ok(BodySpec::Bytes(Bytes::copy_from_slice(raw.as_slice())));
+    }
+    let Ok(list) = List::try_from(body) else {
+        return Err(Error::Response(
+            "`body` must be a string, raw vector, NULL, or list(file = )".into(),
+        ));
+    };
+    let mut path = None;
+    let mut owned = false;
+    for (name, value) in list.iter() {
+        match name {
+            "file" => path = value.as_str().map(PathBuf::from),
+            "owned" => owned = bool::try_from(&value).unwrap_or(false),
+            _ => {}
+        }
+    }
+    let path = path.ok_or_else(|| Error::Response("list `body` must contain `file`".into()))?;
+    let remove = owned.then(|| RemoveOnDrop(path.clone()));
+    Ok(BodySpec::File { path, remove })
 }
 
 pub fn full(b: Bytes) -> Body {
@@ -187,7 +212,7 @@ pub fn empty() -> Body {
 }
 
 /// Deletes a response file once its body stream is dropped.
-pub(crate) struct RemoveOnDrop(PathBuf);
+pub struct RemoveOnDrop(PathBuf);
 
 impl Drop for RemoveOnDrop {
     fn drop(&mut self) {
@@ -232,10 +257,9 @@ impl ResponseSpec {
         let mut user_length: Option<HeaderValue> = None;
         if let Some(h) = builder.headers_mut() {
             for (name, value) in &self.headers {
-                let (Ok(n), Ok(v)) = (
-                    HeaderName::from_bytes(name.as_bytes()),
-                    HeaderValue::from_str(value),
-                ) else {
+                let (Ok(n), Some(v)) =
+                    (HeaderName::from_bytes(name.as_bytes()), header_value(value))
+                else {
                     continue;
                 };
                 if n == CONTENT_LENGTH {
@@ -257,13 +281,13 @@ impl ResponseSpec {
             }
             BodySpec::Bytes(b) => full(b),
             BodySpec::Stream(b) => b,
-            BodySpec::File { path, owned } => {
+            BodySpec::File { path, remove } => {
                 let file = tokio::fs::File::open(&path).await?;
                 let len = file.metadata().await?.len();
                 if let Some(h) = builder.headers_mut() {
                     h.insert(CONTENT_LENGTH, HeaderValue::from(len));
                 }
-                stream_body(file, owned.then(|| RemoveOnDrop(path)))
+                stream_body(file, remove)
             }
         };
         let mut resp = builder.body(body)?;

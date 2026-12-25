@@ -11,7 +11,8 @@ pipe_app <- list(
 test_that("pipe servers answer over a Unix domain socket", {
   skip_on_os("windows")
   skip_if_not_installed("curl")
-  path <- tempfile("doorbell-", fileext = ".sock")
+  # macOS limits a socket path to 104 bytes, which tempdir() can exceed.
+  path <- file.path("/tmp", paste0("doorbell-", Sys.getpid(), ".sock"))
   s <- startPipeServer(path, NULL, pipe_app)
   on.exit(stopServer(s))
   expect_true(file.exists(path))
@@ -65,4 +66,25 @@ test_that("pipe servers answer over a Windows named pipe", {
   response <- client$get_result()
   expect_match(response, "^HTTP/1.1 200")
   expect_match(response, "pipe /hello$")
+})
+
+test_that("startPipeServer() doesn't delete a file with its name", {
+  skip_on_os("windows")
+  path <- file.path("/tmp", paste0("doorbell-", Sys.getpid(), ".txt"))
+  writeLines("keep", path)
+  on.exit(unlink(path))
+  expect_error(startPipeServer(path, NULL, pipe_app), "Failed to create server")
+  expect_identical(readLines(path), "keep")
+})
+
+test_that("startPipeServer() doesn't take over a socket in use", {
+  skip_on_os("windows")
+  path <- paste0("/tmp/doorbell-", Sys.getpid(), "-b.sock")
+  s <- startPipeServer(path, NULL, list(call = \(req) list(status = 200L)))
+  withr::defer(s$stop())
+  expect_error(
+    startPipeServer(path, NULL, list(call = \(req) list(status = 200L))),
+    "in use"
+  )
+  expect_true(file.exists(path))
 })

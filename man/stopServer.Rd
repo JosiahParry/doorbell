@@ -5,7 +5,7 @@
 \alias{stopDaemonizedServer}
 \alias{stopAllServers}
 \alias{listServers}
-\title{Stop servers}
+\title{Stop and list servers}
 \usage{
 stopServer(server)
 
@@ -16,8 +16,19 @@ stopAllServers()
 listServers()
 }
 \arguments{
-\item{server}{A server returned by \code{\link[=startServer]{startServer()}}.}
+\item{server}{A server from \code{\link[=startServer]{startServer()}} or \code{\link[=serve]{serve()}}.}
+}
+\value{
+\code{listServers()} returns a list of running servers. The others return
+\code{NULL}, invisibly.
 }
 \description{
-Stop servers
+\code{stopServer()} closes a server and its connections. \code{stopAllServers()} closes
+every server, and \code{listServers()} lists them.
+}
+\examples{
+server <- router() |> serve(port = 0, block = FALSE)
+length(listServers())
+stopServer(server)
+stopAllServers()
 }

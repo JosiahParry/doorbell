@@ -1,20 +1,22 @@
-//! Response caching for routes registered with `cache =`.
-//!
-//! A cache hit is answered on the tokio worker without involving R.
-//! Concurrent misses for the same URL are coalesced by moka: one request
-//! runs the R handler and the rest wait for its result.
+//! Response caches for routes. moka makes concurrent misses for one key wait
+//! for a single call to R.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use bytes::Bytes;
-use hyper::header::{HeaderName, HeaderValue, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE};
+use hyper::header::{
+    HeaderName, HeaderValue, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE,
+    SET_COOKIE, VARY,
+};
 use hyper::{Response, StatusCode};
 use moka::future::Cache;
 
 use crate::precompressed::{gzip_headers, Gzipped};
-use crate::response::{empty, full, Body, BodySpec, ResponseSpec};
+use crate::response::{empty, full, header_value, Body, BodySpec, ResponseSpec};
 
+pub const HIT: Option<&str> = Some("HIT");
+pub const MISS: Option<&str> = Some("MISS");
 pub const CACHE_HEADER: &str = "x-doorbell-cache";
 
 /// A response in a form that can be replayed any number of times.
@@ -29,13 +31,21 @@ pub struct CachedResponse {
 }
 
 impl CachedResponse {
-    /// `None` unless the response is a 2xx with an in-memory body: errors,
-    /// files and streams are never cached.
+    /// `None` unless the response is a 2xx that any client may receive.
     pub fn from_spec(spec: &ResponseSpec) -> Option<Self> {
-        let status = StatusCode::from_u16(spec.status).ok()?;
-        if !status.is_success() {
+        if !(200..300).contains(&spec.status) {
             return None;
         }
+        let mut copy = Self::fixed(spec)?;
+        // fiery adds its session cookie to every new client's response.
+        copy.headers
+            .retain(|(n, v)| n != SET_COOKIE || !v.as_bytes().starts_with(b"fiery_id="));
+        copy.is_shareable().then_some(copy)
+    }
+
+    /// `None` for files and streams, which have no body in memory.
+    pub fn fixed(spec: &ResponseSpec) -> Option<Self> {
+        let status = StatusCode::from_u16(spec.status).ok()?;
         let body = match &spec.body {
             BodySpec::Empty => Bytes::new(),
             BodySpec::Bytes(b) => b.clone(),
@@ -46,7 +56,7 @@ impl CachedResponse {
             .iter()
             .filter_map(|(n, v)| {
                 let n = HeaderName::from_bytes(n.as_bytes()).ok()?;
-                let v = HeaderValue::from_str(v).ok()?;
+                let v = header_value(v)?;
                 (n != CONTENT_LENGTH).then_some((n, v))
             })
             .collect();
@@ -68,9 +78,24 @@ impl CachedResponse {
         })
     }
 
-    /// Replay the response. With `gzip`, a compressed copy is made the first
-    /// time and served from then on.
-    pub fn response(&self, head: bool, hit: bool, gzip: bool) -> Response<Body> {
+    /// A response that sets a cookie, forbids storing or varies by request
+    /// belongs to the client that asked for it.
+    fn is_shareable(&self) -> bool {
+        self.headers.iter().all(|(name, value)| {
+            let value = String::from_utf8_lossy(value.as_bytes()).to_ascii_lowercase();
+            let mut tokens = value.split(',').map(str::trim);
+            match *name {
+                SET_COOKIE => false,
+                CACHE_CONTROL => !tokens.any(|t| matches!(t, "no-store" | "no-cache" | "private")),
+                VARY => tokens.all(|t| matches!(t, "accept" | "accept-encoding")),
+                _ => true,
+            }
+        })
+    }
+
+    /// Replay the response. With `gzip`, compress it the first time and reuse
+    /// that copy. `status` goes into the cache header, if given.
+    pub fn response(&self, head: bool, status: Option<&'static str>, gzip: bool) -> Response<Body> {
         let gz = if gzip && !self.encoded {
             self.gzipped.get(&self.body, self.content_type.as_deref())
         } else {
@@ -92,10 +117,12 @@ impl CachedResponse {
         if head {
             h.insert(CONTENT_LENGTH, HeaderValue::from(bytes.len()));
         }
-        h.insert(
-            HeaderName::from_static(CACHE_HEADER),
-            HeaderValue::from_static(if hit { "HIT" } else { "MISS" }),
-        );
+        if let Some(status) = status {
+            h.insert(
+                HeaderName::from_static(CACHE_HEADER),
+                HeaderValue::from_static(status),
+            );
+        }
         resp
     }
 }

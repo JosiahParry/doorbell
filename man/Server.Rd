@@ -2,9 +2,15 @@
 % Please edit documentation in R/server.R
 \name{Server}
 \alias{Server}
-\title{Server class}
+\alias{WebServer}
+\alias{PipeServer}
+\title{Server classes}
+\value{
+A server object.
+}
 \description{
-Parent class of \link{WebServer} and \link{PipeServer}.
+\code{\link[=startServer]{startServer()}} returns a \code{WebServer} and \code{\link[=startPipeServer]{startPipeServer()}} returns a
+\code{PipeServer}. Both inherit from \code{Server}.
 }
 \keyword{internal}
 \section{Methods}{
@@ -35,7 +41,7 @@ Parent class of \link{WebServer} and \link{PipeServer}.
 \if{html}{\out{<a id="method-Server-isRunning"></a>}}
 \if{latex}{\out{\hypertarget{method-Server-isRunning}{}}}
 \subsection{\code{Server$isRunning()}}{
-  Is the server running?
+  Check whether the server is running.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Server$isRunning()}
@@ -47,7 +53,7 @@ Parent class of \link{WebServer} and \link{PipeServer}.
 \if{html}{\out{<a id="method-Server-getStaticPaths"></a>}}
 \if{latex}{\out{\hypertarget{method-Server-getStaticPaths}{}}}
 \subsection{\code{Server$getStaticPaths()}}{
-  Static paths served directly from Rust.
+  List the static paths.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Server$getStaticPaths()}
@@ -98,7 +104,7 @@ Parent class of \link{WebServer} and \link{PipeServer}.
 \if{html}{\out{<a id="method-Server-getStaticPathOptions"></a>}}
 \if{latex}{\out{\hypertarget{method-Server-getStaticPathOptions}{}}}
 \subsection{\code{Server$getStaticPathOptions()}}{
-  Default options for static paths.
+  Get the default options for static paths.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Server$getStaticPathOptions()}
@@ -119,9 +125,146 @@ Parent class of \link{WebServer} and \link{PipeServer}.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{...}}{Named options; see \code{\link[=staticPathOptions]{staticPathOptions()}}.}
+      \item{\code{...}}{Named options. See \code{\link[=staticPathOptions]{staticPathOptions()}}.}
       \item{\code{.list}}{A named list of the same.}
     }
+    \if{html}{\out{</div>}}
+  }
+}
+
+}
+\section{Super class}{
+\code{\link[doorbell:Server]{Server}} -> \code{WebServer}
+}
+\section{Methods}{
+\subsection{Public methods}{
+  \itemize{
+    \item \href{#method-WebServer-initialize}{\code{WebServer$new()}}
+    \item \href{#method-WebServer-getHost}{\code{WebServer$getHost()}}
+    \item \href{#method-WebServer-getPort}{\code{WebServer$getPort()}}
+  }
+}
+\if{html}{\out{<details><summary>Inherited methods</summary>
+<ul>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="getStaticPathOptions"><a href='../../doorbell/html/Server.html#method-Server-getStaticPathOptions'><code>Server$getStaticPathOptions()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="getStaticPaths"><a href='../../doorbell/html/Server.html#method-Server-getStaticPaths'><code>Server$getStaticPaths()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="isRunning"><a href='../../doorbell/html/Server.html#method-Server-isRunning'><code>Server$isRunning()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="removeStaticPath"><a href='../../doorbell/html/Server.html#method-Server-removeStaticPath'><code>Server$removeStaticPath()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="setStaticPath"><a href='../../doorbell/html/Server.html#method-Server-setStaticPath'><code>Server$setStaticPath()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="setStaticPathOption"><a href='../../doorbell/html/Server.html#method-Server-setStaticPathOption'><code>Server$setStaticPathOption()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="stop"><a href='../../doorbell/html/Server.html#method-Server-stop'><code>Server$stop()</code></a></span></li>
+</ul>
+</details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WebServer-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-WebServer-initialize}{}}}
+\subsection{\code{WebServer$new()}}{
+  Start a server.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WebServer$new(host, port, app, quiet = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{host, port}}{Address to listen on.}
+      \item{\code{app}}{An app. See \code{\link[=startServer]{startServer()}}.}
+      \item{\code{quiet}}{Not used.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WebServer-getHost"></a>}}
+\if{latex}{\out{\hypertarget{method-WebServer-getHost}{}}}
+\subsection{\code{WebServer$getHost()}}{
+  Get the address.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WebServer$getHost()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WebServer-getPort"></a>}}
+\if{latex}{\out{\hypertarget{method-WebServer-getPort}{}}}
+\subsection{\code{WebServer$getPort()}}{
+  Get the port.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WebServer$getPort()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+}
+\section{Super class}{
+\code{\link[doorbell:Server]{Server}} -> \code{PipeServer}
+}
+\section{Methods}{
+\subsection{Public methods}{
+  \itemize{
+    \item \href{#method-PipeServer-initialize}{\code{PipeServer$new()}}
+    \item \href{#method-PipeServer-getName}{\code{PipeServer$getName()}}
+    \item \href{#method-PipeServer-getMask}{\code{PipeServer$getMask()}}
+  }
+}
+\if{html}{\out{<details><summary>Inherited methods</summary>
+<ul>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="getStaticPathOptions"><a href='../../doorbell/html/Server.html#method-Server-getStaticPathOptions'><code>Server$getStaticPathOptions()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="getStaticPaths"><a href='../../doorbell/html/Server.html#method-Server-getStaticPaths'><code>Server$getStaticPaths()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="isRunning"><a href='../../doorbell/html/Server.html#method-Server-isRunning'><code>Server$isRunning()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="removeStaticPath"><a href='../../doorbell/html/Server.html#method-Server-removeStaticPath'><code>Server$removeStaticPath()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="setStaticPath"><a href='../../doorbell/html/Server.html#method-Server-setStaticPath'><code>Server$setStaticPath()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="setStaticPathOption"><a href='../../doorbell/html/Server.html#method-Server-setStaticPathOption'><code>Server$setStaticPathOption()</code></a></span></li>
+  <li><span class="pkg-link" data-pkg="doorbell" data-topic="Server" data-id="stop"><a href='../../doorbell/html/Server.html#method-Server-stop'><code>Server$stop()</code></a></span></li>
+</ul>
+</details>}}
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PipeServer-initialize"></a>}}
+\if{latex}{\out{\hypertarget{method-PipeServer-initialize}{}}}
+\subsection{\code{PipeServer$new()}}{
+  Start a server.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeServer$new(name, mask, app, quiet = FALSE)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{name}}{Path of the socket, or name of the named pipe.}
+      \item{\code{mask}}{The umask for creating the socket, or \code{NULL}.}
+      \item{\code{app}}{An app. See \code{\link[=startServer]{startServer()}}.}
+      \item{\code{quiet}}{Not used.}
+    }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PipeServer-getName"></a>}}
+\if{latex}{\out{\hypertarget{method-PipeServer-getName}{}}}
+\subsection{\code{PipeServer$getName()}}{
+  Get the socket path.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeServer$getName()}
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-PipeServer-getMask"></a>}}
+\if{latex}{\out{\hypertarget{method-PipeServer-getMask}{}}}
+\subsection{\code{PipeServer$getMask()}}{
+  Get the umask.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{PipeServer$getMask()}
     \if{html}{\out{</div>}}
   }
 }

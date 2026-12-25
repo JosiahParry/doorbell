@@ -1,8 +1,5 @@
-//! Gzip computed once per stored response.
-//!
-//! Responses Rust serves from memory (cache hits, cached static files,
-//! fixed responses) are compressed the first time a client asks for gzip and
-//! reused after that, instead of being compressed again on every request.
+//! Gzip for responses in memory. The first client that accepts gzip pays for the
+//! compression, and later ones reuse it.
 
 use std::io::Write;
 use std::sync::OnceLock;

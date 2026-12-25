@@ -2,19 +2,29 @@
 % Please edit documentation in R/server.R
 \name{runServer}
 \alias{runServer}
-\title{Run a server until interrupted}
+\title{Run an 'httpuv' app until you interrupt R}
 \usage{
 runServer(host, port, app, interruptIntervalMs = NULL)
 }
 \arguments{
-\item{host}{Address to listen on, e.g. \code{"127.0.0.1"} or \code{"0.0.0.0"}.}
+\item{host}{String. Address to listen on, such as \code{"127.0.0.1"}.}
 
-\item{port}{Port to listen on; \code{0} picks a free port (see \verb{$getPort()}).}
+\item{port}{Integer. Port to listen on, or \code{0} for any free port.}
 
-\item{app}{The application.}
+\item{app}{List or environment. The application.}
 
-\item{interruptIntervalMs}{Ignored; kept for compatibility.}
+\item{interruptIntervalMs}{Not used.}
+}
+\value{
+\code{NULL}, invisibly, after \code{\link[=interrupt]{interrupt()}}.
 }
 \description{
-Run a server until interrupted
+Run an 'httpuv' app until you interrupt R
+}
+\examples{
+if (interactive()) {
+  runServer("127.0.0.1", 8080, list(
+    call = function(req) list(status = 200L, headers = list(), body = "hi")
+  ))
+}
 }

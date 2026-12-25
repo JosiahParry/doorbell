@@ -46,7 +46,7 @@ test_that("chunks are sent in order with the given status and headers", {
           },
           type = "application/x-test",
           status = 201L,
-          headers = list("X-Kind" = "stream")
+          headers = list("X-Test" = "stream")
         )
       }),
     port = 0,
@@ -58,7 +58,7 @@ test_that("chunks are sent in order with the given status and headers", {
   headers <- curl::parse_headers_list(r$headers)
   expect_equal(r$status_code, 201)
   expect_identical(headers$`content-type`, "application/x-test")
-  expect_identical(headers$`x-kind`, "stream")
+  expect_identical(headers$`x-test`, "stream")
   expect_identical(headers$`transfer-encoding`, "chunked")
   expect_null(headers$`content-encoding`)
   expect_identical(r$content, c(as.raw(0:2), charToRaw("abc")))

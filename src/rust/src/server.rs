@@ -11,7 +11,7 @@ use hyper::body::Incoming;
 use hyper::server::conn::http1;
 
 use bytes::{Bytes, BytesMut};
-use hyper::header::HeaderValue;
+use hyper::header::{HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, ORIGIN, UPGRADE};
 use hyper::http::request::Parts;
 use hyper::http::Extensions;
 use hyper::{HeaderMap, Method, Request, Response, StatusCode, Version};
@@ -23,19 +23,20 @@ use tokio_util::sync::CancellationToken;
 use tower::ServiceBuilder;
 use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
 use tower_http::compression::CompressionLayer;
+use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, CorsLayer, ExposeHeaders};
 
-use crate::cache::{CachedResponse, RouteCache};
+use crate::cache::{CachedResponse, RouteCache, HIT, MISS};
 use crate::error::{Error, Result};
 use crate::precompressed::accepts_gzip;
 use crate::queue::{self, Event};
-use crate::request::{Reply, RequestInner};
+use crate::request::{DropGuard, Reply, RequestInner};
 use crate::response::{error_response, status_response, Body, ResponseSpec};
-use crate::router::{method_not_allowed, HttpRouter, Match, RouteTable, Target};
+use crate::router::{long_time, method_not_allowed, HttpRouter, Match, RouteTable, Target};
 use crate::runtime::{lock, runtime};
 use crate::sse;
 use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
 use crate::stream::Streaming;
-use crate::ws;
+use crate::ws::{self, WsTarget};
 
 /// State shared by every connection of one server.
 pub struct ServerShared {
@@ -50,8 +51,13 @@ pub struct ServerShared {
     /// The router sits in front of an httpuv-style app; unmatched requests
     /// go to the app instead of getting 404.
     pub app: bool,
+    pub cors: Option<CorsLayer>,
     pub shutdown: CancellationToken,
 }
+
+/// Accepting fails while the process has no free file descriptors, so wait
+/// before trying again.
+const ACCEPT_RETRY: Duration = Duration::from_millis(50);
 
 struct ConnCtx {
     server: Arc<ServerShared>,
@@ -89,21 +95,22 @@ async fn handle(
         }
         // In front of an app: answer what Rust can, pass the rest along.
         let head = parts.method == Method::HEAD;
-        let cacheable = parts.method == Method::GET || head;
+        let cacheable = is_cacheable(&parts);
         match router.lookup(&parts.method, parts.uri.path()) {
-            Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head, gzip)),
+            Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head, None, gzip)),
             Match::Found(Target::Channel(tx), _) => return Ok(subscribe(&tx)),
             Match::Found(Target::Pass { cache: Some(cache) }, _) if cacheable && !upgrade => {
                 if let Some(hit) = cache.get(&cache_key(&parts)).await {
-                    return Ok(hit.response(head, true, gzip));
+                    return Ok(hit.response(head, HIT, gzip));
                 }
-                let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
-                inner.set_body(Bytes::new());
-                let resp = cached(&cache, &parts, gzip, || {
-                    ask_app(inner.clone(), server.clone())
-                })
-                .await;
-                return Ok(resp);
+                if !head {
+                    let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
+                    let resp = cached(&cache, &parts, gzip, || {
+                        ask_app(inner.clone(), server.clone())
+                    })
+                    .await;
+                    return Ok(resp);
+                }
             }
             _ => {}
         }
@@ -131,6 +138,7 @@ async fn handle(
         });
     }
 
+    let mut guard = None;
     if server.on_headers {
         let ev = Event::Headers {
             server: server.id,
@@ -138,14 +146,19 @@ async fn handle(
         };
         match ask(ev, &inner).await {
             Some(Reply::Respond(spec)) => return Ok(spec.into_response().await),
-            Some(Reply::Proceed) => {}
+            Some(Reply::Proceed) => guard = Some(DropGuard::new(&inner)),
             None => return Ok(error_response(500, "request was dropped")),
         }
     }
 
     if upgrade {
         let req = Request::from_parts(parts, body);
-        return Ok(ws::upgrade(req, inner, server.clone()));
+        let target = WsTarget {
+            route: 0,
+            params: Vec::new(),
+            guard,
+        };
+        return Ok(ws::upgrade(req, inner, server.clone(), target));
     }
 
     let bytes = match read_body(body, &parts.headers, server.max_body).await {
@@ -153,6 +166,9 @@ async fn handle(
         Err(resp) => return Ok(resp),
     };
     inner.set_body(bytes);
+    if let Some(guard) = guard {
+        guard.disarm();
+    }
 
     let ev = Event::Request {
         server: server.id,
@@ -173,21 +189,49 @@ async fn routed(
     ctx: &ConnCtx,
 ) -> Response<Body> {
     let gzip = ctx.server.gzip && accepts_gzip(&parts.headers);
+    // R strings can't hold a NUL.
+    if parts.uri.path().contains("%00") || parts.uri.query().is_some_and(|q| q.contains("%00")) {
+        return status_response(400);
+    }
+    let mut wants_socket = false;
+    if let Some((socket, params)) = router.socket(parts.uri.path()) {
+        if ws::is_upgrade(&parts.headers) {
+            if !socket.allows(parts.headers.get(ORIGIN)) {
+                return status_response(403);
+            }
+            let inner = Arc::new(RequestInner::new(
+                &parts,
+                ctx.server.id,
+                ctx.local,
+                ctx.peer,
+            ));
+            let target = WsTarget {
+                route: socket.id,
+                params,
+                guard: None,
+            };
+            let req = Request::from_parts(parts, body);
+            return ws::upgrade(req, inner, ctx.server.clone(), target);
+        }
+        wants_socket = true;
+    }
     let (id, cache, params) = match router.lookup(&parts.method, parts.uri.path()) {
+        Match::NotFound if wants_socket => return upgrade_required(),
         Match::NotFound => return status_response(404),
         Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
         Match::Found(Target::Fixed(fixed), _) => {
-            return fixed.response(parts.method == Method::HEAD, gzip)
+            return fixed.response(parts.method == Method::HEAD, None, gzip)
         }
         Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
         Match::Found(Target::R { id, cache }, params) => (id, cache, params),
         Match::Found(Target::Pass { .. }, _) => return status_response(404),
     };
-    let cacheable = parts.method == Method::GET || parts.method == Method::HEAD;
+    let head = parts.method == Method::HEAD;
+    let cacheable = is_cacheable(&parts);
     // Cache hits skip building the request entirely.
     if let (Some(c), true) = (&cache, cacheable) {
         if let Some(hit) = c.get(&cache_key(&parts)).await {
-            return hit.response(parts.method == Method::HEAD, true, gzip);
+            return hit.response(head, HIT, gzip);
         }
     }
     let inner = Arc::new(RequestInner::new(
@@ -203,7 +247,7 @@ async fn routed(
     inner.set_body(bytes);
 
     match cache {
-        Some(cache) if cacheable => {
+        Some(cache) if cacheable && !head => {
             cached(&cache, &parts, gzip, || {
                 ask_route(id, params.clone(), inner.clone())
             })
@@ -214,6 +258,14 @@ async fn routed(
             None => error_response(500, "request was dropped"),
         },
     }
+}
+
+/// A plain request to a path that only takes WebSocket connections.
+fn upgrade_required() -> Response<Body> {
+    let mut resp = status_response(426);
+    resp.headers_mut()
+        .insert(UPGRADE, HeaderValue::from_static("websocket"));
+    resp
 }
 
 /// Run an httpuv-style app on a bodyless request and wait for its response.
@@ -253,19 +305,15 @@ async fn ask_route(
     }
 }
 
-/// Serve from `cache`, calling `fetch` for the response on a miss.
-/// Concurrent misses for the same URL share one call to R.
+/// Serve a `GET` request from `cache`, calling `fetch` for the response on a
+/// miss. Concurrent misses for the same URL share one call to R. A `HEAD`
+/// request must not fill the cache, because an app may answer it without a body.
 async fn cached<F, Fut>(cache: &RouteCache, parts: &Parts, gzip: bool, fetch: F) -> Response<Body>
 where
     F: Fn() -> Fut,
     Fut: Future<Output = Option<ResponseSpec>>,
 {
-    let head = parts.method == Method::HEAD;
     let key = cache_key(parts);
-    if let Some(hit) = cache.get(&key).await {
-        return hit.response(head, true, gzip);
-    }
-
     // A response that can't be cached is handed back through this slot, but
     // only to the request whose fetch produced it.
     let slot: Arc<Mutex<Option<ResponseSpec>>> = Arc::new(Mutex::new(None));
@@ -284,7 +332,7 @@ where
         }
     };
     match cache.try_get_with(key, init).await {
-        Ok(c) => c.response(head, false, gzip),
+        Ok(c) => c.response(false, MISS, gzip),
         Err(_) => {
             let own = lock(&slot).take();
             let spec = match own {
@@ -319,12 +367,75 @@ fn route_table(x: &Robj) -> Result<Option<RouteTable>> {
     Ok(Some(router.table.clone()))
 }
 
+/// Cross-origin rules from R: `NULL`, or a list of character vectors where
+/// `"*"` means anything (see `allow_cors()`).
+fn cors_layer(x: &Robj) -> Result<Option<CorsLayer>> {
+    if x.is_null() {
+        return Ok(None);
+    }
+    let field = |name: &str| x.dollar(name).unwrap_or_else(|_| ().into());
+    let texts = |name: &str| -> Vec<String> {
+        field(name)
+            .as_str_vector()
+            .unwrap_or_default()
+            .iter()
+            .map(|s| s.to_string())
+            .collect()
+    };
+    let is_any = |v: &[String]| v.iter().any(|s| s == "*");
+    let bad = |what: &str, value: &str| Error::Server(format!("invalid {what} `{value}`"));
+
+    let origins = texts("origins");
+    let origin = if is_any(&origins) {
+        AllowOrigin::any()
+    } else {
+        let list = origins
+            .iter()
+            .map(|o| HeaderValue::from_str(o).map_err(|_| bad("origin", o)))
+            .collect::<Result<Vec<_>>>()?;
+        AllowOrigin::list(list)
+    };
+    let methods = texts("methods");
+    let methods = if is_any(&methods) {
+        AllowMethods::mirror_request()
+    } else {
+        let list = methods
+            .iter()
+            .map(|m| Method::from_bytes(m.as_bytes()).map_err(|_| bad("method", m)))
+            .collect::<Result<Vec<_>>>()?;
+        AllowMethods::list(list)
+    };
+    let header_names = |names: &[String]| {
+        names
+            .iter()
+            .map(|h| HeaderName::from_bytes(h.as_bytes()).map_err(|_| bad("header", h)))
+            .collect::<Result<Vec<_>>>()
+    };
+    let headers = texts("headers");
+    let headers = if is_any(&headers) {
+        AllowHeaders::mirror_request()
+    } else {
+        AllowHeaders::list(header_names(&headers)?)
+    };
+    let max_age = field("max_age").as_real().unwrap_or(0.0);
+    Ok(Some(
+        CorsLayer::new()
+            .allow_origin(origin)
+            .allow_methods(methods)
+            .allow_headers(headers)
+            .expose_headers(ExposeHeaders::list(header_names(&texts("expose"))?))
+            .allow_credentials(bool::try_from(field("credentials")).unwrap_or(false))
+            .max_age(long_time(max_age)),
+    ))
+}
+
 fn serve_connection<S>(io: S, ctx: ConnCtx)
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
     let shutdown = ctx.server.shutdown.clone();
     let gzip = ctx.server.gzip;
+    let cors = ctx.server.cors.clone();
     let ctx = Arc::new(ctx);
     tokio::spawn(async move {
         let compress_when = SizeAbove::new(1024)
@@ -337,6 +448,7 @@ where
                 },
             );
         let svc = ServiceBuilder::new()
+            .option_layer(cors)
             .layer(CompressionLayer::new().compress_when(compress_when))
             .service_fn(move |req| handle(req, ctx.clone()));
         let svc = TowerToHyperService::new(svc);
@@ -352,6 +464,7 @@ where
 }
 
 /// A running server. Dropping it does not stop it; call `stop()`.
+/// @noRd
 #[extendr]
 pub struct HttpServer {
     shared: Arc<ServerShared>,
@@ -384,6 +497,7 @@ struct Settings {
     max_body: u64,
     router: Option<RouteTable>,
     app: bool,
+    cors: Option<CorsLayer>,
     statics: StaticConfig,
 }
 
@@ -398,6 +512,7 @@ impl Settings {
             max_body: self.max_body,
             router: self.router,
             app: self.app,
+            cors: self.cors,
             shutdown: CancellationToken::new(),
         })
     }
@@ -419,6 +534,7 @@ impl HttpServer {
         router: Robj,
         app: bool,
         max_body: f64,
+        cors: Robj,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -429,6 +545,7 @@ impl HttpServer {
             router: route_table(&router)?,
             app,
             max_body: body_limit(max_body),
+            cors: cors_layer(&cors)?,
         };
         Ok(start_tcp(settings, host, port)?)
     }
@@ -447,6 +564,7 @@ impl HttpServer {
         router: Robj,
         app: bool,
         max_body: f64,
+        cors: Robj,
     ) -> extendr_api::Result<HttpServer> {
         let settings = Settings {
             id,
@@ -457,6 +575,7 @@ impl HttpServer {
             router: route_table(&router)?,
             app,
             max_body: body_limit(max_body),
+            cors: cors_layer(&cors)?,
         };
         Ok(start_pipe(settings, name, mask)?)
     }
@@ -525,7 +644,10 @@ fn start_tcp(settings: Settings, host: &str, port: i32) -> Result<HttpServer> {
             tokio::select! {
                 _ = s.shutdown.cancelled() => break,
                 accepted = listener.accept() => {
-                    let Ok((stream, peer)) = accepted else { continue };
+                    let Ok((stream, peer)) = accepted else {
+                        tokio::time::sleep(ACCEPT_RETRY).await;
+                        continue;
+                    };
                     let _ = stream.set_nodelay(true);
                     let local = stream.local_addr().ok();
                     serve_connection(stream, ConnCtx { server: s.clone(), local, peer: Some(peer) });
@@ -546,7 +668,27 @@ fn start_tcp(settings: Settings, host: &str, port: i32) -> Result<HttpServer> {
 fn start_pipe(settings: Settings, name: &str, mask: i32) -> Result<HttpServer> {
     let rt = runtime()?;
     queue::events()?;
-    let _ = std::fs::remove_file(name);
+    // Replace a socket left by a previous run, but no other file and no socket
+    // that a server still uses.
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    use std::path::Path;
+    if std::fs::symlink_metadata(name).is_ok_and(|m| m.file_type().is_socket()) {
+        match std::os::unix::net::UnixStream::connect(name) {
+            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
+                std::fs::remove_file(name)?;
+            }
+            _ => {
+                return Err(Error::Server(format!(
+                    "Failed to create server: `{name}` is in use"
+                )))
+            }
+        }
+    }
+    let inode = |path: &Path| {
+        std::fs::symlink_metadata(path)
+            .map(|m| (m.dev(), m.ino()))
+            .ok()
+    };
     let listener = {
         let _enter = rt.enter();
         let old = (mask >= 0).then(|| unsafe { libc::umask(mask as libc::mode_t) });
@@ -559,19 +701,26 @@ fn start_pipe(settings: Settings, name: &str, mask: i32) -> Result<HttpServer> {
     let shared = settings.into_shared();
     let (done_tx, done_rx) = oneshot::channel();
     let s = shared.clone();
-    let path = name.to_string();
+    // R may change its working directory before the server stops.
+    let path = std::path::absolute(name)?;
+    let created = inode(&path);
     rt.spawn(async move {
         loop {
             tokio::select! {
                 _ = s.shutdown.cancelled() => break,
                 accepted = listener.accept() => {
-                    let Ok((stream, _)) = accepted else { continue };
+                    let Ok((stream, _)) = accepted else {
+                        tokio::time::sleep(ACCEPT_RETRY).await;
+                        continue;
+                    };
                     serve_connection(stream, ConnCtx { server: s.clone(), local: None, peer: None });
                 }
             }
         }
         drop(listener);
-        let _ = tokio::fs::remove_file(path).await;
+        if inode(&path) == created {
+            let _ = tokio::fs::remove_file(path).await;
+        }
         let _ = done_tx.send(());
     });
     Ok(HttpServer {
@@ -630,12 +779,27 @@ extendr_module! {
     impl HttpServer;
 }
 
-/// Responses are cached per path and query string.
+/// Only requests that every client could make use a cache: the key doesn't
+/// include credentials or a body.
+fn is_cacheable(parts: &Parts) -> bool {
+    (parts.method == Method::GET || parts.method == Method::HEAD)
+        && !parts.headers.contains_key(AUTHORIZATION)
+        && !has_body(&parts.headers)
+}
+
+/// Responses are cached per path, query string and `Accept` headers, which an
+/// app may use to choose a format.
 fn cache_key(parts: &Parts) -> String {
-    parts.uri.path_and_query().map_or_else(
-        || parts.uri.path().to_string(),
-        |pq| pq.as_str().to_string(),
-    )
+    let path = parts
+        .uri
+        .path_and_query()
+        .map_or(parts.uri.path(), |pq| pq.as_str());
+    let mut key = path.to_string();
+    for accept in parts.headers.get_all(ACCEPT) {
+        key.push(' ');
+        key.extend(accept.as_bytes().escape_ascii().map(char::from));
+    }
+    key
 }
 
 /// Does the request declare a body?

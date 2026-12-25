@@ -1,12 +1,9 @@
-//! In-memory cache of small static files.
-//!
-//! A hit costs one hash lookup: no file system calls and no trip to tokio's
-//! blocking pool. Entries are revalidated with a single `metadata()` call
-//! at most once per [`REVALIDATE`], so edits to served files show up within
-//! that window.
+//! In-memory cache of small static files. A hit makes no file system calls. The
+//! first request after [`REVALIDATE`] checks the file for changes.
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::ffi::OsStr;
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant, SystemTime};
@@ -27,9 +24,32 @@ pub struct CachedFile {
     pub path: PathBuf,
     pub bytes: Bytes,
     pub content_type: &'static str,
-    pub last_modified: HeaderValue,
+    /// `None` for a date that HTTP can't express.
+    pub last_modified: Option<HeaderValue>,
     pub mtime: SystemTime,
     pub gzipped: Gzipped,
+}
+
+pub fn media_type(path: &Path) -> &'static str {
+    mime_guess::from_path(path)
+        .first_raw()
+        .unwrap_or("application/octet-stream")
+}
+
+/// `httpdate` panics on dates before 1970 and after 9999.
+pub fn http_date(time: SystemTime) -> Option<HeaderValue> {
+    const YEAR_10000: u64 = 253_402_300_800;
+    let since = time.duration_since(SystemTime::UNIX_EPOCH).ok()?;
+    if since.as_secs() >= YEAR_10000 {
+        return None;
+    }
+    HeaderValue::from_str(&httpdate::fmt_http_date(time)).ok()
+}
+
+/// Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
+fn is_alias(name: &OsStr) -> bool {
+    let name = name.to_string_lossy();
+    cfg!(windows) && (name.ends_with(['.', ' ']) || name.contains(':'))
 }
 
 /// Where a request's file lives, and its contents if they are cached.
@@ -66,10 +86,18 @@ fn cache() -> &'static Cache {
 /// Find the file for `dir/rest` (or its `index.html` when `indexhtml`).
 /// `None` means there is no such file.
 pub async fn find(dir: &Path, rest: &str, indexhtml: bool) -> Option<Found> {
-    let mut path = dir.to_path_buf();
-    if !rest.is_empty() {
-        path.push(rest);
+    // Pushing an absolute path would replace `dir`.
+    let inside = Path::new(rest)
+        .components()
+        .all(|c| matches!(c, Component::Normal(name) if !is_alias(name)));
+    if !inside {
+        return None;
     }
+    let path = if rest.is_empty() {
+        dir.to_path_buf()
+    } else {
+        dir.join(rest)
+    };
     let key = Key { path, indexhtml };
     let c = cache();
 
@@ -142,15 +170,11 @@ impl Cache {
             self.total.fetch_sub(n, Ordering::AcqRel);
             return None;
         };
-        let content_type = mime_guess::from_path(path)
-            .first_raw()
-            .unwrap_or("application/octet-stream");
-        let last_modified = HeaderValue::from_str(&httpdate::fmt_http_date(mtime)).ok()?;
         Some(Arc::new(CachedFile {
             path: path.to_path_buf(),
             bytes: Bytes::from(bytes),
-            content_type,
-            last_modified,
+            content_type: media_type(path),
+            last_modified: http_date(mtime),
             mtime,
             gzipped: Gzipped::default(),
         }))

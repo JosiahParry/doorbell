@@ -1,9 +1,5 @@
-//! Streamed responses.
-//!
-//! R writes chunks onto a channel without blocking; the body stream, polled
-//! by hyper on a tokio worker, sends each one as soon as it arrives and
-//! tells R when the client disconnects. Server-sent events are built on the
-//! same pieces.
+//! Streamed responses. R puts chunks on a channel, and a tokio worker sends them
+//! and tells R when the client leaves.
 
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
@@ -18,6 +14,7 @@ use tokio::sync::mpsc;
 
 use crate::queue::{self, Event};
 use crate::response::Body;
+use crate::util::to_utf8;
 
 static NEXT_STREAM: AtomicU64 = AtomicU64::new(1);
 
@@ -83,6 +80,7 @@ pub fn open(server: i32) -> (Body, ResponseStream) {
 }
 
 /// One client's streamed response, as seen from R.
+/// @noRd
 #[extendr]
 pub struct ResponseStream {
     id: u64,
@@ -102,9 +100,9 @@ impl ResponseStream {
     /// text with nothing between elements. Returns `FALSE` if the stream is
     /// closed.
     fn write(&self, data: Robj) -> Result<bool> {
-        let bytes = if let Some(raw) = data.as_raw_slice() {
-            Bytes::copy_from_slice(raw)
-        } else if let Some(text) = data.as_str_vector() {
+        let bytes = if let Ok(raw) = Raw::try_from(&data) {
+            Bytes::copy_from_slice(raw.as_slice())
+        } else if let Some(text) = to_utf8(&data).as_str_vector() {
             Bytes::from(text.concat())
         } else {
             return Err(Error::Other(

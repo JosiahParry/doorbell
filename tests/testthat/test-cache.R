@@ -51,7 +51,7 @@ test_that("errors and non-GET requests are not cached", {
         "/fail",
         function(req) {
           calls <<- calls + 1L
-          http_response("nope", status = 503L)
+          respond("nope", status = 503L)
         },
         cache = 60
       ) |>
@@ -61,8 +61,7 @@ test_that("errors and non-GET requests are not cached", {
         function(req) {
           calls <<- calls + 1L
           "posted"
-        },
-        cache = 60
+        }
       ),
     port = 0,
     block = FALSE
@@ -111,9 +110,11 @@ test_that("concurrent misses for one URL run the handler once", {
 
 test_that("cache must be a positive number for function handlers", {
   r <- router()
-  expect_error(route(r, "GET", "/", function(req) "x", cache = 0), "positive")
-  expect_error(route(r, "GET", "/", function(req) "x", cache = "1"), "positive")
-  expect_error(route(r, "GET", "/", fixed_response("x"), cache = 5), "function")
+  expect_snapshot(error = TRUE, {
+    route_get(r, "/", \() "x", cache = 0)
+    route_get(r, "/", \() "x", cache = "1")
+    route_get(r, "/", "x", cache = 5)
+  })
 })
 
 test_that("cache hits and fixed responses serve a precompressed body to gzip clients", {
@@ -121,7 +122,7 @@ test_that("cache hits and fixed responses serve a precompressed body to gzip cli
   s <- serve(
     router() |>
       route("GET", "/cached", function(req) big, cache = 60) |>
-      route("GET", "/fixed", fixed_response(big)),
+      route("GET", "/fixed", big),
     port = 0,
     block = FALSE
   )
@@ -138,4 +139,52 @@ test_that("cache hits and fixed responses serve a precompressed body to gzip cli
     expect_identical(rawToChar(zipped$content), big)
     expect_identical(rawToChar(plain$content), big)
   }
+})
+
+test_that("responses for one client are not cached", {
+  calls <- 0L
+  count <- function(response) {
+    calls <<- calls + 1L
+    response
+  }
+  s <- local_app(
+    router() |>
+      route_get("/cookie", \() count(set_cookie("x", "id", "1")), cache = 60) |>
+      route_get(
+        "/private",
+        \() count(set_header("x", "Cache-Control", "private, max-age=5")),
+        cache = 60
+      ) |>
+      route_get(
+        "/vary",
+        \() count(set_header("x", "Vary", "Cookie")),
+        cache = 60
+      ) |>
+      route_get("/open", \() count("x"), cache = 60)
+  )
+  for (path in c("/cookie", "/private", "/vary")) {
+    calls <- 0L
+    ask(s, path)
+    ask(s, path)
+    expect_identical(calls, 2L)
+  }
+  calls <- 0L
+  ask(s, "/open", headers = list(Authorization = "a"))
+  ask(s, "/open", headers = list(Authorization = "b"))
+  expect_identical(calls, 2L)
+})
+
+test_that("each Accept header has its own entry", {
+  s <- local_app(
+    router() |>
+      route_get(
+        "/",
+        \(req) set_header(req$header("accept"), "Vary", "Accept"),
+        cache = 60
+      )
+  )
+  expect_identical(ask(s, "/", headers = list(Accept = "a/a"))$body, "a/a")
+  expect_identical(ask(s, "/", headers = list(Accept = "b/b"))$body, "b/b")
+  r <- ask(s, "/", headers = list(Accept = "a/a"))
+  expect_identical(r$headers$`x-doorbell-cache`, "HIT")
 })

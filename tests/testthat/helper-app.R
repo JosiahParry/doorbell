@@ -1,6 +1,3 @@
-library(promises)
-
-
 curl_fetch_async <- function(
   url,
   pool = NULL,
@@ -27,8 +24,8 @@ curl_fetch_async <- function(
   }
   poll()
 
-  p %>%
-    finally(function() {
+  p |>
+    promises::finally(function() {
       finished <<- TRUE
     })
 }
@@ -68,8 +65,8 @@ http_request_con_async <- function(request, host, port) {
   }
   poll()
 
-  p %>%
-    finally(function() {
+  p |>
+    promises::finally(function() {
       close(con)
     })
 }
@@ -87,9 +84,11 @@ wait_for_it <- function() {
 extract <- function(promise) {
   promise_value <- NULL
   error <- NULL
-  promise %...>%
-    (function(value) promise_value <<- value) %...!%
-    (function(reason) error <<- reason)
+  promises::then(
+    promise,
+    onFulfilled = function(value) promise_value <<- value,
+    onRejected = function(reason) error <<- reason
+  )
 
   wait_for_it()
   if (!is.null(error)) {
@@ -163,4 +162,45 @@ http_date_string <- function(time) {
     paste0(weekday_name, ", %d ", month_name, " %Y %H:%M:%S GMT"),
     tz = "GMT"
   )
+}
+
+# Serve a router for the rest of the calling test.
+local_app <- function(app, env = parent.frame()) {
+  server <- serve(app, port = 0, block = FALSE)
+  withr::defer(server$stop(), envir = env)
+  server
+}
+
+# Send a request and return its status, headers and body text.
+ask <- function(
+  server,
+  path,
+  method = "GET",
+  headers = list(),
+  body = NULL
+) {
+  handle <- curl::new_handle(customrequest = method, path_as_is = TRUE)
+  if (method == "HEAD") {
+    curl::handle_setopt(handle, nobody = TRUE)
+  }
+  if (!is.null(body)) {
+    curl::handle_setopt(handle, copypostfields = body)
+  }
+  curl::handle_setheaders(handle, .list = headers)
+  r <- fetch(local_url(path, server$getPort()), handle = handle)
+  list(
+    status = r$status_code,
+    headers = curl::parse_headers_list(r$headers),
+    body = rawToChar(r$content),
+    bytes = r$content
+  )
+}
+
+# Run the event loop until `done()` is TRUE or 5 seconds pass.
+run_until <- function(done) {
+  start <- Sys.time()
+  while (!done() && difftime(Sys.time(), start, units = "secs") < 5) {
+    later::run_now(0.01)
+  }
+  done()
 }

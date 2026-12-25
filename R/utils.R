@@ -1,12 +1,13 @@
-#' Find a free TCP port
+#' Find a free port
 #'
-#' Tries random ports in `[min, max]`, skipping ports that browsers refuse
-#' to connect to.
+#' Tries random ports, except those that browsers refuse to open.
 #'
-#' @param min,max Port range.
-#' @param host Address to test.
-#' @param n Number of ports to try.
-#' @return An available port.
+#' @param min,max Integer. The lowest and highest port to try.
+#' @param host String. Address to test.
+#' @param n Integer. How many ports to try.
+#' @return A port number. It is an error if none of the ports is free.
+#' @examples
+#' randomPort()
 #' @export
 randomPort <- function(min = 1024L, max = 49151L, host = "127.0.0.1", n = 20) {
   min <- max(1L, min)
@@ -105,13 +106,20 @@ unsafe_ports <- c(
   6697
 )
 
-#' Serve a directory
+#' Serve a directory of files
 #'
-#' @param dir Directory to serve.
-#' @param host,port Address; by default port 7446 or a random free port.
-#' @param ... Passed to [staticPath()].
-#' @param background Return immediately instead of blocking?
-#' @param browse Open a browser?
+#' @param dir String. The directory.
+#' @param host String. Address to listen on.
+#' @param port Integer. Port to listen on. By default 7446, or a random port if
+#'   that is taken.
+#' @param ... Options for [staticPath()].
+#' @param background Bool. Return at once and serve files in the background?
+#' @param browse Bool. Open a browser?
+#' @return The server, invisibly, if `background` is `TRUE`.
+#' @examples
+#' site <- system.file("example-static-site", package = "doorbell")
+#' server <- runStaticServer(site, background = TRUE, browse = FALSE)
+#' server$stop()
 #' @export
 runStaticServer <- function(
   dir = getwd(),
@@ -145,14 +153,18 @@ runStaticServer <- function(
   service(0)
 }
 
-#' URI encoding and decoding
+#' Encode and decode URLs
 #'
-#' Encode and decode strings the way browsers do (see MDN's
-#' `encodeURIComponent`). `encodeURI()` leaves the reserved characters
-#' `;,/?:@&=+$#` alone; `decodeURI()` leaves them encoded. Input is
-#' converted to UTF-8 first, and decoded strings are UTF-8.
+#' These match the JavaScript functions with the same names. `encodeURI()`
+#' doesn't encode the reserved characters `;,/?:@&=+$#`, and `decodeURI()`
+#' doesn't decode them.
 #'
-#' @param value A character vector.
+#' @param value Character vector.
+#' @return A UTF-8 character vector.
+#' @examples
+#' encodeURI("/caf\u00e9?x=a b")
+#' encodeURIComponent("a/b")
+#' decodeURIComponent("a%2Fb")
 #' @export
 encodeURI <- function(value) encode_uri(enc2utf8(as.character(value)))
 
@@ -162,17 +174,32 @@ encodeURIComponent <- function(value) {
   encode_uri_component(enc2utf8(as.character(value)))
 }
 
-#' Convert a raw vector to a base64 string
+#' @rdname encodeURI
+#' @export
+decodeURI <- function(value) decode_uri(enc2utf8(as.character(value)))
+
+#' @rdname encodeURI
+#' @export
+decodeURIComponent <- function(value) {
+  decode_uri_component(enc2utf8(as.character(value)))
+}
+
+#' Encode a raw vector as base64
 #'
-#' @param x A raw vector.
+#' @param x Raw vector.
+#' @return A string.
+#' @examples
+#' rawToBase64(charToRaw("doorbell"))
 #' @export
 rawToBase64 <- function(x) b64::encode(x)
 
-#' Compatibility no-op
+#' Do nothing
 #'
-#' httpuv needs this to restore `.Random.seed` after Rcpp calls; doorbell does
-#' not, so it does nothing.
+#' Exists because 'httpuv' has a function with this name.
 #'
+#' @return `NULL`, invisibly.
+#' @examples
+#' getRNGState()
 #' @keywords internal
 #' @export
 getRNGState <- function() invisible()

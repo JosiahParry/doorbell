@@ -12,13 +12,13 @@ header <- function(r, name) {
   curl::parse_headers_list(r$headers)[[name]]
 }
 
-test_that("string, raw and http_response() bodies", {
+test_that("string, raw and respond() bodies", {
   s <- start_router(
     router() |>
       route("GET", "/text", function(req) "hello") |>
       route("GET", "/raw", function(req) as.raw(1:3)) |>
       route("GET", "/full", function(req) {
-        http_response("{}", status = 201L, type = "application/json")
+        respond("{}", status = 201L, type = "application/json")
       })
   )
   on.exit(s$stop())
@@ -67,7 +67,7 @@ test_that("404 and 405 are answered without R", {
   h <- curl::new_handle(customrequest = "DELETE")
   r <- get(s, "/thing", handle = h)
   expect_equal(r$status_code, 405)
-  expect_identical(header(r, "allow"), "GET")
+  expect_identical(header(r, "allow"), "GET, HEAD")
   expect_identical(calls, 0L)
 })
 
@@ -75,7 +75,7 @@ test_that("fixed responses never reach R", {
   calls <- 0L
   s <- start_router(
     router() |>
-      route("GET", "/health", fixed_response("ok")) |>
+      route("GET", "/health", "ok") |>
       route_fallback(function(req) {
         calls <<- calls + 1L
         "fallback"
@@ -115,7 +115,7 @@ test_that("handler errors become 500s and promises resolve", {
 
   r <- get(s, "/boom")
   expect_equal(r$status_code, 500)
-  expect_match(rawToChar(r$content), "kaboom")
+  expect_no_match(rawToChar(r$content), "kaboom")
 
   r <- get(s, "/later")
   expect_identical(rawToChar(r$content), "resolved")
@@ -190,4 +190,135 @@ test_that("bodies over doorbell.max_body_bytes get 413", {
   expect_equal(ok$status_code, 200)
   expect_identical(rawToChar(ok$content), "500")
   expect_equal(post(5000)$status_code, 413)
+})
+
+test_that("mount() joins paths and prints", {
+  inner <- router() |>
+    route_get("/", \() "list") |>
+    route_get("/{id}", \(id) id, cache = 5) |>
+    route_static("/files", test_path("apps/content_1"))
+  app <- router() |>
+    route_get("/", "home") |>
+    mount("/users/", inner) |>
+    mount(
+      "/",
+      router() |> route(c("GET", "post"), "/both", \(req) req$method())
+    )
+  s <- local_app(app)
+  expect_identical(ask(s, "/")$body, "home")
+  expect_identical(ask(s, "/users")$body, "list")
+  expect_identical(ask(s, "/users/9")$body, "9")
+  expect_identical(ask(s, "/users/files/index.html")$status, 200L)
+  expect_identical(ask(s, "/both")$body, "GET")
+  expect_identical(ask(s, "/both", "POST")$body, "POST")
+  app$static <- list()
+  expect_snapshot(app)
+})
+
+test_that("a HEAD route elsewhere doesn't hide GET routes from HEAD", {
+  s <- local_app(
+    router() |> route("HEAD", "/a", \() NULL) |> route_get("/b", \() "b")
+  )
+  expect_identical(ask(s, "/b", "HEAD")$status, 200L)
+})
+
+test_that("a fallback doesn't hide 405 responses", {
+  s <- local_app(
+    router() |>
+      route_get("/a", "a") |>
+      route_fallback(\(req) respond(req$path(), 404L))
+  )
+  expect_identical(ask(s, "/a", "DELETE")$status, 405L)
+  expect_identical(ask(s, "/b")$body, "/b")
+})
+
+test_that("files at / leave other paths and methods to the routes", {
+  s <- local_app(
+    router() |>
+      route_static("/", test_path("apps/content")) |>
+      route_get("/api", "api") |>
+      route_post("/index.html", \() "posted")
+  )
+  expect_match(ask(s, "/")$body, "index file")
+  expect_identical(ask(s, "/api")$body, "api")
+  expect_identical(ask(s, "/index.html", "POST", body = "x")$body, "posted")
+  expect_identical(ask(s, "/nope")$status, 404L)
+})
+
+test_that("allow_cors() answers preflight requests", {
+  calls <- 0
+  s <- local_app(
+    router() |>
+      route_put("/a", \() {
+        calls <<- calls + 1
+        "a"
+      }) |>
+      allow_cors("https://a.example", credentials = TRUE, expose = "X-Total")
+  )
+  r <- ask(
+    s,
+    "/a",
+    "OPTIONS",
+    list(
+      Origin = "https://a.example",
+      `Access-Control-Request-Method` = "PUT",
+      `Access-Control-Request-Headers` = "x-token"
+    )
+  )
+  expect_identical(r$status, 200L)
+  expect_identical(
+    r$headers$`access-control-allow-origin`,
+    "https://a.example"
+  )
+  expect_identical(r$headers$`access-control-allow-methods`, "PUT")
+  expect_identical(r$headers$`access-control-allow-headers`, "x-token")
+  expect_identical(calls, 0)
+  r <- ask(s, "/a", "PUT", list(Origin = "https://b.example"))
+  expect_null(r$headers$`access-control-allow-origin`)
+  expect_snapshot(allow_cors(router(), credentials = TRUE), error = TRUE)
+})
+
+test_that("a stream can read the request body", {
+  s <- local_app(
+    router() |>
+      route_post("/", \(req) {
+        stream_response(\(stream) {
+          stream$write(req$body())
+          stream$close()
+        })
+      })
+  )
+  expect_identical(ask(s, "/", "POST", body = "echo")$body, "echo")
+})
+
+test_that("R skips a read whose client has left, but not a write", {
+  calls <- character()
+  s <- local_app(
+    router() |>
+      route(c("GET", "POST"), "/", \(req) {
+        calls <<- c(calls, req$method())
+        "ok"
+      })
+  )
+  leave <- function(method) {
+    con <- socketConnection("127.0.0.1", s$getPort(), open = "wb")
+    writeLines(
+      c(
+        paste(method, "/ HTTP/1.1"),
+        "Host: x",
+        "Content-Length: 0",
+        ""
+      ),
+      con,
+      sep = "\r\n"
+    )
+    flush(con)
+    Sys.sleep(0.1)
+    close(con)
+    Sys.sleep(0.1)
+  }
+  leave("GET")
+  leave("POST")
+  run_until(\() length(calls) > 0)
+  expect_identical(calls, "POST")
 })

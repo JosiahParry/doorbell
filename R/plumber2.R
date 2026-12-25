@@ -1,108 +1,93 @@
-#' Serve plumber2 routes from Rust
+#' Answer 'plumber2' routes from 'Rust'
 #'
-#' These add routes that doorbell answers before plumber2 sees the request,
-#' for an API running on doorbell (see [mask_plumber2()]). Everything else is
-#' handled by plumber2 exactly as before.
+#' These answer a path before 'plumber2' sees the request. Call
+#' [mask_plumber2()] first, and add them before you start the API.
 #'
-#' * `api_cache()` caches an endpoint's successful (2xx) responses to `GET`
-#'   and `HEAD` for `seconds`, keyed by path and query string. The first
-#'   request runs plumber2 as normal; repeats are answered from memory
-#'   without involving R. If many requests miss at once, plumber2 runs once.
-#' * `api_fixed()` answers with a [fixed_response()].
-#' * `api_channel()` streams an [sse_channel()]: clients subscribe without
-#'   involving R, and `channel$publish()` reaches all of them.
+#' * `api_cache()` keeps successful `GET` responses in memory, with the rules
+#'   in [route()]. In an annotated file, `#* @cache 60` does the same for the
+#'   route below it.
+#' * `api_respond()` always sends the same response.
+#' * `api_channel()` subscribes clients to an [event_channel()].
 #'
-#' In annotated files, `#* @cache 60` under a route caches it the same way.
-#'
-#' Paths use plumber2's syntax (`/users/<id>`). Routes take effect when the
-#' API starts.
-#'
-#' @param api A plumber2 API.
-#' @param method An HTTP method.
-#' @param path The path, as written for plumber2.
-#' @param seconds How long to keep a cached response.
-#' @param response A [fixed_response()].
-#' @param channel An [sse_channel()].
-#' @return The API, so calls can be piped.
-#' @examples
-#' \dontrun{
+#' @param api A 'plumber2' API.
+#' @param method String. An HTTP method.
+#' @param path String. A path in 'plumber2' syntax, such as `"/users/<id>"`.
+#' @param seconds Number. How long to keep a response.
+#' @param response Any value [as_response()] converts.
+#' @param channel An [event_channel()].
+#' @return The API.
+#' @examplesIf rlang::is_installed("plumber2")
 #' library(plumber2)
-#' doorbell::mask_plumber2()
-#' news <- doorbell::sse_channel()
+#' news <- event_channel()
+#'
 #' api() |>
-#'   api_get("/penguins", function() datasets::penguins) |>
-#'   doorbell::api_cache("GET", "/penguins", 60) |>
-#'   doorbell::api_fixed("GET", "/health", doorbell::fixed_response("ok")) |>
-#'   doorbell::api_channel("/news", news) |>
-#'   api_run(port = 8080)
-#' }
+#'   api_get("/cars", function() mtcars) |>
+#'   api_cache("GET", "/cars", seconds = 60) |>
+#'   api_respond("GET", "/health", "ok") |>
+#'   api_channel("/news", news)
 #' @export
 api_cache <- function(api, method, path, seconds) {
-  if (
-    !is.numeric(seconds) ||
-      length(seconds) != 1 ||
-      is.na(seconds) ||
-      seconds <= 0
-  ) {
-    stop("`seconds` must be a positive number.", call. = FALSE)
-  }
-  add_front_route(
-    api,
-    front_route(method, plumber2_path(path), cache = seconds)
-  )
+  check_seconds(seconds)
+  add_front_route(api, method, path, cache = seconds)
 }
 
 #' @rdname api_cache
 #' @export
-api_fixed <- function(api, method, path, response) {
-  if (!inherits(response, "doorbell_fixed")) {
-    stop("`response` must be a fixed_response().", call. = FALSE)
+api_respond <- function(api, method, path, response) {
+  response <- as_response(response)
+  if (!inherits(response, "doorbell_response")) {
+    cli::cli_abort("{.arg response} can't be a stream or promise.")
   }
-  add_front_route(
-    api,
-    front_route(method, plumber2_path(path), handler = response)
-  )
+  add_front_route(api, method, path, response)
 }
 
 #' @rdname api_cache
 #' @export
 api_channel <- function(api, path, channel) {
   if (!inherits(channel, "SseChannel")) {
-    stop("`channel` must be an sse_channel().", call. = FALSE)
+    stop_input_type(channel, "an event channel")
   }
-  add_front_route(
-    api,
-    front_route("GET", plumber2_path(path), handler = channel)
-  )
+  add_front_route(api, "GET", path, channel)
 }
 
-add_front_route <- function(api, route) {
+add_front_route <- function(
+  api,
+  method,
+  path,
+  handler = NULL,
+  cache = NULL,
+  call = caller_env()
+) {
   if (!inherits(api, "Fire")) {
-    stop("`api` must be a plumber2 API or fiery app.", call. = FALSE)
+    stop_input_type(api, "a plumber2 API or fiery app", call = call)
   }
-  routes <- api$get_data("doorbell_routes")
-  api$set_data("doorbell_routes", c(routes, list(route)))
+  check_string(method, call = call)
+  check_path(path, call = call)
+  route <- front_route(method, plumber2_path(path), handler, cache)
+  api$set_data(
+    "doorbell_routes",
+    c(api$get_data("doorbell_routes"), list(route))
+  )
   invisible(api)
 }
 
-# plumber2's `/users/<id>` and `/users/<id:int>` become `/users/{id}`; a
-# trailing `*` becomes a catch-all.
+# `/users/<id>` and `/users/<id:int>` become `/users/{id}`, and a trailing `*`
+# matches the rest of the path.
 plumber2_path <- function(path) {
   path <- gsub("<([^:>]+)(:[^>]*)?>", "{\\1}", path)
   sub("/\\*$", "/{*rest}", path)
 }
 
-# plumber2 annotation tags: `@sse` (see sse_handler()) and `@cache`.
+# Give 'plumber2' annotations the `@sse` and `@cache` tags.
 register_plumber2_tag <- function(...) {
   add_tag <- getExportedValue("plumber2", "add_plumber2_tag")
   add_tag("sse", function(block, call, tags, values, env) {
-    block$handler <- sse_handler(block$handler)
+    block$handler <- handle_events(block$handler)
     block
   })
   add_tag("cache", function(block, call, tags, values, env) {
-    seconds <- suppressWarnings(as.numeric(trimws(values[[which(
-      tags == "cache"
-    )[1]]])))
+    value <- values[[which(tags == "cache")[1]]]
+    seconds <- suppressWarnings(as.numeric(trimws(value)))
     if (is.na(seconds) || seconds <= 0) {
       stop("`@cache` needs a positive number of seconds.", call. = FALSE)
     }
@@ -121,10 +106,16 @@ register_plumber2_tag <- function(...) {
 apply_cached_block <- function(block, api, route_name, root, ...) {
   api <- NextMethod()
   prefix <- if (is.null(root) || root == "/") "" else sub("/$", "", root)
-  for (endpoint in block$endpoints) {
+  add_cache <- function(endpoint) {
     for (path in endpoint$path) {
-      api_cache(api, endpoint$method, paste0(prefix, path), block$doorbell_cache)
+      api_cache(
+        api,
+        endpoint$method,
+        paste0(prefix, path),
+        block$doorbell_cache
+      )
     }
   }
+  lapply(block$endpoints, add_cache)
   api
 }

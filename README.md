@@ -1,138 +1,150 @@
 # doorbell <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
-<!-- badges: start -->
-<!-- badges: end -->
+doorbell is a web server for R, written in Rust.
+Rust threads match routes, read requests, serve files and cache responses, so R runs only your code.
 
-doorbell is an HTTP and WebSocket server for R written in Rust. Networking,
-request parsing, routing, static files, caching, compression and WebSocket
-framing all run on [tokio](https://tokio.rs) threads, built on
-[hyper](https://hyper.rs) and [tower](https://github.com/tower-rs/tower). R
-only runs your handlers.
+Use it to:
 
-It does three things:
-
-- **A drop in replacement for httpuv** doorbell implements httpuv's API.
-  Shiny, plumber2, fiery and ambiorix run on it with one call such as
-  `mask_shiny()`.
-- **Adds what httpuv can't do.** Routing in Rust, responses cached in Rust,
-  server-sent events and broadcast channels.
-- **Gives new apps a fast native API.** `router()`, `route()` and `serve()`.
+- build an API or a web app with a small set of functions that you pipe together
+- run your Shiny, plumber2, fiery or ambiorix app on a faster server, without changing the app
 
 ## Installation
-
-doorbell needs a Rust toolchain ([rustup.rs](https://rustup.rs)).
 
 ```r
 # install.packages("pak")
 pak::pak("JosiahParry/doorbell")
 ```
 
-## A native app
+You need [Rust](https://rustup.rs) 1.85 or later to build the package.
+
+## Write an API
 
 ```r
 library(doorbell)
 
-app <- router() |>
-  route("GET", "/", function(req) "Hello from R") |>
-  route("GET", "/users/{id}", function(req, params) paste("user", params$id)) |>
-  route("GET", "/penguins", function(req) {
-    http_response(yyjsonr::write_json_raw(datasets::penguins), type = "application/json")
-  }, cache = 60) |>
-  route("GET", "/health", fixed_response("ok")) |>
-  route_static("/assets", "www")
-
-serve(app, port = 8080)
+router() |>
+  route_get("/", "Hello") |>
+  route_get("/users/{id}", \(id) list(id = id)) |>
+  route_get("/search", \(query) paste("Results for", query$q)) |>
+  route_post("/sum", \(body) list(total = sum(body$values))) |>
+  serve(port = 8080)
 ```
 
-Routes are matched in Rust before R sees the request. Unknown paths get a
-404 and wrong methods a 405 without R. `fixed_response()` routes and cache
-hits are answered from memory by the server threads.
+A handler receives the arguments it names: a path parameter such as `id`, or `query`, `body`, `params` and `req`.
+doorbell decodes JSON and form bodies, and turns the lists and data frames you return into JSON.
 
-## Existing apps
+```sh
+curl localhost:8080/sum -H 'content-type: application/json' -d '{"values":[1,2,3]}'
+#> {"total":6}
+```
+
+Set the status, headers and cookies with a response:
 
 ```r
-doorbell::mask_shiny(cache_page = 60)   # cache the rendered UI page in Rust
+create_user <- function(body) {
+  if (is.null(body$name)) {
+    abort_request(422L, list(error = "`name` is missing"))
+  }
+  respond_json(body, status = 201L) |>
+    set_header("Location", "/users/1") |>
+    set_cookie("last_user", body$name)
+}
+```
+
+A form can carry files.
+Each one is a list of `name`, `type` and `content`:
+
+```r
+router() |>
+  route_post("/files", function(body) {
+    list(name = body$report$name, bytes = length(body$report$content))
+  })
+```
+
+```sh
+curl localhost:8080/files -F report=@sales.csv
+#> {"name":"sales.csv","bytes":2048}
+```
+
+## Cache a slow handler
+
+```r
+router() |>
+  route_get("/report", \() summarise_sales(), cache = 60)
+```
+
+R runs the handler once a minute, however many clients ask.
+Rust answers everyone else from memory.
+
+## Stream events
+
+An event channel sends each message to every connected browser.
+R publishes once, and Rust delivers it.
+
+```r
+news <- event_channel()
+
+server <- router() |>
+  route_get("/news", news) |>
+  serve(port = 8080, block = FALSE)
+
+news$publish("The kettle is on", event = "headline")
+```
+
+`stream_events()` sends events to one client, `stream_response()` sends a large response in chunks, and `route_websocket()` accepts WebSocket connections.
+
+## Run code around handlers
+
+```r
+check_token <- function(req, forward) {
+  if (!identical(req$header("authorization"), "Bearer secret")) {
+    return(respond("Unauthorized", 401L))
+  }
+  forward()
+}
+
+admin <- router() |>
+  add_middleware(check_token) |>
+  route_get("/report", \() mtcars)
+
+router() |>
+  route_static("/", "www") |>
+  mount("/admin", admin) |>
+  allow_cors("https://example.com") |>
+  serve()
+```
+
+## Run an app you already have
+
+Call one function before you start the app:
+
+```r
+doorbell::mask_shiny()
 shiny::runApp("my-app")
 ```
 
-```r
-library(plumber2)
-doorbell::mask_plumber2()
+`mask_plumber2()`, `mask_fiery()` and `mask_ambiorix()` do the same for those frameworks.
+doorbell implements the functions in httpuv and passes its tests.
 
-api("api.R") |>
-  doorbell::api_cache("GET", "/report/<id>", seconds = 300) |>
-  api_run(port = 8080)
-```
+## Speed
 
-In plumber2 annotation files, `#* @cache 60` caches a route and `#* @sse`
-turns it into an event stream.
+Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 
-## Server-sent events
+| Request | httpuv | doorbell, same app | doorbell router |
+| :-- | --: | --: | --: |
+| Text from an R function | 23,900 | 46,600 | 82,300 |
+| Read a header in R | 24,400 | 46,900 | 64,600 |
+| Upload 10 KB | 4,700 | 22,200 | 64,900 |
+| Static file | 25,000 | 136,400 | 138,700 |
+| Cached response | | | 135,400 |
 
-```r
-news <- sse_channel()
+`bench/run.sh` runs these measurements.
 
-app <- router() |>
-  route("GET", "/news", news) |>                  # subscribing never touches R
-  route("GET", "/ticks", function(req) {
-    sse(function(stream) {
-      tick <- function() {
-        if (!stream$is_open()) return()
-        stream$send(format(Sys.time()), event = "tick")
-        later::later(tick, 1)
-      }
-      tick()
-    })
-  })
+## Examples
 
-serve(app, port = 8080, block = FALSE)
-news$publish("{\"headline\": \"hello\"}", event = "news")  # one call, every subscriber
-```
-
-## Streamed responses
-
-`stream_response()` sends a body in chunks as R produces it, such as
-newline-delimited JSON or an Arrow IPC stream:
+The package includes [complete apps](https://github.com/JosiahParry/doorbell/tree/main/inst/examples): a JSON API, a chat page, WebSocket rooms, streams, middleware, Shiny, and plumber2.
+To run one:
 
 ```r
-app <- router() |>
-  route("GET", "/rows", function(req) {
-    stream_response(function(stream) {
-      for (i in 1:1000) stream$write(paste0("{\"row\": ", i, "}\n"))
-      stream$close()
-    }, type = "application/x-ndjson")
-  })
+source(system.file("examples/chat.R", package = "doorbell"))
 ```
-
-WebSockets take binary messages too: `ws$send(raw_vector)`.
-
-## Performance
-
-Measured on an Apple Silicon laptop with one R process, 32 keep-alive
-connections, against httpuv in its fastest mode. Requests per second.
-
-| Workload              | httpuv | doorbell (drop-in) | doorbell (router) |
-| :-------------------- | -----: | -----------------: | ----------------: |
-| Text response from R  | 35,700 |             57,000 |            82,900 |
-| 10 KB upload          |  5,600 |             24,300 |            67,400 |
-| Static file           | 31,100 |            182,400 |           182,800 |
-| Cached or fixed route |        |                    |           183,800 |
-
-Existing frameworks, unchanged code:
-
-| Framework                      | httpuv | doorbell | With Rust caching |
-| :----------------------------- | -----: | -------: | ----------------: |
-| Shiny UI page                  |    208 |      271 |            41,700 |
-| plumber2 JSON endpoint (45 KB) |    833 |      870 |            37,700 |
-| fiery                          |  4,160 |    5,650 |                   |
-| ambiorix                       |  6,020 |    7,050 |                   |
-
-Under 1,000 concurrent connections every request succeeds, and a broadcast
-channel delivered 100,000 events to 500 subscribers without a loss. See the
-[benchmarks article](https://josiahparry.github.io/doorbell/articles/benchmarks.html)
-for methods and caveats.
-
-## Status
-
-doorbell is experimental. It passes httpuv's own test suite, and Shiny,
-plumber2, fiery and ambiorix apps run on it, but the API may change.

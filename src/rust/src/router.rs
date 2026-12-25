@@ -1,10 +1,7 @@
-//! Request routing on the tokio workers.
-//!
-//! Routes are matched here, before R is involved: unknown paths get 404,
-//! known paths with the wrong method get 405, and fixed routes are answered
-//! from memory. Only requests for R handlers reach R, tagged with the
-//! handler's index and the extracted path parameters.
+//! Matches requests to routes on tokio workers, so 404, 405 and fixed responses
+//! never call R.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -12,44 +9,16 @@ use std::time::Duration;
 use bytes::Bytes;
 use extendr_api::prelude::*;
 use extendr_api::Result;
-use hyper::header::{HeaderValue, ALLOW, CONTENT_TYPE};
-use hyper::{Method, Response, StatusCode};
+use hyper::header::{HeaderValue, ALLOW};
+use hyper::{Method, Response};
+use percent_encoding::{percent_decode_str, percent_encode, AsciiSet, CONTROLS};
 use tokio::sync::broadcast;
 
-use crate::cache::{route_cache, RouteCache};
+use crate::cache::{route_cache, CachedResponse, RouteCache};
 use crate::error::Error;
-use crate::precompressed::{gzip_headers, Gzipped};
-use crate::response::{empty, full, status_response, Body};
+use crate::response::{status_response, Body, ResponseSpec};
 use crate::sse::SseChannel;
 
-/// A response known when the route is registered.
-pub struct Fixed {
-    status: StatusCode,
-    content_type: HeaderValue,
-    body: Bytes,
-    gzipped: Gzipped,
-}
-
-impl Fixed {
-    /// With `gzip`, a compressed copy is made once and reused.
-    pub fn response(&self, head: bool, gzip: bool) -> Response<Body> {
-        let gz = if gzip {
-            self.gzipped
-                .get(&self.body, self.content_type.to_str().ok())
-        } else {
-            None
-        };
-        let bytes = gz.unwrap_or(&self.body);
-        let mut resp = Response::new(if head { empty() } else { full(bytes.clone()) });
-        *resp.status_mut() = self.status;
-        let h = resp.headers_mut();
-        h.insert(CONTENT_TYPE, self.content_type.clone());
-        if gz.is_some() {
-            gzip_headers(h);
-        }
-        resp
-    }
-}
 #[derive(Clone)]
 pub enum Target {
     /// Index into the R-side handler list, and the route's response cache
@@ -58,7 +27,7 @@ pub enum Target {
         id: i32,
         cache: Option<RouteCache>,
     },
-    Fixed(Arc<Fixed>),
+    Fixed(Arc<CachedResponse>),
     /// Subscribe the client to a broadcast event stream.
     Channel(broadcast::Sender<Bytes>),
     /// In front of an httpuv-style app: hand the request to the app, caching
@@ -74,9 +43,27 @@ pub enum Match {
     NotFound,
 }
 
+#[derive(Clone)]
+pub struct Socket {
+    /// R handler number.
+    pub id: i32,
+    /// Sites whose pages may connect. Empty means any.
+    origins: Vec<String>,
+}
+
+impl Socket {
+    /// Browsers always send `Origin`, and other clients can send anything.
+    pub fn allows(&self, origin: Option<&HeaderValue>) -> bool {
+        self.origins.is_empty()
+            || origin.is_none_or(|o| self.origins.iter().any(|a| a.as_bytes() == o.as_bytes()))
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct RouteTable {
     by_method: HashMap<Method, matchit::Router<Target>>,
+    /// WebSocket routes, by path.
+    sockets: matchit::Router<Socket>,
     /// R handler for requests no route matched.
     fallback: Option<i32>,
 }
@@ -88,42 +75,96 @@ impl RouteTable {
         self.by_method
             .entry(method)
             .or_default()
-            .insert(path, target)
+            .insert(encode_route(path), target)
             .map_err(|e| Error::Server(format!("route `{path}`: {e}")))
     }
 
     pub fn lookup(&self, method: &Method, path: &str) -> Match {
-        let routes = self.by_method.get(method).or_else(|| {
-            (method == Method::HEAD)
-                .then(|| self.by_method.get(&Method::GET))
-                .flatten()
-        });
-        if let Some(m) = routes.and_then(|r| r.at(path).ok()) {
-            let params = m
-                .params
-                .iter()
-                .map(|(k, v)| {
-                    let v = percent_encoding::percent_decode_str(v).decode_utf8_lossy();
-                    (k.to_string(), v.into_owned())
-                })
-                .collect();
-            return Match::Found(m.value.clone(), params);
+        let path = &*normalize_escapes(path);
+        let at = |method| self.by_method.get(method).and_then(|r| r.at(path).ok());
+        let found =
+            at(method).or_else(|| (method == Method::HEAD).then(|| at(&Method::GET)).flatten());
+        if let Some(m) = found {
+            return Match::Found(m.value.clone(), decode_params(&m.params));
         }
-        if let Some(id) = self.fallback {
-            return Match::Found(Target::R { id, cache: None }, Vec::new());
-        }
-        let allowed: Vec<Method> = self
+        let mut allowed: Vec<Method> = self
             .by_method
             .iter()
             .filter(|(_, r)| r.at(path).is_ok())
             .map(|(m, _)| m.clone())
             .collect();
-        if allowed.is_empty() {
-            Match::NotFound
-        } else {
-            Match::MethodNotAllowed(allowed)
+        if !allowed.is_empty() {
+            if allowed.contains(&Method::GET) && !allowed.contains(&Method::HEAD) {
+                allowed.push(Method::HEAD);
+            }
+            allowed.sort_by(|a, b| a.as_str().cmp(b.as_str()));
+            return Match::MethodNotAllowed(allowed);
+        }
+        match self.fallback {
+            Some(id) => Match::Found(Target::R { id, cache: None }, Vec::new()),
+            None => Match::NotFound,
         }
     }
+
+    /// The WebSocket handler for a path, and its path parameters.
+    pub fn socket(&self, path: &str) -> Option<(&Socket, Vec<(String, String)>)> {
+        let path = normalize_escapes(path);
+        let m = self.sockets.at(&path).ok()?;
+        Some((m.value, decode_params(&m.params)))
+    }
+}
+
+/// What a normalized path escapes, besides non-ASCII characters.
+const ESCAPED: &AsciiSet = &CONTROLS
+    .add(b' ')
+    .add(b'#')
+    .add(b'%')
+    .add(b'/')
+    .add(b'?')
+    .add(b'{')
+    .add(b'}');
+
+/// One spelling for each path: `/caf%c3%a9`, `/caf%C3%A9` and `/café` are the
+/// same, and so are `/a%2Db` and `/a-b`.
+fn normalize_escapes(path: &str) -> Cow<'_, str> {
+    if path.is_ascii() && !path.contains('%') {
+        return Cow::Borrowed(path);
+    }
+    Cow::Owned(encode_path(path))
+}
+
+fn encode_path(path: &str) -> String {
+    let segments: Vec<String> = path.split('/').map(encode_segment).collect();
+    segments.join("/")
+}
+
+fn encode_segment(segment: &str) -> String {
+    let bytes: Vec<u8> = percent_decode_str(segment).collect();
+    percent_encode(&bytes, ESCAPED).to_string()
+}
+
+/// A route's path in the form requests have, with its `{parameters}` kept.
+fn encode_route(path: &str) -> String {
+    let mut out = String::with_capacity(path.len());
+    let mut rest = path;
+    while let Some(open) = rest.find('{') {
+        let end = rest[open..].find('}').map_or(rest.len(), |i| open + i + 1);
+        out.push_str(&encode_path(&rest[..open]));
+        out.push_str(&rest[open..end]);
+        rest = &rest[end..];
+    }
+    out.push_str(&encode_path(rest));
+    out
+}
+
+fn decode_params(params: &matchit::Params) -> Vec<(String, String)> {
+    params
+        .iter()
+        .map(|(k, v)| {
+            let v = percent_decode_str(v).decode_utf8_lossy();
+            (k.to_string(), v.into_owned())
+        })
+        .collect()
 }
 
 pub fn method_not_allowed(allowed: &[Method]) -> Response<Body> {
@@ -139,7 +180,14 @@ pub fn method_not_allowed(allowed: &[Method]) -> Response<Body> {
     resp
 }
 
+/// The cache accepts at most 1000 years, and `Inf` means "always".
+pub fn long_time(seconds: f64) -> Duration {
+    const CENTURY: f64 = 100.0 * 365.0 * 24.0 * 3600.0;
+    Duration::from_secs_f64(seconds.clamp(0.0, CENTURY))
+}
+
 /// A set of routes, built from R and handed to a server when it starts.
+/// @noRd
 #[extendr]
 pub struct HttpRouter {
     pub(crate) table: RouteTable,
@@ -170,12 +218,8 @@ impl HttpRouter {
         cache_ttl: f64,
         #[extendr(default = "67108864")] cache_max_bytes: f64,
     ) -> Result<()> {
-        let cache = (cache_ttl.is_finite() && cache_ttl > 0.0).then(|| {
-            route_cache(
-                Duration::from_secs_f64(cache_ttl),
-                cache_max_bytes.max(0.0) as u64,
-            )
-        });
+        let cache = (cache_ttl > 0.0)
+            .then(|| route_cache(long_time(cache_ttl), cache_max_bytes.max(0.0) as u64));
         Ok(self.table.insert(method, path, Target::Pass { cache })?)
     }
 
@@ -190,39 +234,31 @@ impl HttpRouter {
         #[extendr(default = "0")] cache_ttl: f64,
         #[extendr(default = "67108864")] cache_max_bytes: f64,
     ) -> Result<()> {
-        let cache = (cache_ttl.is_finite() && cache_ttl > 0.0).then(|| {
-            route_cache(
-                Duration::from_secs_f64(cache_ttl),
-                cache_max_bytes.max(0.0) as u64,
-            )
-        });
+        let cache = (cache_ttl > 0.0)
+            .then(|| route_cache(long_time(cache_ttl), cache_max_bytes.max(0.0) as u64));
         Ok(self.table.insert(method, path, Target::R { id, cache })?)
     }
 
     /// Route `method path` to a response that never involves R.
-    fn fixed(
-        &mut self,
-        method: &str,
-        path: &str,
-        status: i32,
-        content_type: &str,
-        body: Raw,
-    ) -> Result<()> {
-        let status = u16::try_from(status)
-            .ok()
-            .and_then(|s| StatusCode::from_u16(s).ok())
-            .ok_or_else(|| Error::Server(format!("invalid status {status}")))?;
-        let content_type = HeaderValue::from_str(content_type)
-            .map_err(|_| Error::Server(format!("invalid content type `{content_type}`")))?;
-        let fixed = Fixed {
-            status,
-            content_type,
-            body: Bytes::copy_from_slice(body.as_slice()),
-            gzipped: Gzipped::default(),
-        };
+    fn fixed(&mut self, method: &str, path: &str, response: Robj) -> Result<()> {
+        let spec = ResponseSpec::from_robj(&response)?;
+        let fixed = CachedResponse::fixed(&spec).ok_or_else(|| {
+            Error::Server(format!("route `{path}`: the response has no fixed body"))
+        })?;
         Ok(self
             .table
             .insert(method, path, Target::Fixed(Arc::new(fixed)))?)
+    }
+
+    /// Route WebSocket connections at `path` to R handler number `id`.
+    fn socket(&mut self, path: &str, id: i32, origins: Vec<String>) -> Result<()> {
+        let any = origins.iter().any(|o| o == "*");
+        let origins = if any { Vec::new() } else { origins };
+        Ok(self
+            .table
+            .sockets
+            .insert(encode_route(path), Socket { id, origins })
+            .map_err(|e| Error::Server(format!("route `{path}`: {e}")))?)
     }
 
     /// R handler number `id` answers requests no route matched.

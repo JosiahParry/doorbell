@@ -1,12 +1,10 @@
-//! Hand-off from tokio worker tasks to R's main thread.
+//! Hands events from tokio workers to R's main thread through a channel.
 //!
-//! Workers send [`Event`]s down a tokio mpsc channel and poke a `Notify`.
-//! A single tokio task turns those pokes into bytes on a doorbell socket
-//! (coalesced: one byte per burst), which `later::later_fd()` watches while
-//! the R console is idle. When R is actively serving, it instead blocks on
-//! the channel directly via `Runtime::block_on`.
+//! While R serves, it blocks on the channel. While the console is idle, a tokio
+//! task writes one byte per burst of events to a socket, the "doorbell", that
+//! `later::later_fd()` watches.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{fence, AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -41,10 +39,18 @@ pub enum Event {
         req: Arc<RequestInner>,
         params: Vec<(String, String)>,
     },
+    /// The client left after `Headers` but before sending the whole body.
+    Dropped {
+        server: i32,
+        id: u64,
+    },
+    /// `route` is the R handler number, or 0 for an httpuv-style app.
     WsOpen {
         server: i32,
         conn: Arc<WsConn>,
         req: Arc<RequestInner>,
+        route: i32,
+        params: Vec<(String, String)>,
     },
     WsMessage {
         server: i32,
@@ -60,6 +66,19 @@ pub enum Event {
         server: i32,
         stream: u64,
     },
+}
+
+impl Event {
+    /// The client of a read-only request left before R started on it.
+    pub fn is_abandoned(&self) -> bool {
+        match self {
+            Event::Headers { req, .. }
+            | Event::Request { req, .. }
+            | Event::Full { req, .. }
+            | Event::Route { req, .. } => req.method.is_safe() && !req.is_awaited(),
+            _ => false,
+        }
+    }
 }
 
 pub enum WsPayload {
@@ -140,6 +159,9 @@ async fn bell_pair() -> std::io::Result<(BellStream, BellStream)> {
 pub fn send(ev: Event) -> bool {
     match EVENTS.get() {
         Some(e) if e.tx.send(ev).is_ok() => {
+            // With the fence in `take()`, R sees this event or we see that R
+            // stopped waiting.
+            fence(Ordering::SeqCst);
             if !e.waiting.load(Ordering::Acquire) {
                 e.notify.notify_one();
             }
@@ -200,7 +222,8 @@ impl Events {
                     })
                 });
                 self.waiting.store(false, Ordering::Release);
-                ev
+                fence(Ordering::SeqCst);
+                ev.or_else(|| rx.try_recv().ok())
             }),
         };
         match first {
@@ -212,6 +235,9 @@ impl Events {
                 Ok(ev) => out.push(ev),
                 Err(_) => break,
             }
+        }
+        if !rx.is_empty() {
+            self.notify.notify_one();
         }
         out
     }

@@ -16,12 +16,18 @@ app$on("request", function(server, request, ...) {
 })
 
 req <- fake_request("http://127.0.0.1:8080/")
-for (i in 1:500) app$test_request(req)
+for (i in 1:500) {
+  app$test_request(req)
+}
 
 if (nzchar(prof)) {
   Rprof(prof, interval = 0.001)
 }
-elapsed <- system.time(for (i in seq_len(n)) app$test_request(req))[["elapsed"]]
+elapsed <- system.time(
+  for (i in seq_len(n)) {
+    app$test_request(req)
+  }
+)[["elapsed"]]
 if (nzchar(prof)) {
   Rprof(NULL)
 }
@@ -34,5 +40,9 @@ cat(sprintf(
 
 # fiery's live path also creates a session id for every request without a
 # fiery_id cookie, which test_request() skips.
-key <- system.time(for (i in seq_len(n)) reqres::random_key())[["elapsed"]]
+key <- system.time(
+  for (i in seq_len(n)) {
+    reqres::random_key()
+  }
+)[["elapsed"]]
 cat(sprintf("reqres::random_key(): %.1f us each\n", key / n * 1e6))

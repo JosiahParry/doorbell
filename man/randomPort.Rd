@@ -2,21 +2,23 @@
 % Please edit documentation in R/utils.R
 \name{randomPort}
 \alias{randomPort}
-\title{Find a free TCP port}
+\title{Find a free port}
 \usage{
 randomPort(min = 1024L, max = 49151L, host = "127.0.0.1", n = 20)
 }
 \arguments{
-\item{min, max}{Port range.}
+\item{min, max}{Integer. The lowest and highest port to try.}
 
-\item{host}{Address to test.}
+\item{host}{String. Address to test.}
 
-\item{n}{Number of ports to try.}
+\item{n}{Integer. How many ports to try.}
 }
 \value{
-An available port.
+A port number. It is an error if none of the ports is free.
 }
 \description{
-Tries random ports in \verb{[min, max]}, skipping ports that browsers refuse
-to connect to.
+Tries random ports, except those that browsers refuse to open.
+}
+\examples{
+randomPort()
 }

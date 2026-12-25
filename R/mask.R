@@ -1,24 +1,19 @@
-#' Run a package that imports httpuv on doorbell
+#' Run a package that uses 'httpuv' on doorbell
 #'
-#' `mask_httpuv()` rebinds the httpuv functions that `pkg` imports (such as
-#' `startServer()` and `service()`) to their doorbell equivalents, so the
-#' package's servers run on doorbell without code changes. `unmask_httpuv()`
-#' restores the originals. Servers already running are not affected.
+#' `mask_httpuv()` replaces the 'httpuv' functions that `pkg` imports with
+#' doorbell's versions, so its servers run on doorbell. `unmask_httpuv()` puts
+#' the originals back. Neither affects a server that you already started.
 #'
-#' This is experimental and meant for trying doorbell with existing frameworks;
-#' it changes another package's namespace at runtime. It covers functions `pkg`
-#' imports. `mask_httpuv("httpuv")` instead rebinds inside httpuv itself, which
-#' also redirects `httpuv::fn()` calls, for every package in the session.
+#' This changes the namespace of a loaded package for the rest of the session.
+#' `mask_httpuv("httpuv")` changes 'httpuv' itself, which also redirects
+#' `httpuv::startServer()` calls in every package.
 #'
-#' @param pkg Name of a loaded package that imports from httpuv.
-#' @return The names of the rebound functions, invisibly.
-#' @examples
-#' \dontrun{
-#' mask_httpuv("fiery")
-#' app <- fiery::Fire$new()
-#' app$ignite() # now served by doorbell
+#' @param pkg String. A package that imports from 'httpuv'.
+#' @return The names of the replaced functions, invisibly.
+#' @seealso [mask_shiny()] and the other wrappers for tested frameworks.
+#' @examplesIf rlang::is_installed("fiery")
+#' print(mask_httpuv("fiery"))
 #' unmask_httpuv("fiery")
-#' }
 #' @export
 mask_httpuv <- function(pkg) {
   env <- mask_target(pkg)
@@ -70,30 +65,40 @@ unmask_httpuv <- function(pkg) {
     rebind(env, name, masked[[name]])
   }
   .doorbell$masked[[pkg]] <- NULL
-  if (pkg == "shiny") {
-    .doorbell$front_extra <- NULL
-  }
   invisible(names(masked))
 }
 
 #' Run a web framework on doorbell
 #'
-#' Convenience wrappers around [mask_httpuv()] for the frameworks doorbell has
-#' been tested with. Call one before starting the app. plumber2 runs on fiery,
-#' so `mask_plumber2()` masks fiery. ambiorix calls `httpuv::fn()` directly, so
-#' `mask_ambiorix()` masks httpuv itself, for every package in the session.
+#' Call one of these before you start an app, and doorbell serves the app
+#' instead of 'httpuv'. You don't have to change the app.
 #'
-#' @param cache_page Seconds to cache Shiny's rendered UI page in Rust, or
-#'   `NULL` (the default) for no caching. Only use it when `ui` doesn't depend
-#'   on the request (a `ui` written as `function(req)` usually does). Applies to
-#'   apps started after the call.
+#' `mask_plumber2()` also covers 'fiery', which 'plumber2' runs on.
+#' `mask_ambiorix()` changes 'httpuv' for every package in the session.
 #'
-#' @return The names of the rebound functions, invisibly.
-#' @examples
-#' \dontrun{
-#' doorbell::mask_shiny()
-#' shiny::runApp("my-app")
+#' # Differences from 'httpuv'
+#'
+#' * doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
+#'   backslash in the path.
+#' * Static files support range requests.
+#' * The Rook environment has one more field, `doorbell.request`.
+#'
+#' @param cache_page Number. Seconds to cache the page 'shiny' builds from `ui`,
+#'   or `NULL`. Leave it `NULL` if `ui` is a function that reads the request.
+#' @return The names of the replaced functions, invisibly.
+#' @seealso [api_cache()] and [send_stream()] for 'plumber2' apps on doorbell.
+#' @examplesIf rlang::is_installed("shiny")
+#' mask_shiny()
+#'
+#' app <- shiny::shinyApp(
+#'   ui = shiny::fluidPage("Hello from doorbell"),
+#'   server = function(input, output) NULL
+#' )
+#' if (interactive()) {
+#'   shiny::runApp(app)
 #' }
+#'
+#' unmask_httpuv("shiny")
 #' @export
 mask_fiery <- function() {
   mask_httpuv(require_framework("fiery"))
@@ -111,32 +116,28 @@ mask_plumber2 <- function() {
 mask_shiny <- function(cache_page = NULL) {
   pkg <- require_framework("shiny")
   if (!is.null(cache_page)) {
-    if (
-      !is.numeric(cache_page) ||
-        length(cache_page) != 1 ||
-        is.na(cache_page) ||
-        cache_page <= 0
-    ) {
-      stop("`cache_page` must be a positive number of seconds.", call. = FALSE)
-    }
-    # Applies to apps Shiny starts from now on; see front_routes().
-    .doorbell$front_extra <- list(front_route("GET", "/", cache = cache_page))
+    check_seconds(cache_page)
   }
-  mask_httpuv(pkg)
+  replaced <- mask_httpuv(pkg)
+  if (!is.null(cache_page)) {
+    rebind(mask_target(pkg), "startServer", function(host, port, app, ...) {
+      app$doorbellRoutes <- list(front_route("GET", "/", cache = cache_page))
+      startServer(host, port, app, ...)
+    })
+  }
+  invisible(replaced)
 }
 
 #' @rdname mask_fiery
 #' @export
 mask_ambiorix <- function() {
-  # ambiorix calls httpuv as `httpuv::fn()`, so httpuv itself is masked.
+  # ambiorix calls httpuv::fn(), so it imports nothing to replace.
   require_framework("ambiorix")
   mask_httpuv("httpuv")
 }
 
 require_framework <- function(pkg) {
-  if (!requireNamespace(pkg, quietly = TRUE)) {
-    stop("Package '", pkg, "' is not installed.", call. = FALSE)
-  }
+  check_installed(pkg)
   pkg
 }
 

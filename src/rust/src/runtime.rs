@@ -4,11 +4,10 @@ use tokio::runtime::Runtime;
 
 static RUNTIME: OnceLock<Runtime> = OnceLock::new();
 
-/// The process-wide tokio runtime shared by all servers.
+/// The tokio runtime that every server shares.
 ///
-/// Worker count comes from `DOORBELL_THREADS`, defaulting to the number of
-/// cores capped at 4: R is single threaded, so beyond a few threads the
-/// extra workers only help static files and WebSocket framing.
+/// `DOORBELL_THREADS` sets the number of workers. The default is one per core up
+/// to 4, because more only help static files.
 pub fn runtime() -> std::io::Result<&'static Runtime> {
     if let Some(rt) = RUNTIME.get() {
         return Ok(rt);

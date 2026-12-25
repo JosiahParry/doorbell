@@ -1,15 +1,9 @@
-# A router in front of an httpuv-style app
-#
-# Apps started with startServer() can hand doorbell routes to serve without
-# the app: fixed responses, broadcast event streams, and cached responses
-# from the app itself. Requests no route matches go to the app as usual.
-#
-# Routes come from an optional `doorbellRoutes` element of the app list, and,
-# for fiery and plumber2 apps, from the app object's "doorbell_routes" data
-# (see api_cache()).
+# Routes that 'Rust' answers in front of an httpuv-style app. They come from
+# the app's `doorbellRoutes` element, which mask_shiny() sets, and from
+# api_cache() and friends. The app gets every other request.
 
 front_routes <- function(app) {
-  routes <- c(app_member(app, "doorbellRoutes"), .doorbell$front_extra)
+  routes <- app_member(app, "doorbellRoutes")
   fire <- tryCatch(
     environment(app_member(app, "call"))$self,
     error = function(e) NULL
@@ -27,13 +21,12 @@ build_front_router <- function(routes) {
   table <- HttpRouter$new()
   max_bytes <- getOption("doorbell.cache_max_bytes", 64 * 1024^2)
   for (r in routes) {
-    h <- r$handler
-    if (inherits(h, "doorbell_fixed")) {
-      table$fixed(r$method, r$path, h$status, h$type, h$body)
-    } else if (inherits(h, "SseChannel")) {
-      table$channel(r$method, r$path, h)
-    } else {
+    if (is.null(r$handler)) {
       table$pass(r$method, r$path, r$cache, max_bytes)
+    } else if (inherits(r$handler, "SseChannel")) {
+      table$channel(r$method, r$path, r$handler)
+    } else {
+      table$fixed(r$method, r$path, unclass(r$handler))
     }
   }
   table

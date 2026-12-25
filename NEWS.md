@@ -1,41 +1,21 @@
-# doorbell 0.0.0.9000
+# doorbell 0.1.0
 
-First version.
+First release.
 
-## Server
+* `router()`, `route()` and `serve()` build and run an app.
+  Rust matches the routes, and handlers receive the arguments they name.
 
-* An HTTP and WebSocket server built on tokio, hyper and tower. Networking,
-  parsing, compression, static files and WebSocket framing run on Rust
-  threads; R runs only application code.
-* Requests reach R through one channel, in batches. While serving, R waits
-  on the channel directly; while the console is idle, `later::later_fd()`
-  wakes it.
+* `read_body()` decodes JSON, text, and forms with files.
 
-## httpuv-compatible API
+* `respond()`, `respond_json()`, `respond_html()`, `respond_file()` and `redirect()` build responses.
+  `set_header()` and `set_cookie()` change them, and `abort_request()` stops a handler.
 
-* `startServer()`, `startPipeServer()`, `stopServer()`, `service()`,
-  `runServer()`, the `WebSocket` class, static paths and the utility
-  functions behave like httpuv's. doorbell passes httpuv's test suite.
-* `startPipeServer()` listens on a Unix domain socket, or a named pipe on
-  Windows.
-* Requests without a body run `onHeaders` and `call` in a single trip to R.
-* `mask_shiny()`, `mask_plumber2()`, `mask_fiery()`, `mask_ambiorix()` and
-  `mask_httpuv()` run existing apps on doorbell without changing them.
-* `mask_shiny(cache_page = )` serves Shiny's rendered UI page from Rust.
+* `route_static()` serves files, `route_websocket()` accepts WebSocket connections from the `origins` you allow, and the `cache` argument of `route_get()` keeps responses in memory.
 
-## Native API
+* `add_middleware()` wraps handlers, `mount()` combines routers, and `allow_cors()` answers preflight requests.
 
-* `router()`, `route()`, `route_static()`, `route_fallback()` and `serve()`:
-  routes are matched in Rust, and 404 and 405 responses never involve R.
-* `fixed_response()` routes and `route(cache = )` cache hits are answered
-  from memory by Rust threads. Concurrent cache misses share one call to R.
+* `stream_response()` sends a body in chunks, `stream_events()` sends server-sent events, and `event_channel()` broadcasts events to many clients.
 
-## Streaming
+* `mask_shiny()`, `mask_plumber2()`, `mask_fiery()`, `mask_ambiorix()` and `mask_httpuv()` run apps built on httpuv.
 
-* `stream_response()` sends a body in chunks as R writes them (raw or text),
-  for Arrow IPC record batches, newline-delimited JSON or large exports.
-  `stream_upgrade()` does the same from fiery and plumber2.
-* `sse()` streams events to one client; `sse_channel()` broadcasts to any
-  number of clients, with subscription and delivery handled in Rust.
-* plumber2 gains the `@sse` and `@cache` tags, `sse_handler()`,
-  `api_cache()`, `api_fixed()` and `api_channel()`.
+* doorbell implements `startServer()` and the other functions in httpuv.

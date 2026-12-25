@@ -1,5 +1,6 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
 use bytes::Bytes;
 use extendr_api::prelude::*;
@@ -9,6 +10,7 @@ use hyper::header::{HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET
 use hyper::{HeaderMap, Request, Response, StatusCode};
 use hyper_util::rt::TokioIo;
 use tokio::sync::mpsc;
+use tokio::time::{Instant, MissedTickBehavior};
 use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Role, WebSocketConfig};
@@ -16,11 +18,17 @@ use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::WebSocketStream;
 
 use crate::queue::{send, Event, WsPayload};
-use crate::request::RequestInner;
+use crate::request::{DropGuard, RequestInner};
 use crate::response::{empty, status_response, Body};
 use crate::server::ServerShared;
 
 static NEXT_CONN: AtomicU64 = AtomicU64::new(1);
+
+/// How long a client may take to read the last frame.
+const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// Proxies close connections that stay silent for a minute or so.
+const PING_EVERY: Duration = Duration::from_secs(20);
 
 /// One open WebSocket connection. R holds it through [`WsHandle`] and
 /// writes to it via the outgoing channel; the socket itself lives in a
@@ -29,11 +37,16 @@ pub struct WsConn {
     pub id: u64,
     tx: mpsc::UnboundedSender<Message>,
     closed: AtomicBool,
+    buffered: AtomicUsize,
 }
 
 impl WsConn {
     fn push(&self, m: Message) -> bool {
-        !self.closed.load(Ordering::Acquire) && self.tx.send(m).is_ok()
+        if self.closed.load(Ordering::Acquire) {
+            return false;
+        }
+        self.buffered.fetch_add(m.len(), Ordering::Relaxed);
+        self.tx.send(m).is_ok()
     }
 }
 
@@ -50,11 +63,20 @@ pub fn is_upgrade(headers: &HeaderMap) -> bool {
         && headers.contains_key(SEC_WEBSOCKET_KEY)
 }
 
+/// Where R takes a new connection.
+pub struct WsTarget {
+    /// R handler number, or 0 for an httpuv-style app.
+    pub route: i32,
+    pub params: Vec<(String, String)>,
+    pub guard: Option<DropGuard>,
+}
+
 /// Answer the handshake and hand the upgraded socket to a new task.
 pub fn upgrade(
     mut req: Request<Incoming>,
     inner: Arc<RequestInner>,
     server: Arc<ServerShared>,
+    target: WsTarget,
 ) -> Response<Body> {
     let Some(key) = req.headers().get(SEC_WEBSOCKET_KEY) else {
         return status_response(400);
@@ -66,7 +88,7 @@ pub fn upgrade(
     let on_upgrade = hyper::upgrade::on(&mut req);
     tokio::spawn(async move {
         if let Ok(upgraded) = on_upgrade.await {
-            run(TokioIo::new(upgraded), inner, server).await;
+            run(TokioIo::new(upgraded), inner, server, target).await;
         }
     });
     let mut resp = Response::new(empty());
@@ -78,13 +100,16 @@ pub fn upgrade(
     resp
 }
 
-async fn run<S>(io: S, req: Arc<RequestInner>, server: Arc<ServerShared>)
+async fn run<S>(io: S, req: Arc<RequestInner>, server: Arc<ServerShared>, target: WsTarget)
 where
     S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
 {
+    let limit = usize::try_from(server.max_body)
+        .ok()
+        .filter(|n| *n < usize::MAX);
     let config = WebSocketConfig::default()
-        .max_message_size(None)
-        .max_frame_size(None);
+        .max_message_size(limit)
+        .max_frame_size(limit);
     let ws = WebSocketStream::from_raw_socket(io, Role::Server, Some(config)).await;
     let (mut sink, mut stream) = ws.split();
     let (tx, mut rx) = mpsc::unbounded_channel::<Message>();
@@ -92,6 +117,7 @@ where
         id: NEXT_CONN.fetch_add(1, Ordering::Relaxed),
         tx,
         closed: AtomicBool::new(false),
+        buffered: AtomicUsize::new(0),
     });
     let id = conn.id;
     let sid = server.id;
@@ -99,12 +125,29 @@ where
         server: sid,
         conn: conn.clone(),
         req,
+        route: target.route,
+        params: target.params,
     });
+    if let Some(guard) = target.guard {
+        guard.disarm();
+    }
 
     let writer = async {
-        while let Some(msg) = rx.recv().await {
+        let mut ping = tokio::time::interval_at(Instant::now() + PING_EVERY, PING_EVERY);
+        ping.set_missed_tick_behavior(MissedTickBehavior::Delay);
+        loop {
+            let msg = tokio::select! {
+                msg = rx.recv() => match msg {
+                    Some(msg) => msg,
+                    None => break,
+                },
+                _ = ping.tick() => Message::Ping(Bytes::new()),
+            };
             let closing = matches!(msg, Message::Close(_));
-            if sink.send(msg).await.is_err() || closing {
+            let len = msg.len();
+            let sent = sink.send(msg).await;
+            conn.buffered.fetch_sub(len, Ordering::Relaxed);
+            if sent.is_err() || closing {
                 break;
             }
         }
@@ -112,7 +155,19 @@ where
     };
     let reader = async {
         while let Some(Ok(msg)) = stream.next().await {
+            if conn.closed.load(Ordering::Acquire) && !matches!(msg, Message::Close(_)) {
+                continue;
+            }
             let message = match msg {
+                // R strings can't hold a NUL.
+                Message::Text(t) if t.as_str().contains('\0') => {
+                    let _ = conn.push(Message::Close(Some(CloseFrame {
+                        code: CloseCode::Invalid,
+                        reason: "Text contains NUL".into(),
+                    })));
+                    conn.closed.store(true, Ordering::Release);
+                    continue;
+                }
                 Message::Text(t) => WsPayload::Text(t.as_str().to_owned()),
                 Message::Binary(b) => WsPayload::Binary(b),
                 Message::Close(_) => break,
@@ -130,6 +185,8 @@ where
         _ = writer => {}
         _ = server.shutdown.cancelled() => {}
     }
+    // Answers the client's close frame, if it sent one.
+    let _ = tokio::time::timeout(CLOSE_TIMEOUT, sink.close()).await;
     conn.closed.store(true, Ordering::Release);
     send(Event::WsClose {
         server: sid,
@@ -138,6 +195,7 @@ where
 }
 
 /// R's handle to a WebSocket connection.
+/// @noRd
 #[extendr]
 pub struct WsHandle {
     pub(crate) conn: Arc<WsConn>,
@@ -170,6 +228,11 @@ impl WsHandle {
         let sent = self.conn.push(Message::Close(Some(frame)));
         self.conn.closed.store(true, Ordering::Release);
         sent
+    }
+
+    /// How many bytes the client hasn't taken yet.
+    fn buffered(&self) -> f64 {
+        self.conn.buffered.load(Ordering::Relaxed) as f64
     }
 
     fn is_open(&self) -> bool {

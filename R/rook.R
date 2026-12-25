@@ -1,5 +1,5 @@
-# Rook adapter: turns doorbell requests into the Rook environments that
-# httpuv apps expect, and runs the app's handlers.
+# Turns requests into the Rook environments that httpuv apps expect, and runs
+# the app's handlers.
 
 # A Rook input stream over the request body. The body stays in Rust until
 # the app first reads it.
@@ -40,7 +40,9 @@ body_stream <- function(req) {
     if (cut == 0) {
       return(character())
     }
-    strsplit(rawToChar(rest[seq_len(cut)]), "\n", fixed = TRUE)[[1]]
+    con <- rawConnection(rest[seq_len(cut)])
+    on.exit(close(con))
+    readLines(con, warn = FALSE, skipNul = TRUE)
   }
   self$rewind <- function() {
     pos <<- 0L
@@ -72,18 +74,19 @@ error_stream <- local({
 })
 
 rook_env <- function(req) {
-  r <- req$rook_vars()
-  env <- list2env(as.list(r$vars), envir = new.env(parent = emptyenv()))
+  r <- .Call(wrap__HttpRequest__rook_vars, req)
+  env <- list2env(as.vector(r$vars, "list"), parent = emptyenv())
   env$HEADERS <- r$headers
   env$rook.input <- if (r$has_body) body_stream(req) else null_stream
   env$rook.errors <- error_stream
   env$httpuv.version <- doorbell_version()
-  # Lets apps reach doorbell features, e.g. sse_upgrade() from a reqres request.
+  # For send_stream().
   env$doorbell.request <- req
   env
 }
 
 error_response <- function(e) {
+  e <- as_condition(e)
   list(
     status = 500L,
     headers = list("Content-Type" = "text/plain; charset=UTF-8"),
@@ -97,15 +100,14 @@ not_found <- list(
   body = "404 Not Found\n"
 )
 
-# Send `resp`, whatever it is, without ever throwing.
 empty_response <- list(status = 500L, body = "Application returned no response")
 
 # Send `resp`; errors (e.g. a malformed response list) propagate.
 respond_now <- function(req, resp) {
-  if (is.null(resp) || length(resp) == 0) {
+  if (length(resp) == 0) {
     resp <- empty_response
   }
-  req$respond(resp)
+  .Call(wrap__HttpRequest__respond, req, resp)
   invisible()
 }
 
@@ -118,29 +120,21 @@ send_response <- function(req, resp) {
   invisible()
 }
 
-# Call `f(...)` and send its result, which may be a promise.
-answer <- function(req, f, ...) {
-  tryCatch(
-    {
-      resp <- f(...)
-      if (inherits(resp, "doorbell_sse")) {
-        run_stream(req$start_sse(), resp$setup, "sse()")
-      } else if (inherits(resp, "doorbell_stream")) {
-        start_stream(req, resp)
-      } else if (is.object(resp) && promises::is.promising(resp)) {
-        # is.object() first: a plain list is the common case, and it skips
-        # the S3 lookup in is.promising().
-        promises::then(
-          resp,
-          onFulfilled = function(value) send_response(req, value),
-          onRejected = function(e) send_response(req, error_response(e))
-        )
-      } else {
-        respond_now(req, resp)
-      }
-    },
-    error = function(e) send_response(req, error_response(e))
-  )
+# Send what an app returned, which may be a promise.
+answer <- function(req, resp) {
+  if (!is.object(resp)) {
+    respond_now(req, resp)
+  } else if (inherits(resp, c("doorbell_stream", "doorbell_events"))) {
+    start_stream(req, resp)
+  } else if (promises::is.promising(resp)) {
+    promises::then(
+      resp,
+      onFulfilled = function(value) send_response(req, value),
+      onRejected = function(e) send_response(req, error_response(e))
+    )
+  } else {
+    respond_now(req, resp)
+  }
   invisible()
 }
 
@@ -192,84 +186,42 @@ rook_handlers <- function(app) {
       env <- if (!is.null(on_headers)) take_pending(req$id())
       if (is.null(env)) {
         env <- rook_env(req)
+      } else {
+        # The body arrived after onHeaders saw this environment.
+        env$rook.input <- body_stream(req)
       }
       if (is.null(call)) {
         send_response(req, not_found)
       } else {
-        answer(req, call, env)
+        answer(req, call(env))
       }
     },
 
-    # A bodyless request: onHeaders, then call, in one dispatch.
+    # A request without a body: onHeaders, then call, in one trip.
     full = function(req) {
       env <- rook_env(req)
-      resp <- tryCatch(on_headers(env), error = error_response)
+      resp <- on_headers(env)
       if (!is.null(resp)) {
         send_response(req, resp)
       } else if (is.null(call)) {
         send_response(req, not_found)
       } else {
-        answer(req, call, env)
+        answer(req, call(env))
       }
     },
 
     headers = function(req) {
       env <- rook_env(req)
-      resp <- tryCatch(on_headers(env), error = error_response)
+      resp <- on_headers(env)
       if (is.null(resp)) {
-        assign(
-          req$id(),
-          env,
-          envir = .doorbell$pending
-        )
-        if (!req$proceed()) take_pending(req$id())
+        id <- req$id()
+        assign(id, env, envir = .doorbell$pending)
+        if (!req$proceed()) take_pending(id)
       } else {
         send_response(req, resp)
       }
     },
 
-    ws_open = function(conn, handle, req) {
-      env <- take_pending(req$id())
-      if (is.null(env)) {
-        env <- rook_env(req)
-      }
-      ws <- WebSocket$new(handle, env)
-      assign(conn, ws, envir = .doorbell$ws)
-      result <- try(on_ws_open(ws))
-      if (inherits(result, "try-error")) {
-        ws$close(1011L, "Error in onWSOpen")
-      }
-    },
-
-    ws_message = function(conn, binary, data) {
-      ws <- .doorbell$ws[[conn]]
-      if (is.null(ws)) {
-        return(invisible())
-      }
-      # One tryCatch around all callbacks: this runs for every message.
-      tryCatch(
-        for (handler in ws$messageCallbacks) {
-          handler(binary, data)
-        },
-        error = function(e) {
-          message("Error in onWSMessage: ", conditionMessage(e))
-          ws$close(1011L, "Error executing onWSMessage")
-        }
-      )
-      invisible()
-    },
-
-    ws_close = function(conn) {
-      key <- conn
-      ws <- .doorbell$ws[[key]]
-      if (is.null(ws)) {
-        return(invisible())
-      }
-      rm(list = key, envir = .doorbell$ws)
-      ws$handle <- NULL
-      for (handler in ws$closeCallbacks) {
-        try(handler())
-      }
-    }
+    ws_open = on_ws_open
   )
 }

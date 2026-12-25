@@ -7,6 +7,7 @@ mod cache;
 mod error;
 mod events;
 mod filecache;
+mod multipart;
 mod precompressed;
 mod queue;
 mod request;
@@ -24,7 +25,7 @@ use events::Batch;
 
 /// Take up to `max` pending events, waiting up to `timeout` seconds for
 /// the first one. Returns `NULL` if there were none, otherwise the events
-/// grouped by kind (see `Batch`).
+/// grouped by type (see `Batch`).
 /// @noRd
 #[extendr]
 fn poll_events(timeout: f64, max: i32) -> Result<Robj> {
@@ -55,6 +56,7 @@ extendr_module! {
     mod doorbell;
     fn poll_events;
     fn doorbell_fd;
+    use multipart;
     use request;
     use router;
     use server;

@@ -4,7 +4,7 @@
 \alias{startServer}
 \alias{startPipeServer}
 \alias{startDaemonizedServer}
-\title{Create an HTTP/WebSocket server}
+\title{Start an 'httpuv' app}
 \usage{
 startServer(host, port, app, quiet = FALSE)
 
@@ -13,33 +13,50 @@ startPipeServer(name, mask, app, quiet = FALSE)
 startDaemonizedServer(host, port, app, quiet = FALSE)
 }
 \arguments{
-\item{host}{Address to listen on, e.g. \code{"127.0.0.1"} or \code{"0.0.0.0"}.}
+\item{host}{String. Address to listen on, such as \code{"127.0.0.1"}.}
 
-\item{port}{Port to listen on; \code{0} picks a free port (see \verb{$getPort()}).}
+\item{port}{Integer. Port to listen on, or \code{0} for any free port.}
 
-\item{app}{The application.}
+\item{app}{List or environment. The application.}
 
-\item{quiet}{Kept for compatibility; failures always raise an error.}
+\item{quiet}{Not used. doorbell always reports a failure as an error.}
 
-\item{name}{Path of the Unix domain socket, or on Windows the name of the
+\item{name}{String. Path of the Unix domain socket, or name of the Windows
 named pipe, such as \code{"\\\\\\\\.\\\\pipe\\\\myapp"}.}
 
-\item{mask}{If non-negative, the umask used while creating the socket.
-Ignored on Windows.}
+\item{mask}{Integer. The umask for creating the socket, or \code{NULL}. Windows
+ignores it.}
 }
 \value{
-A \link{WebServer} object.
+A \link{WebServer} or \link{PipeServer}.
 }
 \description{
-Starts serving \code{app} in the background and returns immediately. A drop-in
-replacement for \code{\link[httpuv:startServer]{httpuv::startServer()}}: \code{app} is a list (or environment)
-with any of \code{call}, \code{onHeaders}, \code{onWSOpen}, \code{staticPaths}, and
-\code{staticPathOptions}, following the
-\href{https://github.com/jeffreyhorner/Rook}{Rook} conventions.
+\code{startServer()} and \code{startPipeServer()} replace the 'httpuv' functions with
+the same names. For a new app, use \code{\link[=router]{router()}} and \code{\link[=serve]{serve()}}.
 }
 \details{
-\code{call(req)} returns \code{list(status, headers, body)} or a promise of one.
-\code{body} can be a string, a raw vector, \code{NULL}, or \code{list(file = path, owned = FALSE)} to stream a file (deleted afterwards if \code{owned}).
+\code{app} is a list or environment with any of these elements:
+\itemize{
+\item \code{call(req)} returns \code{list(status, headers, body)}, or a promise of one.
+\code{body} is a string, a raw vector, \code{NULL}, or \code{list(file = path)}. Add
+\code{owned = TRUE} to delete the file after sending it.
+\item \code{onHeaders(req)} sees the request before its body arrives. It returns
+\code{NULL} to call \code{call}, or a response.
+\item \code{onWSOpen(ws)} receives a \link{WebSocket}.
+\item \code{staticPaths} and \code{staticPathOptions} (see \code{\link[=staticPath]{staticPath()}}).
+}
 
-Requests are processed whenever R is idle, or while \code{\link[=service]{service()}} runs.
+\code{req} is a \href{https://github.com/jeffreyhorner/Rook}{Rook} environment.
+}
+\examples{
+server <- startServer("127.0.0.1", 0, list(
+  call = function(req) {
+    list(status = 200L, headers = list(), body = req$PATH_INFO)
+  }
+))
+server$getPort()
+server$stop()
+}
+\seealso{
+\code{\link[=service]{service()}}, \code{\link[=stopServer]{stopServer()}}, \code{\link[=mask_httpuv]{mask_httpuv()}}
 }

@@ -2,13 +2,19 @@
 % Please edit documentation in R/utils.R
 \name{rawToBase64}
 \alias{rawToBase64}
-\title{Convert a raw vector to a base64 string}
+\title{Encode a raw vector as base64}
 \usage{
 rawToBase64(x)
 }
 \arguments{
-\item{x}{A raw vector.}
+\item{x}{Raw vector.}
+}
+\value{
+A string.
 }
 \description{
-Convert a raw vector to a base64 string
+Encode a raw vector as base64
+}
+\examples{
+rawToBase64(charToRaw("doorbell"))
 }

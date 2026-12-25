@@ -1,50 +1,51 @@
 Package: doorbell
-Title: Fast HTTP and WebSocket Server Built in Rust
-Version: 0.0.0.9000
-Authors@R: 
-    c(
-      person("Josiah", "Parry", , "josiah@ricochet.rs", role = c("aut", "cre")),
-      person("Posit, PBC", role = "cph",
-             comment = "tests and example site adapted from httpuv")
-    )
-Description: An HTTP and WebSocket server for R built on 'tokio', 'hyper'
-    and 'tower'. Networking, routing, static files, response caching,
-    compression and WebSocket framing run on Rust threads, so R only runs
-    application code. Implements the 'httpuv' API, so existing 'shiny',
-    'plumber2', 'fiery' and 'ambiorix' apps run on it unchanged, and adds
-    a native router, cached and fixed routes, and server-sent events.
+Title: Fast HTTP and WebSocket Server Built in 'Rust'
+Version: 0.1.0
+Authors@R: c(
+    person("Josiah", "Parry", , "josiah@ricochet.rs", role = c("aut", "cre", "cph")),
+    person("Posit, PBC", role = "cph",
+           comment = "Tests and example site adapted from httpuv")
+  )
+Description: Serves Hypertext Transfer Protocol (HTTP) requests and WebSocket
+    connections from 'R'. Threads written in 'Rust' match routes, serve files,
+    compress and cache responses, and deliver server-sent events, so 'R' runs
+    only application code. A pipeable router builds new applications, and
+    replacements for the functions in 'httpuv' run existing 'shiny',
+    'plumber2', 'fiery' and 'ambiorix' applications without changing them.
 License: MIT + file LICENSE
-Encoding: UTF-8
-Roxygen: list(markdown = TRUE)
-Config/rextendr/version: 0.5.0
-SystemRequirements: Cargo (Rust's package manager), rustc >= 1.80.0, xz
-Depends: 
+URL: https://josiahparry.github.io/doorbell/,
+    https://github.com/JosiahParry/doorbell
+BugReports: https://github.com/JosiahParry/doorbell/issues
+Depends:
     R (>= 4.2)
 Imports:
     b64,
+    cli,
     later (>= 1.4.1),
     promises,
     R6,
+    rlang (>= 1.1.0),
     stats,
-    utils
+    utils,
+    yyjsonr
 Suggests:
     ambiorix,
     callr,
     coro,
     curl,
     fiery,
+    htmltools,
     httpuv,
-    knitr,
     nanoarrow,
     plumber2,
-    rmarkdown,
     shiny,
     testthat (>= 3.0.0),
     websocket,
     withr
-Config/testthat/edition: 3
-URL: https://josiahparry.github.io/doorbell/, https://github.com/JosiahParry/doorbell
-BugReports: https://github.com/JosiahParry/doorbell/issues
-VignetteBuilder: knitr
 Config/Needs/website: pkgdown
+Config/rextendr/version: 0.5.0
 Config/roxygen2/version: 8.1.0
+Config/testthat/edition: 3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+SystemRequirements: Cargo (Rust's package manager), rustc >= 1.85.0, xz

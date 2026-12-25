@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -8,6 +9,7 @@ use extendr_api::Result;
 use hyper::{HeaderMap, Method};
 use tokio::sync::oneshot;
 
+use crate::queue::{self, Event};
 use crate::response::{BodySpec, ResponseSpec};
 use crate::runtime::lock;
 use crate::sse::{self, SseStream};
@@ -75,13 +77,21 @@ impl RequestInner {
     }
 
     fn reply(&self, r: Reply) -> bool {
-        if matches!(r, Reply::Respond(_)) {
-            self.set_body(Bytes::new());
+        // A stream's setup function runs after this and may still read the body.
+        if let Reply::Respond(spec) = &r {
+            if !matches!(spec.body, BodySpec::Stream(_)) {
+                self.set_body(Bytes::new());
+            }
         }
         match lock(&self.reply).take() {
             Some(tx) => tx.send(r).is_ok(),
             None => false,
         }
+    }
+
+    /// Is the client still waiting for an answer?
+    pub fn is_awaited(&self) -> bool {
+        lock(&self.reply).as_ref().is_some_and(|tx| !tx.is_closed())
     }
 
     /// Request headers with duplicates folded, sorted by lowercase name.
@@ -134,13 +144,96 @@ impl RequestInner {
     }
 }
 
-/// An HTTP request as seen from R.
-///
-/// Fields are read lazily from Rust: nothing is copied into R until the app
-/// asks for it.
+/// An HTTP request as seen from R. Nothing is copied into R until the app asks.
+/// @noRd
 #[extendr]
 pub struct HttpRequest {
     pub(crate) inner: Arc<RequestInner>,
+}
+
+/// Tells R to forget a request that `onHeaders` has seen, unless the rest of
+/// the request follows.
+pub struct DropGuard {
+    server: i32,
+    id: u64,
+    armed: bool,
+}
+
+impl DropGuard {
+    pub fn new(req: &RequestInner) -> Self {
+        DropGuard {
+            server: req.server,
+            id: req.id,
+            armed: true,
+        }
+    }
+
+    pub fn disarm(mut self) {
+        self.armed = false;
+    }
+}
+
+impl Drop for DropGuard {
+    fn drop(&mut self) {
+        if self.armed {
+            queue::send(Event::Dropped {
+                server: self.server,
+                id: self.id,
+            });
+        }
+    }
+}
+
+fn percent_decode(s: &str) -> String {
+    percent_encoding::percent_decode_str(s)
+        .decode_utf8_lossy()
+        .into_owned()
+}
+
+/// Decode `a=1&b=two+words`.
+fn parse_form(s: &str) -> Vec<(String, String)> {
+    s.split('&')
+        .filter(|pair| !pair.is_empty())
+        .map(|pair| {
+            let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
+            (
+                percent_decode(&name.replace('+', " ")),
+                percent_decode(&value.replace('+', " ")),
+            )
+        })
+        .collect()
+}
+
+/// A named list of character vectors, one element per distinct name, in the
+/// order the names first appear.
+fn named_list(pairs: Vec<(String, String)>) -> Result<List> {
+    if pairs
+        .iter()
+        .any(|(n, v)| n.contains('\0') || v.contains('\0'))
+    {
+        return Err(Error::Other("a value contains NUL".into()));
+    }
+    let mut index: HashMap<String, usize> = HashMap::new();
+    let mut names: Vec<String> = Vec::new();
+    let mut values: Vec<Vec<String>> = Vec::new();
+    for (name, value) in pairs {
+        match index.get(&name) {
+            Some(&i) => values[i].push(value),
+            None => {
+                index.insert(name.clone(), names.len());
+                names.push(name);
+                values.push(vec![value]);
+            }
+        }
+    }
+    List::from_names_and_values(names, values)
+}
+
+/// Decode a URL-encoded form body into a named list.
+/// @noRd
+#[extendr]
+fn parse_form_body(body: Raw) -> Result<List> {
+    named_list(parse_form(&String::from_utf8_lossy(body.as_slice())))
 }
 
 fn addr_host(a: &Option<SocketAddr>) -> String {
@@ -190,6 +283,27 @@ impl HttpRequest {
         Ok(out)
     }
 
+    /// The query string as a named list. A repeated key gives a longer
+    /// character vector.
+    fn query_params(&self) -> Result<List> {
+        named_list(parse_form(self.inner.query.trim_start_matches('?')))
+    }
+
+    /// The cookies the client sent, as a named list.
+    fn cookies(&self) -> Result<List> {
+        let header = self.inner.header("cookie").unwrap_or_default();
+        let pairs = header
+            .split(';')
+            .filter_map(|pair| pair.trim().split_once('='))
+            .map(|(name, value)| {
+                let value = value.trim().trim_matches('"');
+                (name.trim().to_string(), percent_decode(value))
+            })
+            .filter(|(_, value)| !value.contains('\0'))
+            .collect();
+        named_list(pairs)
+    }
+
     /// The request body as a raw vector.
     fn body(&self) -> Raw {
         Raw::from_bytes(&self.inner.body_bytes())
@@ -208,11 +322,8 @@ impl HttpRequest {
     }
 
     /// The CGI-style variables of a Rook request environment.
-    ///
-    /// Returns `list(vars, headers, has_body)`: every Rook string variable
-    /// as one named character vector, the `HEADERS` vector, and whether
-    /// there is a body. Three R objects per request instead of one per
-    /// variable.
+    /// Returns `list(vars, headers, has_body)`. One character vector costs less
+    /// than an R object per variable.
     fn rook_vars(&self) -> Result<List> {
         let r = &self.inner;
         let folded = r.folded_headers();
@@ -271,22 +382,31 @@ impl HttpRequest {
         Ok(self.inner.reply(Reply::Respond(spec)))
     }
 
+    /// `respond()` for the fields of a response, which saves unpacking the list.
+    fn send(&self, status: Robj, headers: Robj, body: Robj) -> Result<bool> {
+        let spec = ResponseSpec::from_parts(&status, &headers, &body)?;
+        Ok(self.inner.reply(Reply::Respond(spec)))
+    }
+
     /// Answer with an event stream and return its handle. The response
     /// headers go out now; events follow as they are sent.
-    fn start_sse(&self) -> SseStream {
-        let (body, mut stream) = sse::open(self.inner.server);
-        let spec = ResponseSpec {
-            status: 200,
-            headers: sse::SSE_HEADERS
+    fn start_sse(&self, response: Robj) -> Result<SseStream> {
+        let mut spec = ResponseSpec::from_robj(&response)?;
+        for (name, value) in sse::SSE_HEADERS {
+            if !spec
+                .headers
                 .iter()
-                .map(|(k, v)| (k.to_string(), v.to_string()))
-                .collect(),
-            body: BodySpec::Stream(body),
-        };
+                .any(|(n, _)| n.eq_ignore_ascii_case(name))
+            {
+                spec.headers.push((name.into(), value.into()));
+            }
+        }
+        let (body, mut stream) = sse::open(self.inner.server);
+        spec.body = BodySpec::Stream(body);
         if !self.inner.reply(Reply::Respond(spec)) {
             stream.close();
         }
-        stream
+        Ok(stream)
     }
 
     /// Answer with a streamed body and return its handle. `response` gives
@@ -310,5 +430,6 @@ impl HttpRequest {
 
 extendr_module! {
     mod request;
+    fn parse_form_body;
     impl HttpRequest;
 }

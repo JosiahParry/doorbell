@@ -2,7 +2,7 @@
 % Please edit documentation in R/utils.R
 \name{runStaticServer}
 \alias{runStaticServer}
-\title{Serve a directory}
+\title{Serve a directory of files}
 \usage{
 runStaticServer(
   dir = getwd(),
@@ -14,16 +14,27 @@ runStaticServer(
 )
 }
 \arguments{
-\item{dir}{Directory to serve.}
+\item{dir}{String. The directory.}
 
-\item{host, port}{Address; by default port 7446 or a random free port.}
+\item{host}{String. Address to listen on.}
 
-\item{...}{Passed to \code{\link[=staticPath]{staticPath()}}.}
+\item{port}{Integer. Port to listen on. By default 7446, or a random port if
+that is taken.}
 
-\item{background}{Return immediately instead of blocking?}
+\item{...}{Options for \code{\link[=staticPath]{staticPath()}}.}
 
-\item{browse}{Open a browser?}
+\item{background}{Bool. Return at once and serve files in the background?}
+
+\item{browse}{Bool. Open a browser?}
+}
+\value{
+The server, invisibly, if \code{background} is \code{TRUE}.
 }
 \description{
-Serve a directory
+Serve a directory of files
+}
+\examples{
+site <- system.file("example-static-site", package = "doorbell")
+server <- runStaticServer(site, background = TRUE, browse = FALSE)
+server$stop()
 }

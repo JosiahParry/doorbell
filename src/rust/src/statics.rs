@@ -1,8 +1,5 @@
-//! Static file serving. Runs entirely on tokio workers; R is never involved.
-//!
-//! This module decides *which* file a request maps to (httpuv's static path
-//! semantics). Small files are answered from [`crate::filecache`]; anything
-//! else, including range requests, goes to tower-http's `ServeFile`.
+//! Static files with httpuv's path rules. [`crate::filecache`] answers small
+//! files, and tower-http's `ServeFile` answers large files and range requests.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -13,7 +10,7 @@ use extendr_api::prelude::*;
 use http_body_util::BodyExt;
 use hyper::header::{
     HeaderName, HeaderValue, ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_TYPE, IF_MODIFIED_SINCE,
-    LAST_MODIFIED, RANGE, TRANSFER_ENCODING, UPGRADE,
+    LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
 };
 use hyper::http::request::Parts;
 use hyper::{Method, Request, Response, StatusCode};
@@ -23,7 +20,8 @@ use tower_http::services::ServeFile;
 use crate::error::{Error, Result};
 use crate::filecache::{self, CachedFile, Found};
 use crate::precompressed::gzip_headers;
-use crate::response::{empty, full, status_response, Body};
+use crate::response::{check_headers, empty, full, status_response, Body, BodySpec, ResponseSpec};
+use crate::ws;
 
 /// Options for a static path. `None` means "inherit the server default".
 #[derive(Clone, Default, Debug)]
@@ -84,9 +82,9 @@ impl StaticOptions {
                 continue;
             }
             match name {
-                "indexhtml" => o.indexhtml = v.as_bool(),
-                "fallthrough" => o.fallthrough = v.as_bool(),
-                "exclude" => o.exclude = v.as_bool(),
+                "indexhtml" => o.indexhtml = bool::try_from(&v).ok(),
+                "fallthrough" => o.fallthrough = bool::try_from(&v).ok(),
+                "exclude" => o.exclude = bool::try_from(&v).ok(),
                 "html_charset" => {
                     o.html_charset = Some(
                         v.as_str_vector()
@@ -97,13 +95,13 @@ impl StaticOptions {
                 "headers" => {
                     let names: Vec<&str> = v.names().map(|n| n.collect()).unwrap_or_default();
                     let vals = v.as_str_vector().unwrap_or_default();
-                    o.headers = Some(
-                        names
-                            .into_iter()
-                            .zip(vals)
-                            .map(|(n, v)| (n.to_string(), v.to_string()))
-                            .collect(),
-                    );
+                    let headers: Vec<_> = names
+                        .into_iter()
+                        .zip(vals)
+                        .map(|(n, v)| (n.to_string(), v.to_string()))
+                        .collect();
+                    check_headers(&headers)?;
+                    o.headers = Some(headers);
                 }
                 "validation" => {
                     let vals = v.as_str_vector().unwrap_or_default();
@@ -202,7 +200,7 @@ impl StaticConfig {
         let mut rest = "";
         loop {
             let key = if prefix.is_empty() { "/" } else { prefix };
-            if let Some(sp) = self.paths.get(key) {
+            if let Some(sp) = self.paths.get(key).or_else(|| self.guard(key)) {
                 return Some((
                     StaticPath {
                         dir: sp.dir.clone(),
@@ -221,17 +219,53 @@ impl StaticConfig {
     }
 }
 
-fn has_dotdot(path: &str) -> bool {
-    path.split('/').any(|seg| seg == "..")
+/// Does the file system usually ignore case?
+const IGNORES_CASE: bool = cfg!(any(windows, target_os = "macos"));
+
+impl StaticConfig {
+    /// An excluded or validated path that is `key` in another case. The file
+    /// system would find the files behind it.
+    fn guard(&self, key: &str) -> Option<&StaticPath> {
+        if !IGNORES_CASE {
+            return None;
+        }
+        let is_guard =
+            |o: &StaticOptions| o.exclude == Some(true) || matches!(o.validation, Some(Some(_)));
+        self.paths
+            .iter()
+            .find(|(path, sp)| is_guard(&sp.options) && path.to_lowercase() == key.to_lowercase())
+            .map(|(_, sp)| sp)
+    }
+}
+
+/// `path` without empty and `.` segments, so that every spelling of a path
+/// finds the same static path. `None` if it has a `..` segment.
+fn normalize(path: &str) -> Option<String> {
+    let mut out = String::with_capacity(path.len());
+    for segment in path.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => return None,
+            _ => {
+                out.push('/');
+                out.push_str(segment);
+            }
+        }
+    }
+    if out.is_empty() {
+        out.push('/');
+    }
+    Some(out)
 }
 
 /// Try to answer from a static path. `None` means the request belongs to R.
 pub async fn serve(cfg: &StaticConfig, parts: &Parts, gzip: bool) -> Option<Response<Body>> {
-    if cfg.paths.is_empty() || parts.headers.contains_key(UPGRADE) {
+    if cfg.paths.is_empty() || ws::is_upgrade(&parts.headers) {
         return None;
     }
     let decoded = percent_encoding::percent_decode_str(parts.uri.path()).decode_utf8_lossy();
-    let (sp, rest) = cfg.lookup(&decoded)?;
+    let path = normalize(&decoded);
+    let (sp, rest) = cfg.lookup(path.as_deref().unwrap_or(&decoded))?;
     let o = &sp.options;
     if o.exclude == Some(true) {
         return None;
@@ -248,22 +282,15 @@ pub async fn serve(cfg: &StaticConfig, parts: &Parts, gzip: bool) -> Option<Resp
         }
     }
     if parts.method != Method::GET && parts.method != Method::HEAD {
-        return Some(status_response(400));
+        return (!fallthrough).then(|| status_response(400));
     }
     let has_body = parts
         .headers
         .get(CONTENT_LENGTH)
         .is_some_and(|v| v.as_bytes() != b"0")
         || parts.headers.contains_key(TRANSFER_ENCODING);
-    if has_body {
-        return Some(status_response(400));
-    }
-    if has_dotdot(&decoded) {
-        return if fallthrough {
-            None
-        } else {
-            Some(status_response(400))
-        };
+    if has_body || path.is_none() {
+        return (!fallthrough).then(|| status_response(400));
     }
 
     match filecache::find(&sp.dir, rest, o.indexhtml == Some(true)).await {
@@ -289,7 +316,9 @@ fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool)
 
     let mut resp = Response::new(empty());
     let h = resp.headers_mut();
-    h.insert(LAST_MODIFIED, f.last_modified.clone());
+    if let Some(date) = &f.last_modified {
+        h.insert(LAST_MODIFIED, date.clone());
+    }
     if not_modified {
         *resp.status_mut() = StatusCode::NOT_MODIFIED;
     } else {
@@ -321,6 +350,19 @@ fn truncate(t: SystemTime) -> SystemTime {
 }
 
 async fn serve_file(path: &Path, o: &StaticOptions, parts: &Parts) -> Response<Body> {
+    // `ServeFile` panics if a header can't express the file's date.
+    let mtime = tokio::fs::metadata(path).await.and_then(|m| m.modified());
+    if mtime.is_ok_and(|t| filecache::http_date(t).is_none()) {
+        let spec = ResponseSpec {
+            status: 200,
+            headers: vec![("Content-Type".into(), filecache::media_type(path).into())],
+            body: BodySpec::File {
+                path: path.to_path_buf(),
+                remove: None,
+            },
+        };
+        return decorate(spec.into_response().await, o);
+    }
     let mut req = Request::new(());
     *req.method_mut() = parts.method.clone();
     *req.headers_mut() = parts.headers.clone();

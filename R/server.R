@@ -1,7 +1,9 @@
-#' Server class
+#' Server classes
 #'
-#' Parent class of [WebServer] and [PipeServer].
+#' [startServer()] returns a `WebServer` and [startPipeServer()] returns a
+#' `PipeServer`. Both inherit from `Server`.
 #'
+#' @return A server object.
 #' @keywords internal
 #' @export
 Server <- R6Class(
@@ -14,14 +16,15 @@ Server <- R6Class(
         return(invisible())
       }
       private$running <- FALSE
-      private$handle$stop()
+      # R clears the pointer before it runs R finalizers at exit.
+      tryCatch(private$handle$stop(), error = function(e) NULL)
       deregister_server(private$id)
       .doorbell$all <- Filter(function(s) !identical(s, self), .doorbell$all)
       invisible()
     },
-    #' @description Is the server running?
+    #' @description Check whether the server is running.
     isRunning = function() private$running,
-    #' @description Static paths served directly from Rust.
+    #' @description List the static paths.
     getStaticPaths = function() {
       if (!private$running) {
         return(NULL)
@@ -51,7 +54,7 @@ Server <- R6Class(
       private$static_paths[path] <- NULL
       invisible()
     },
-    #' @description Default options for static paths.
+    #' @description Get the default options for static paths.
     getStaticPathOptions = function() {
       if (!private$running) {
         return(NULL)
@@ -59,7 +62,7 @@ Server <- R6Class(
       private$static_options
     },
     #' @description Change default options for static paths.
-    #' @param ... Named options; see [staticPathOptions()].
+    #' @param ... Named options. See [staticPathOptions()].
     #' @param .list A named list of the same.
     setStaticPathOption = function(..., .list = NULL) {
       if (!private$running) {
@@ -136,11 +139,7 @@ Server <- R6Class(
   )
 )
 
-#' Web server
-#'
-#' A server listening on a TCP port. Create with [startServer()].
-#'
-#' @keywords internal
+#' @rdname Server
 #' @export
 WebServer <- R6Class(
   "WebServer",
@@ -149,8 +148,8 @@ WebServer <- R6Class(
   public = list(
     #' @description Start a server.
     #' @param host,port Address to listen on.
-    #' @param app An httpuv-style app; see [startServer()].
-    #' @param quiet Ignored; errors are always raised.
+    #' @param app An app. See [startServer()].
+    #' @param quiet Not used.
     initialize = function(host, port, app, quiet = FALSE) {
       private$host <- host
       private$launch(app, function(id, handlers, paths, opts) {
@@ -165,25 +164,21 @@ WebServer <- R6Class(
           opts,
           build_front_router(front_routes(app)),
           TRUE,
-          max_body_bytes()
+          max_body_bytes(),
+          NULL
         )
       })
       private$port <- private$handle$port()
     },
-    #' @description The host the server is bound to.
+    #' @description Get the address.
     getHost = function() private$host,
-    #' @description The port the server is bound to.
+    #' @description Get the port.
     getPort = function() private$port
   ),
   private = list(host = NULL, port = NULL)
 )
 
-#' Pipe server
-#'
-#' A server listening on a Unix domain socket or Windows named pipe. Create with
-#' [startPipeServer()].
-#'
-#' @keywords internal
+#' @rdname Server
 #' @export
 PipeServer <- R6Class(
   "PipeServer",
@@ -192,9 +187,9 @@ PipeServer <- R6Class(
   public = list(
     #' @description Start a server.
     #' @param name Path of the socket, or name of the named pipe.
-    #' @param mask Optional umask applied while creating the socket.
-    #' @param app An httpuv-style app; see [startServer()].
-    #' @param quiet Ignored.
+    #' @param mask The umask for creating the socket, or `NULL`.
+    #' @param app An app. See [startServer()].
+    #' @param quiet Not used.
     initialize = function(name, mask, app, quiet = FALSE) {
       if (is.null(mask)) {
         mask <- -1L
@@ -212,14 +207,15 @@ PipeServer <- R6Class(
           opts,
           build_front_router(front_routes(app)),
           TRUE,
-          max_body_bytes()
+          max_body_bytes(),
+          NULL
         )
       })
       private$name <- normalizePath(name)
     },
-    #' @description The socket path.
+    #' @description Get the socket path.
     getName = function() private$name,
-    #' @description The umask used.
+    #' @description Get the umask.
     getMask = function() private$mask
   ),
   private = list(name = NULL, mask = NULL)
@@ -227,37 +223,51 @@ PipeServer <- R6Class(
 
 use_gzip <- function() isTRUE(getOption("doorbell.gzip", TRUE))
 
-max_body_bytes <- function() as.numeric(getOption("doorbell.max_body_bytes", Inf))
+max_body_bytes <- function() {
+  as.numeric(getOption("doorbell.max_body_bytes", Inf))
+}
 
-#' Create an HTTP/WebSocket server
+#' Start an 'httpuv' app
 #'
-#' Starts serving `app` in the background and returns immediately. A drop-in
-#' replacement for [httpuv::startServer()]: `app` is a list (or environment)
-#' with any of `call`, `onHeaders`, `onWSOpen`, `staticPaths`, and
-#' `staticPathOptions`, following the
-#' [Rook](https://github.com/jeffreyhorner/Rook) conventions.
+#' `startServer()` and `startPipeServer()` replace the 'httpuv' functions with
+#' the same names. For a new app, use [router()] and [serve()].
 #'
-#' `call(req)` returns `list(status, headers, body)` or a promise of one.
-#' `body` can be a string, a raw vector, `NULL`, or `list(file = path,
-#' owned = FALSE)` to stream a file (deleted afterwards if `owned`).
+#' `app` is a list or environment with any of these elements:
 #'
-#' Requests are processed whenever R is idle, or while [service()] runs.
+#' * `call(req)` returns `list(status, headers, body)`, or a promise of one.
+#'   `body` is a string, a raw vector, `NULL`, or `list(file = path)`. Add
+#'   `owned = TRUE` to delete the file after sending it.
+#' * `onHeaders(req)` sees the request before its body arrives. It returns
+#'   `NULL` to call `call`, or a response.
+#' * `onWSOpen(ws)` receives a [WebSocket].
+#' * `staticPaths` and `staticPathOptions` (see [staticPath()]).
 #'
-#' @param host Address to listen on, e.g. `"127.0.0.1"` or `"0.0.0.0"`.
-#' @param port Port to listen on; `0` picks a free port (see `$getPort()`).
-#' @param app The application.
-#' @param quiet Kept for compatibility; failures always raise an error.
-#' @return A [WebServer] object.
+#' `req` is a [Rook](https://github.com/jeffreyhorner/Rook) environment.
+#'
+#' @param host String. Address to listen on, such as `"127.0.0.1"`.
+#' @param port Integer. Port to listen on, or `0` for any free port.
+#' @param app List or environment. The application.
+#' @param quiet Not used. doorbell always reports a failure as an error.
+#' @return A [WebServer] or [PipeServer].
+#' @seealso [service()], [stopServer()], [mask_httpuv()]
+#' @examples
+#' server <- startServer("127.0.0.1", 0, list(
+#'   call = function(req) {
+#'     list(status = 200L, headers = list(), body = req$PATH_INFO)
+#'   }
+#' ))
+#' server$getPort()
+#' server$stop()
 #' @export
 startServer <- function(host, port, app, quiet = FALSE) {
   WebServer$new(host, port, app, quiet)
 }
 
 #' @rdname startServer
-#' @param name Path of the Unix domain socket, or on Windows the name of the
+#' @param name String. Path of the Unix domain socket, or name of the Windows
 #'   named pipe, such as `"\\\\.\\pipe\\myapp"`.
-#' @param mask If non-negative, the umask used while creating the socket.
-#'   Ignored on Windows.
+#' @param mask Integer. The umask for creating the socket, or `NULL`. Windows
+#'   ignores it.
 #' @export
 startPipeServer <- function(name, mask, app, quiet = FALSE) {
   PipeServer$new(name, mask, app, quiet)
@@ -267,9 +277,19 @@ startPipeServer <- function(name, mask, app, quiet = FALSE) {
 #' @export
 startDaemonizedServer <- startServer
 
-#' Stop servers
+#' Stop and list servers
 #'
-#' @param server A server returned by [startServer()].
+#' `stopServer()` closes a server and its connections. `stopAllServers()` closes
+#' every server, and `listServers()` lists them.
+#'
+#' @param server A server from [startServer()] or [serve()].
+#' @return `listServers()` returns a list of running servers. The others return
+#'   `NULL`, invisibly.
+#' @examples
+#' server <- router() |> serve(port = 0, block = FALSE)
+#' length(listServers())
+#' stopServer(server)
+#' stopAllServers()
 #' @export
 stopServer <- function(server) {
   if (!inherits(server, "Server")) {
@@ -297,10 +317,17 @@ listServers <- function() {
   .doorbell$all
 }
 
-#' Run a server until interrupted
+#' Run an 'httpuv' app until you interrupt R
 #'
 #' @inheritParams startServer
-#' @param interruptIntervalMs Ignored; kept for compatibility.
+#' @param interruptIntervalMs Not used.
+#' @return `NULL`, invisibly, after [interrupt()].
+#' @examples
+#' if (interactive()) {
+#'   runServer("127.0.0.1", 8080, list(
+#'     call = function(req) list(status = 200L, headers = list(), body = "hi")
+#'   ))
+#' }
 #' @export
 runServer <- function(host, port, app, interruptIntervalMs = NULL) {
   server <- startServer(host, port, app)

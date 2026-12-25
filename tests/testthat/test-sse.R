@@ -47,7 +47,7 @@ test_that("events are formatted and the stream ends on close()", {
   s <- serve(
     router() |>
       route("GET", "/events", function(req) {
-        sse(function(stream) {
+        stream_events(function(stream) {
           stream$on_close(function() closed <<- TRUE)
           stream$send("a", event = "greet", id = "1")
           stream$send("multi\nline")
@@ -68,7 +68,7 @@ test_that("events are formatted and the stream ends on close()", {
     paste0(
       "event: greet\nid: 1\ndata: a\n\n",
       "data: multi\ndata: line\n\n",
-      "data: 42\n\n",
+      "data: 42.0\n\n",
       ": note\n\n"
     )
   )
@@ -83,7 +83,7 @@ test_that("a client disconnecting closes the stream and runs on_close", {
   s <- serve(
     router() |>
       route("GET", "/ticks", function(req) {
-        sse(function(stream) {
+        stream_events(function(stream) {
           stream$on_close(function() closed <<- TRUE)
           tick <- function() {
             if (!stream$is_open()) {
@@ -113,7 +113,7 @@ test_that("a stream closes when setup's promise resolves", {
   s <- serve(
     router() |>
       route("GET", "/once", function(req) {
-        sse(function(stream) {
+        stream_events(function(stream) {
           stream$send("hi")
           promises::promise(function(resolve, reject) {
             later::later(function() resolve(NULL), 0.02)
@@ -136,7 +136,7 @@ test_that("a coro async function streams until its promise resolves", {
   s <- serve(
     router() |>
       route("GET", "/count", function(req) {
-        sse(coro::async(function(stream) {
+        stream_events(coro::async(function(stream) {
           stream$on_close(function() closed <<- TRUE)
           for (i in 1:3) {
             stream$send(i)
@@ -159,7 +159,7 @@ test_that("a coro async function streams until its promise resolves", {
 })
 
 test_that("channels fan out published events without calling R", {
-  news <- sse_channel()
+  news <- event_channel()
   calls <- 0L
   s <- serve(
     router() |>
@@ -193,12 +193,12 @@ test_that("channels fan out published events without calling R", {
   expect_identical(calls, 0L)
 })
 
-test_that("httpuv-style apps can return sse() too", {
+test_that("httpuv-style apps can return stream_events() too", {
   s <- startServer(
     "127.0.0.1",
     0,
     list(call = function(req) {
-      sse(function(stream) {
+      stream_events(function(stream) {
         stream$send(req$PATH_INFO)
         stream$close()
       })
@@ -208,4 +208,55 @@ test_that("httpuv-style apps can return sse() too", {
 
   r <- read_stream(local_url("/rook", s$getPort()))
   expect_identical(r$text, "data: /rook\n\n")
+})
+
+test_that("events convert objects as handlers do", {
+  tag <- htmltools::tags$b("hi")
+  sent <- list(
+    c("a", "b"),
+    list(user = "ann\n", n = 2L),
+    data.frame(x = 1:2, y = c("a", "b")),
+    list(),
+    NULL,
+    factor("z"),
+    as.Date("2026-01-02"),
+    c(k = "v"),
+    "caf\u00e9",
+    list("caf\u00e9"),
+    tag
+  )
+  s <- serve(
+    router() |>
+      route_get("/events", \() {
+        stream_events(function(stream) {
+          for (x in sent) {
+            stream$send(x)
+          }
+          expect_error(stream$send(mean), "Can't convert a function")
+          expect_error(stream$send(redirect("/") |> promises::promise_resolve()))
+          stream$close()
+        })
+      }),
+    port = 0,
+    block = FALSE
+  )
+  on.exit(s$stop())
+
+  r <- read_stream(local_url("/events", s$getPort()))
+  expect_identical(
+    strsplit(r$text, "\n\n")[[1]],
+    c(
+      "data: a\ndata: b",
+      "data: {\"user\":\"ann\\n\",\"n\":2}",
+      "data: [{\"x\":1,\"y\":\"a\"},{\"x\":2,\"y\":\"b\"}]",
+      "data: []",
+      "data: null",
+      "data: \"z\"",
+      "data: \"2026-01-02\"",
+      "data: \"v\"",
+      "data: caf\u00e9",
+      "data: [\"caf\u00e9\"]",
+      "data: <b>hi</b>"
+    )
+  )
 })

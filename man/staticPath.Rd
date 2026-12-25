@@ -3,7 +3,7 @@
 \name{staticPath}
 \alias{staticPath}
 \alias{excludeStaticPath}
-\title{Serve files from a directory}
+\title{Describe a directory of files to serve}
 \usage{
 staticPath(
   path,
@@ -17,29 +17,40 @@ staticPath(
 excludeStaticPath()
 }
 \arguments{
-\item{path}{The local directory.}
+\item{path}{String. The directory.}
 
-\item{indexhtml}{Serve \code{index.html} for requests to a directory?}
+\item{indexhtml}{Bool. Serve \code{index.html} for a directory?}
 
-\item{fallthrough}{If a file doesn't exist, pass the request to the app
-(\code{TRUE}) instead of answering 404 from Rust (\code{FALSE})?}
+\item{fallthrough}{Bool. Send a request to R if there is no such file? If
+\code{FALSE}, the client gets a 404 response.}
 
-\item{html_charset}{Charset added to the \code{Content-Type} of HTML files;
-\code{""} adds none.}
+\item{html_charset}{String. Character set of HTML files, or \code{""} to leave it
+out.}
 
-\item{headers}{Extra response headers, as a named list or character
-vector.}
+\item{headers}{Named list or character vector. Extra response headers.}
 
-\item{validation}{Optional header check of the form \code{'"name" == "value"'}.
-Requests without a matching header get 403.}
+\item{validation}{String. A header each request must have, written as
+\code{'"name" == "value"'}. Others get a 403 response.}
+}
+\value{
+A \code{staticPath} object.
 }
 \description{
-Static paths are served entirely by Rust worker threads, so they keep
-working while R is busy. \code{staticPath()} maps a URL prefix to a local
-directory. \code{excludeStaticPath()} carves a prefix out of a static path so
-that requests reach the app's \code{call} function instead.
+Use these in the \code{staticPaths} element of an \code{\link[=startServer]{startServer()}} app. For a
+router, use \code{\link[=route_static]{route_static()}}.
 }
 \details{
-Any option left \code{NULL} is inherited from the server's
-\code{\link[=staticPathOptions]{staticPathOptions()}}.
+'Rust' serves the files, so they load while R is busy.
+\code{excludeStaticPath()} sends a path inside a served directory to R instead.
+
+An option that is \code{NULL} takes its value from \code{\link[=staticPathOptions]{staticPathOptions()}}.
+}
+\examples{
+site <- system.file("example-static-site", package = "doorbell")
+app <- list(staticPaths = list(
+  "/" = staticPath(site, headers = list("Cache-Control" = "max-age=3600")),
+  "/api" = excludeStaticPath()
+))
+server <- startServer("127.0.0.1", 0, app)
+server$stop()
 }

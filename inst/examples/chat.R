@@ -1,70 +1,61 @@
-# A live chat in one file: htmx sends messages with ordinary POSTs, and a
-# broadcast channel pushes each one to every open page as a server-sent event.
+# A chat page. The browser sends messages with ordinary POST requests, and an
+# event channel broadcasts each one to every open page.
 #
 #   Rscript -e 'source(system.file("examples/chat.R", package = "doorbell"))'
 #
-# then open http://127.0.0.1:8080 in two browser windows.
+# Open http://127.0.0.1:8080 in two windows.
 
 library(doorbell)
-
-chat <- sse_channel()
 
 page <- '<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>doorbell chat</title>
-  <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-  <script src="https://unpkg.com/htmx-ext-sse@2.2.2"></script>
+  <title>Chat</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
-    ul { list-style: none; padding: 0; }
-    li { padding: .25rem 0; border-bottom: 1px solid #eee; }
+    body { font-family: system-ui; max-width: 40rem; margin: 2rem auto; }
     form { display: flex; gap: .5rem; }
     input { flex: 1; padding: .4rem; }
   </style>
 </head>
 <body>
   <h1>Chat</h1>
-  <div hx-ext="sse" sse-connect="/events">
-    <ul id="messages" sse-swap="message" hx-swap="beforeend"></ul>
-  </div>
-  <form hx-post="/send" hx-swap="none" hx-on::after-request="this.reset()">
-    <input name="text" autocomplete="off" required placeholder="Say something">
+  <ul id="messages"></ul>
+  <form>
+    <input name="text" autocomplete="off" required placeholder="Message">
     <button>Send</button>
   </form>
+  <script>
+    const list = document.querySelector("#messages");
+    const form = document.querySelector("form");
+    new EventSource("/events").addEventListener("message", (event) => {
+      const item = document.createElement("li");
+      item.textContent = event.data;
+      list.append(item);
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const body = new URLSearchParams(new FormData(form));
+      fetch("/messages", { method: "POST", body });
+      form.reset();
+    });
+  </script>
 </body>
 </html>'
 
-escape_html <- function(x) {
-  x <- gsub("&", "&amp;", x, fixed = TRUE)
-  x <- gsub("<", "&lt;", x, fixed = TRUE)
-  gsub(">", "&gt;", x, fixed = TRUE)
-}
+chat <- event_channel()
 
-# htmx posts the form URL-encoded: text=hello+world
-form_text <- function(body) {
-  fields <- strsplit(strsplit(body, "&", fixed = TRUE)[[1]], "=", fixed = TRUE)
-  for (f in fields) {
-    if (f[1] == "text" && length(f) == 2) {
-      return(decodeURIComponent(gsub("+", " ", f[2], fixed = TRUE)))
-    }
+send_message <- function(body) {
+  if (!is.list(body) || is.null(body$text)) {
+    abort_request(400L)
   }
-  ""
+  chat$publish(body$text)
+  NULL
 }
 
 app <- router() |>
-  route("GET", "/", fixed_response(page, type = "text/html; charset=utf-8")) |>
-  route("GET", "/events", chat) |>
-  route("POST", "/send", function(req) {
-    text <- form_text(rawToChar(req$body()))
-    if (nzchar(text)) {
-      chat$publish(
-        paste0("<li>", escape_html(text), "</li>"),
-        event = "message"
-      )
-    }
-    http_response(NULL, status = 204L)
-  })
+  route_get("/", respond_html(page)) |>
+  route_get("/events", chat) |>
+  route_post("/messages", send_message)
 
 serve(app, port = 8080)

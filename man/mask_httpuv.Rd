@@ -3,35 +3,34 @@
 \name{mask_httpuv}
 \alias{mask_httpuv}
 \alias{unmask_httpuv}
-\title{Run a package that imports httpuv on doorbell}
+\title{Run a package that uses 'httpuv' on doorbell}
 \usage{
 mask_httpuv(pkg)
 
 unmask_httpuv(pkg)
 }
 \arguments{
-\item{pkg}{Name of a loaded package that imports from httpuv.}
+\item{pkg}{String. A package that imports from 'httpuv'.}
 }
 \value{
-The names of the rebound functions, invisibly.
+The names of the replaced functions, invisibly.
 }
 \description{
-\code{mask_httpuv()} rebinds the httpuv functions that \code{pkg} imports (such as
-\code{startServer()} and \code{service()}) to their doorbell equivalents, so the
-package's servers run on doorbell without code changes. \code{unmask_httpuv()}
-restores the originals. Servers already running are not affected.
+\code{mask_httpuv()} replaces the 'httpuv' functions that \code{pkg} imports with
+doorbell's versions, so its servers run on doorbell. \code{unmask_httpuv()} puts
+the originals back. Neither affects a server that you already started.
 }
 \details{
-This is experimental and meant for trying doorbell with existing frameworks;
-it changes another package's namespace at runtime. It covers functions \code{pkg}
-imports. \code{mask_httpuv("httpuv")} instead rebinds inside httpuv itself, which
-also redirects \code{httpuv::fn()} calls, for every package in the session.
+This changes the namespace of a loaded package for the rest of the session.
+\code{mask_httpuv("httpuv")} changes 'httpuv' itself, which also redirects
+\code{httpuv::startServer()} calls in every package.
 }
 \examples{
-\dontrun{
-mask_httpuv("fiery")
-app <- fiery::Fire$new()
-app$ignite() # now served by doorbell
+\dontshow{if (rlang::is_installed("fiery")) withAutoprint(\{ # examplesIf}
+print(mask_httpuv("fiery"))
 unmask_httpuv("fiery")
+\dontshow{\}) # examplesIf}
 }
+\seealso{
+\code{\link[=mask_shiny]{mask_shiny()}} and the other wrappers for tested frameworks.
 }

@@ -2,21 +2,32 @@
 % Please edit documentation in R/websocket.R
 \name{WebSocket}
 \alias{WebSocket}
-\title{WebSocket connection}
+\title{WebSocket connections}
+\value{
+A \code{WebSocket} object.
+}
 \description{
-A server-side WebSocket connection, passed to an app's \code{onWSOpen}
-function. Compatible with httpuv's \code{WebSocket} class.
+\code{\link[=route_websocket]{route_websocket()}} and the \code{onWSOpen} function of an 'httpuv' app receive a
+\code{WebSocket}, which replaces the 'httpuv' class of the same name.
+}
+\examples{
+router() |>
+  route_websocket("/echo", function(ws) {
+    ws$onMessage(function(binary, message) ws$send(message))
+    ws$onClose(function() message("Client left"))
+  })
 }
 \section{Public fields}{
   \if{html}{\out{<div class="r6-fields">}}
   \describe{
-    \item{\code{handle}}{The connection handle, or \code{NULL} once closed.}
+    \item{\code{handle}}{The connection handle, or \code{NULL} after you close it.}
 
-    \item{\code{messageCallbacks}}{Functions run on each message.}
+    \item{\code{messageCallbacks}}{Functions to run on each message.}
 
-    \item{\code{closeCallbacks}}{Functions run when the connection closes.}
+    \item{\code{closeCallbacks}}{Functions to run when the connection closes.}
 
-    \item{\code{request}}{The Rook request environment that opened the connection.}
+    \item{\code{request}}{The \link{request}, or the Rook environment in an 'httpuv'
+app.}
   }
   \if{html}{\out{</div>}}
 }
@@ -27,6 +38,7 @@ function. Compatible with httpuv's \code{WebSocket} class.
     \item \href{#method-WebSocket-onMessage}{\code{WebSocket$onMessage()}}
     \item \href{#method-WebSocket-onClose}{\code{WebSocket$onClose()}}
     \item \href{#method-WebSocket-send}{\code{WebSocket$send()}}
+    \item \href{#method-WebSocket-buffered}{\code{WebSocket$buffered()}}
     \item \href{#method-WebSocket-close}{\code{WebSocket$close()}}
     \item \href{#method-WebSocket-clone}{\code{WebSocket$clone()}}
   }
@@ -35,8 +47,7 @@ function. Compatible with httpuv's \code{WebSocket} class.
 \if{html}{\out{<a id="method-WebSocket-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-WebSocket-initialize}{}}}
 \subsection{\code{WebSocket$new()}}{
-  Create a WebSocket. Not called directly; see
-\code{\link[=startServer]{startServer()}}.
+  Create a WebSocket. doorbell calls this for you.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{WebSocket$new(handle, req)}
@@ -46,7 +57,7 @@ function. Compatible with httpuv's \code{WebSocket} class.
     \if{html}{\out{<div class="arguments">}}
     \describe{
       \item{\code{handle}}{The connection handle.}
-      \item{\code{req}}{The Rook request environment that opened the connection.}
+      \item{\code{req}}{The request that opened the connection.}
     }
     \if{html}{\out{</div>}}
   }
@@ -56,8 +67,7 @@ function. Compatible with httpuv's \code{WebSocket} class.
 \if{html}{\out{<a id="method-WebSocket-onMessage"></a>}}
 \if{latex}{\out{\hypertarget{method-WebSocket-onMessage}{}}}
 \subsection{\code{WebSocket$onMessage()}}{
-  Register a callback run for every received message,
-called as \code{func(binary, message)}.
+  Register a function to run for every message.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{WebSocket$onMessage(func)}
@@ -66,7 +76,8 @@ called as \code{func(binary, message)}.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{func}}{A function.}
+      \item{\code{func}}{Function. Receives \code{binary}, which is \code{TRUE} for a raw
+vector, and \code{message}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -76,7 +87,7 @@ called as \code{func(binary, message)}.
 \if{html}{\out{<a id="method-WebSocket-onClose"></a>}}
 \if{latex}{\out{\hypertarget{method-WebSocket-onClose}{}}}
 \subsection{\code{WebSocket$onClose()}}{
-  Register a callback run when the connection closes.
+  Register a function to run when the connection closes.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{WebSocket$onClose(func)}
@@ -85,7 +96,7 @@ called as \code{func(binary, message)}.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{func}}{A function with no arguments.}
+      \item{\code{func}}{Function without arguments.}
     }
     \if{html}{\out{</div>}}
   }
@@ -95,7 +106,7 @@ called as \code{func(binary, message)}.
 \if{html}{\out{<a id="method-WebSocket-send"></a>}}
 \if{latex}{\out{\hypertarget{method-WebSocket-send}{}}}
 \subsection{\code{WebSocket$send()}}{
-  Send a message.
+  Queue a message and return at once.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{WebSocket$send(message)}
@@ -104,8 +115,20 @@ called as \code{func(binary, message)}.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{message}}{A raw vector (binary) or a string (text).}
+      \item{\code{message}}{A string, or a raw vector for a binary message.}
     }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-WebSocket-buffered"></a>}}
+\if{latex}{\out{\hypertarget{method-WebSocket-buffered}{}}}
+\subsection{\code{WebSocket$buffered()}}{
+  Count the bytes that the client hasn't taken yet.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{WebSocket$buffered()}
     \if{html}{\out{</div>}}
   }
 }
@@ -123,8 +146,8 @@ called as \code{func(binary, message)}.
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{code}}{A WebSocket close code.}
-      \item{\code{reason}}{A short explanation.}
+      \item{\code{code}}{Integer. A WebSocket close code.}
+      \item{\code{reason}}{String. A short explanation for the client.}
     }
     \if{html}{\out{</div>}}
   }

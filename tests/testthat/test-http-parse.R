@@ -7,7 +7,7 @@ test_that("Large HTTP header values are preserved", {
   # Previously, these headers would get truncated.
   s <- doorbell::startServer(
     "0.0.0.0",
-    randomPort(),
+    0,
     list(
       call = function(req) {
         list(
@@ -78,7 +78,7 @@ test_that("Multiple Cookie headers are joined with semicolon", {
   headers_received <- NULL
   s <- doorbell::startServer(
     "0.0.0.0",
-    randomPort(),
+    0,
     list(
       call = function(req) {
         # Save the headers for examination later
@@ -146,7 +146,7 @@ test_that("Large HTTP header field names are preserved", {
   headers_received <- NULL
   s <- doorbell::startServer(
     "0.0.0.0",
-    randomPort(),
+    0,
     list(
       call = function(req) {
         # Save the headers for examination later

@@ -2,16 +2,21 @@
 % Please edit documentation in R/extendr-wrappers.R
 \name{ipFamily}
 \alias{ipFamily}
-\title{Is an address IPv4 or IPv6?}
+\title{Check whether an address is IPv4 or IPv6}
 \usage{
 ipFamily(ip)
 }
 \arguments{
-\item{ip}{A single string.}
+\item{ip}{String. An IP address.}
 }
 \value{
-\code{4}, \code{6}, or \code{-1} if it is neither.
+\code{4}, \code{6}, or \code{-1} for anything else.
 }
 \description{
-Is an address IPv4 or IPv6?
+Check whether an address is IPv4 or IPv6
+}
+\examples{
+ipFamily("127.0.0.1")
+ipFamily("::1")
+ipFamily("localhost")
 }

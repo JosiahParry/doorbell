@@ -10,7 +10,7 @@ start_plumber2 <- function(port, file) {
       plumber2::api(file) |>
         plumber2::api_get(
           "/echo",
-          doorbell::sse_handler(function(stream, query) {
+          doorbell::handle_events(function(stream, query) {
             stream$send(query$x)
             stream$close()
           })
@@ -20,7 +20,7 @@ start_plumber2 <- function(port, file) {
           "slow result"
         }) |>
         doorbell::api_cache("GET", "/slow", 60) |>
-        doorbell::api_fixed("GET", "/health", doorbell::fixed_response("ok")) |>
+        doorbell::api_respond("GET", "/health", "ok") |>
         plumber2::api_run(
           port = port,
           block = TRUE,
@@ -68,7 +68,7 @@ test_that("plumber2 runs on doorbell and streams server-sent events", {
   headers <- curl::parse_headers_list(r$headers)
   expect_identical(headers$`content-type`, "text/event-stream")
 
-  # sse_handler() with plumber2 handler arguments.
+  # handle_events() with plumber2 handler arguments.
   r <- curl::curl_fetch_memory(local_url("/echo?x=hi", port))
   expect_identical(rawToChar(r$content), "data: hi\n\n")
 })
@@ -104,7 +104,7 @@ test_that("plumber2 routes can be cached and served from Rust", {
   expect_identical(cache_header(r), "HIT")
   expect_match(rawToChar(r$content), "slow result")
 
-  # api_fixed(): answered without plumber2.
+  # api_respond(): answered without plumber2.
   r <- curl::curl_fetch_memory(local_url("/health", port))
   expect_identical(rawToChar(r$content), "ok")
 })

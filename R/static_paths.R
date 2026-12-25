@@ -1,15 +1,24 @@
-#' Serve files from a directory
+#' Describe a directory of files to serve
 #'
-#' Static paths are served entirely by Rust worker threads, so they keep
-#' working while R is busy. `staticPath()` maps a URL prefix to a local
-#' directory. `excludeStaticPath()` carves a prefix out of a static path so
-#' that requests reach the app's `call` function instead.
+#' Use these in the `staticPaths` element of an [startServer()] app. For a
+#' router, use [route_static()].
 #'
-#' Any option left `NULL` is inherited from the server's
-#' [staticPathOptions()].
+#' 'Rust' serves the files, so they load while R is busy.
+#' `excludeStaticPath()` sends a path inside a served directory to R instead.
 #'
-#' @param path The local directory.
+#' An option that is `NULL` takes its value from [staticPathOptions()].
+#'
+#' @param path String. The directory.
 #' @inheritParams staticPathOptions
+#' @return A `staticPath` object.
+#' @examples
+#' site <- system.file("example-static-site", package = "doorbell")
+#' app <- list(staticPaths = list(
+#'   "/" = staticPath(site, headers = list("Cache-Control" = "max-age=3600")),
+#'   "/api" = excludeStaticPath()
+#' ))
+#' server <- startServer("127.0.0.1", 0, app)
+#' server$stop()
 #' @export
 staticPath <- function(
   path,
@@ -35,7 +44,7 @@ staticPath <- function(
         exclude = FALSE
       ))
     ),
-    class = "staticPath"
+    class = c("doorbell_static", "staticPath")
   )
 }
 
@@ -54,22 +63,24 @@ excludeStaticPath <- function() {
         exclude = TRUE
       )
     ),
-    class = "staticPath"
+    class = c("doorbell_static", "staticPath")
   )
 }
 
-#' Options for static paths
+#' Set default options for static paths
 #'
-#' @param indexhtml Serve `index.html` for requests to a directory?
-#' @param fallthrough If a file doesn't exist, pass the request to the app
-#'   (`TRUE`) instead of answering 404 from Rust (`FALSE`)?
-#' @param html_charset Charset added to the `Content-Type` of HTML files;
-#'   `""` adds none.
-#' @param headers Extra response headers, as a named list or character
-#'   vector.
-#' @param validation Optional header check of the form `'"name" == "value"'`.
-#'   Requests without a matching header get 403.
-#' @param exclude Internal; see [excludeStaticPath()].
+#' @param indexhtml Bool. Serve `index.html` for a directory?
+#' @param fallthrough Bool. Send a request to R if there is no such file? If
+#'   `FALSE`, the client gets a 404 response.
+#' @param html_charset String. Character set of HTML files, or `""` to leave it
+#'   out.
+#' @param headers Named list or character vector. Extra response headers.
+#' @param validation String. A header each request must have, written as
+#'   `'"name" == "value"'`. Others get a 403 response.
+#' @param exclude Bool. Send every request to R? See [excludeStaticPath()].
+#' @return A `staticPathOptions` object.
+#' @examples
+#' staticPathOptions(fallthrough = TRUE)
 #' @export
 staticPathOptions <- function(
   indexhtml = TRUE,
@@ -88,13 +99,16 @@ staticPathOptions <- function(
       validation = validation,
       exclude = exclude
     ),
-    class = "staticPathOptions"
+    class = c("doorbell_static_options", "staticPathOptions")
   ))
 }
 
 #' Convert to a staticPath
 #'
-#' @param path A directory or a `staticPath` object.
+#' @param path String or `staticPath` object.
+#' @return A `staticPath` object.
+#' @examples
+#' as.staticPath(tempdir())
 #' @keywords internal
 #' @export
 as.staticPath <- function(path) UseMethod("as.staticPath")
@@ -115,13 +129,13 @@ as.staticPath.default <- function(path) {
 }
 
 #' @export
-print.staticPath <- function(x, ...) {
+print.doorbell_static <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
   invisible(x)
 }
 
 #' @export
-format.staticPath <- function(x, ...) {
+format.doorbell_static <- function(x, ...) {
   paste0(
     "<staticPath>\n  Local path:        ",
     x$path,
@@ -131,13 +145,13 @@ format.staticPath <- function(x, ...) {
 }
 
 #' @export
-print.staticPathOptions <- function(x, ...) {
+print.doorbell_static_options <- function(x, ...) {
   cat(format(x, ...), sep = "\n")
   invisible(x)
 }
 
 #' @export
-format.staticPathOptions <- function(x, ...) {
+format.doorbell_static_options <- function(x, ...) {
   paste0("<staticPathOptions>\n", format_opts(x, empty = "<none>"))
 }
 

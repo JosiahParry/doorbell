@@ -2,25 +2,36 @@
 % Please edit documentation in R/loop.R
 \name{service}
 \alias{service}
+\alias{interrupt}
 \title{Process requests}
 \usage{
 service(timeoutMs = ifelse(interactive(), 100, 1000))
+
+interrupt()
 }
 \arguments{
-\item{timeoutMs}{Approximate number of milliseconds to wait before
-returning. If 0 or \code{Inf}, keep processing until \code{\link[=interrupt]{interrupt()}} is
-called. If \code{NA}, process whatever is pending without waiting.}
+\item{timeoutMs}{Number. Milliseconds to wait for a request. \code{0} or \code{Inf}
+processes requests until you call \code{interrupt()}, and \code{NA} doesn't wait.}
 }
 \value{
-\code{TRUE}, invisibly.
+\code{service()} returns \code{TRUE}, invisibly. \code{interrupt()} returns \code{NULL},
+invisibly.
 }
 \description{
-Handle pending HTTP requests, WebSocket messages, and \code{\link[later:later]{later::later()}}
-callbacks. When the R console is idle this happens on its own; call
-\code{service()} when R is busy running code.
+\code{service()} answers waiting requests, delivers WebSocket messages and runs
+\code{\link[later:later]{later::later()}} callbacks. R does this by itself when the console is idle.
+Call \code{service()} when R is busy running your code.
 }
 \details{
-Unlike httpuv, \code{service()} waits on doorbell's event channel directly, so
-while it runs requests are handed to R without going through the later
-event loop.
+\code{interrupt()} makes \code{service(0)}, \code{\link[=serve]{serve()}} or \code{\link[=runServer]{runServer()}} return.
+}
+\examples{
+server <- router() |>
+  route_get("/", "Hello") |>
+  serve(port = 0, block = FALSE)
+for (i in 1:3) {
+  Sys.sleep(0.01)
+  service(NA)
+}
+server$stop()
 }

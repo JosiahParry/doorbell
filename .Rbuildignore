@@ -8,8 +8,11 @@
 ^pkgdown$
 ^bench$
 ^branding$
-^TODO\.md$
-^README\.md$
+^dev$
+^cran-comments\.md$
+^CRAN-SUBMISSION$
+^Meta$
+^doc$
 ^\.github$
 ^justfile$
-^vignettes/articles$
+^tests/testthat/_problems$

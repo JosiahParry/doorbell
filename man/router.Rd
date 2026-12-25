@@ -2,68 +2,23 @@
 % Please edit documentation in R/router.R
 \name{router}
 \alias{router}
-\alias{route}
-\alias{route_static}
-\alias{route_fallback}
-\title{Route requests to R functions}
+\title{Create a router}
 \usage{
 router()
-
-route(router, method, path, handler, cache = NULL)
-
-route_static(router, path, dir, ...)
-
-route_fallback(router, handler)
-}
-\arguments{
-\item{router}{A router.}
-
-\item{method}{An HTTP method, e.g. \code{"GET"}.}
-
-\item{path}{The path pattern.}
-
-\item{handler}{A function, a \code{\link[=fixed_response]{fixed_response()}}, or an \code{\link[=sse_channel]{sse_channel()}}.}
-
-\item{cache}{Seconds to cache a function handler's responses, or \code{NULL}
-for no caching. Successful (2xx) responses to \code{GET} and \code{HEAD} are kept
-in Rust, keyed by path and query string, and served without calling R
-until they expire. If many requests miss at once, R runs the handler
-once and they all get its response. Each route holds at most
-\code{getOption("doorbell.cache_max_bytes")} (64 MB by default). Responses
-carry an \code{x-doorbell-cache: HIT} or \code{MISS} header.}
-
-\item{dir}{A directory to serve under \code{path}; see \code{\link[=staticPath]{staticPath()}}.}
-
-\item{...}{Passed to \code{\link[=staticPath]{staticPath()}}.}
 }
 \value{
-The router, so calls can be piped.
+A router.
 }
 \description{
-Build an app as a set of routes, then \code{\link[=serve]{serve()}} it. Routes are matched in
-Rust before R sees the request: unmatched paths get 404, wrong methods get
-405 with an \code{Allow} header, and \code{\link[=fixed_response]{fixed_response()}} routes are answered
-without R at all.
-}
-\details{
-Paths use \code{{name}} for a parameter and \verb{\{*name\}} for the rest of the path,
-e.g. \code{"/users/{id}"} or \code{"/files/{*path}"}. A route matches \code{HEAD}
-requests too if it matches \code{GET}.
-
-A handler is \verb{function(req)} or \verb{function(req, params)}, where \code{params}
-is a named list of the path parameters. It returns one of:
-\itemize{
-\item a string: \code{200} with \code{text/plain};
-\item a raw vector: \code{200} with \code{application/octet-stream};
-\item an \code{\link[=http_response]{http_response()}};
-\item a promise of any of these.
-}
+Add routes with \code{\link[=route]{route()}}, then start the app with \code{\link[=serve]{serve()}}.
+'Rust' matches each request to a route, and calls R only for routes with a
+function handler.
 }
 \examples{
-app <- router() |>
-  route("GET", "/", function(req) "Hello") |>
-  route("GET", "/users/{id}", function(req, params) {
-    paste("user", params$id)
-  }) |>
-  route("GET", "/health", fixed_response("ok"))
+router() |>
+  route_get("/", "Hello") |>
+  route_get("/users/{id}", \(id) paste("user", id))
+}
+\seealso{
+\code{\link[=route]{route()}}, \code{\link[=mount]{mount()}}, \code{\link[=add_middleware]{add_middleware()}}, \code{\link[=serve]{serve()}}
 }

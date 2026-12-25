@@ -15,82 +15,65 @@ template:
     headings-font-weight: 600
 
 home:
-  title: "doorbell: a fast HTTP server for R, written in Rust"
+  title: A fast web server for R, written in Rust
   description: >
-    Run Shiny, plumber2, fiery and ambiorix apps faster without changing
-    them, or build new apps with routing, caching and server-sent events
-    in Rust.
+    Build an API or web app in R, or run your Shiny, plumber2, fiery or ambiorix
+    app on a faster server.
 
 navbar:
   structure:
-    left: [articles, reference]
+    left: [reference, examples, news]
     right: [search, github, lightswitch]
   components:
-    articles:
-      text: Articles
-      menu:
-        - text: Get started
-          href: articles/doorbell.html
-        - text: Existing frameworks
-          href: articles/frameworks.html
-        - text: Server-sent events
-          href: articles/sse.html
-        - text: Benchmarks
-          href: articles/benchmarks.html
-        - text: How doorbell works
-          href: articles/architecture.html
-
-articles:
-  - title: Guides
-    navbar: ~
-    contents:
-      - doorbell
-      - frameworks
-      - sse
-      - architecture
-      - articles/benchmarks
+    examples:
+      text: Examples
+      href: https://github.com/JosiahParry/doorbell/tree/main/inst/examples
 
 reference:
   - title: Build an app
-    desc: >
-      Routes are matched in Rust; R only runs the handlers that need it.
     contents:
       - router
+      - route
+      - route_static
+      - route_websocket
+      - route_fallback
+      - mount
+      - add_middleware
+      - allow_cors
       - serve
-      - http_response
-      - HttpRequest
-      - RouterServer
 
-  - title: Streaming
-    desc: >
-      Send a response in chunks, or events over a long-lived connection.
+  - title: Read requests
     contents:
-      - sse
-      - sse_channel
-      - sse_upgrade
-      - SseStream
-      - SseChannel
-      - stream_response
-      - ResponseStream
+      - request
+      - read_body
 
-  - title: Existing frameworks
-    desc: >
-      Run apps built on httpuv on doorbell, and serve some of their routes
-      from Rust.
+  - title: Send responses
+    contents:
+      - respond
+      - set_header
+      - abort_request
+      - as_response
+
+  - title: Stream
+    contents:
+      - stream_response
+      - stream_events
+      - event_channel
+
+  - title: Run other frameworks
     contents:
       - mask_fiery
       - mask_httpuv
       - api_cache
+      - send_stream
 
-  - title: httpuv-compatible API
-    desc: >
-      The functions and classes httpuv provides, implemented on doorbell.
+  - title: Functions from httpuv
+    desc: These work as they do in httpuv.
     contents:
       - startServer
       - stopServer
       - runServer
       - service
-      - interrupt
       - WebSocket
       - staticPath
       - staticPathOptions
@@ -99,15 +82,8 @@ reference:
       - encodeURI
       - rawToBase64
       - ipFamily
+      - getRNGState
 
-  - title: Internals
+  - title: Options
     contents:
       - doorbell-package
-      - Server
-      - WebServer
-      - PipeServer
-      - HttpServer
-      - HttpRouter
-      - WsHandle
-      - as.staticPath
-      - getRNGState

@@ -2,12 +2,17 @@
 % Please edit documentation in R/utils.R
 \name{getRNGState}
 \alias{getRNGState}
-\title{Compatibility no-op}
+\title{Do nothing}
 \usage{
 getRNGState()
 }
+\value{
+\code{NULL}, invisibly.
+}
 \description{
-httpuv needs this to restore \code{.Random.seed} after Rcpp calls; doorbell does
-not, so it does nothing.
+Exists because 'httpuv' has a function with this name.
+}
+\examples{
+getRNGState()
 }
 \keyword{internal}

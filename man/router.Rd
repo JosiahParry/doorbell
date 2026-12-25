@@ -20,5 +20,5 @@ router() |>
   route_get("/users/{id}", \(id) paste("user", id))
 }
 \seealso{
-\code{\link[=route]{route()}}, \code{\link[=nest_router]{nest_router()}}, \code{\link[=provide]{provide()}}, \code{\link[=on_request]{on_request()}}, \code{\link[=serve]{serve()}}
+\code{\link[=route]{route()}}, \code{\link[=nest_router]{nest_router()}}, \code{\link[=add_context]{add_context()}}, \code{\link[=on_request]{on_request()}}, \code{\link[=serve]{serve()}}
 }

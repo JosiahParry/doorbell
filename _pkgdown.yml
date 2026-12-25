@@ -38,7 +38,7 @@ reference:
       - route_websocket
       - route_fallback
       - nest_router
-      - provide
+      - add_context
       - on_request
       - add_sessions
       - allow_cors

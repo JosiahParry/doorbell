@@ -5,7 +5,7 @@
 #' function handler.
 #'
 #' @return A router.
-#' @seealso [route()], [nest_router()], [provide()], [on_request()], [serve()]
+#' @seealso [route()], [nest_router()], [add_context()], [on_request()], [serve()]
 #' @examples
 #' router() |>
 #'   route_get("/", "Hello") |>
@@ -17,7 +17,7 @@ router <- function() {
       routes = list(),
       static = list(),
       fallback = NULL,
-      provided = list(),
+      context = list(),
       on_request = list(),
       on_response = list(),
       on_error = NULL,
@@ -51,7 +51,7 @@ router <- function() {
 #' * `params`, every path parameter as a named list
 #' * `req`, the [request]
 #' * `session`, if you call [add_sessions()]
-#' * any value from [provide()]
+#' * any value from [add_context()]
 #'
 #' `serve()` stops with an error if a handler names anything else.
 #'
@@ -276,8 +276,8 @@ route_fallback <- function(router, handler) {
 #' `nest_router()` adds every route in `other` to `router`, with `path` in
 #' front.
 #'
-#' The routes keep what `other` has: its hooks, provided values and error
-#' function. They also get those of `router`. If both routers provide a value,
+#' The routes keep what `other` has: its hooks, context and error
+#' function. They also get those of `router`. If both routers have a value,
 #' the routes see the one from `other`.
 #'
 #' @inheritParams route
@@ -309,7 +309,7 @@ nest_router <- function(router, path, other) {
   check_hooks_run(other)
   routes <- lapply(other$routes, function(r) {
     r$path <- join_path(path, r$path)
-    r$provided <- merge_values(other$provided, r$provided)
+    r$context <- merge_values(other$context, r$context)
     r$on_request <- c(other$on_request, r$on_request)
     r$on_response <- c(other$on_response, r$on_response)
     r$on_error <- r$on_error %||% other$on_error
@@ -490,12 +490,14 @@ compile_router <- function(router, call = caller_env()) {
   }
   table <- HttpRouter$new()
   handlers <- list()
-  add_handler <- function(r) {
-    handlers[[length(handlers) + 1L]] <<- compile_route(r, router, call = call)
+  pages <- .doorbell$pages
+  add_handler <- function(r, router, wrap_page = NULL) {
+    compiled <- compile_route(r, router, wrap_page, call = call)
+    handlers[[length(handlers) + 1L]] <<- compiled
     length(handlers)
   }
   max_bytes <- getOption("doorbell.cache_max_bytes", 64 * 1024^2)
-  for (r in router$routes) {
+  add_to_table <- function(r, router, wrap_page = NULL) {
     checked <- length(router$on_request) + length(r$on_request) > 0
     changed <- length(router$on_response) + length(r$on_response) > 0
     if (r$type == "fixed" && (checked || changed)) {
@@ -509,32 +511,39 @@ compile_router <- function(router, call = caller_env()) {
         r$method,
         r$path,
         r$handler,
-        if (checked) add_handler(r) else 0L
+        if (checked) add_handler(r, router) else 0L
       ),
       socket = {
-        id <- add_handler(r)
+        id <- add_handler(r, router)
         table$socket(r$path, id, r$origins, handlers[[id]]$is_gated)
       },
       handler = table$handler(
         r$method,
         r$path,
-        add_handler(r),
+        add_handler(r, router, wrap_page),
         r$cache %||% 0,
         max_bytes
       )
     )
   }
+  for (r in router$routes) {
+    add_to_table(r, router, pages$wrap)
+  }
+  for (r in pages$routes$routes) {
+    add_to_table(r, pages$routes)
+  }
   if (!is.null(router$fallback)) {
-    table$fallback(add_handler(list(
+    fallback <- list(
       type = "handler",
       path = "/",
       handler = router$fallback
-    )))
+    )
+    table$fallback(add_handler(fallback, router))
   }
   list(table = table, handlers = handlers)
 }
 
 constant <- function(value) {
   force(value)
-  function() value
+  structure(function() value, class = "doorbell_constant")
 }

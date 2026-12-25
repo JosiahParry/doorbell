@@ -14,7 +14,7 @@ First release.
 
 * `on_request()`, `on_response()` and `on_error()` run code around handlers, `nest_router()` puts a router under a path, and `allow_cors()` answers preflight requests.
 
-* `provide()` names values that handlers can ask for, such as the signed-in user.
+* `add_context()` names values that handlers can ask for, such as the signed-in user.
   `add_sessions()` stores data about a visitor in an encrypted cookie.
 
 * `stream_response()` sends a body in chunks, `stream_events()` sends server-sent events, and `event_channel()` broadcasts events to many clients.

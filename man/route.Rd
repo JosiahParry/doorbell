@@ -56,7 +56,7 @@ A function handler receives the arguments it names:
 \item \code{params}, every path parameter as a named list
 \item \code{req}, the \link{request}
 \item \code{session}, if you call \code{\link[=add_sessions]{add_sessions()}}
-\item any value from \code{\link[=provide]{provide()}}
+\item any value from \code{\link[=add_context]{add_context()}}
 }
 
 \code{serve()} stops with an error if a handler names anything else.

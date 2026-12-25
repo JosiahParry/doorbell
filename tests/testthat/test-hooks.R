@@ -1,10 +1,10 @@
 skip_if_not_installed("curl")
 
-test_that("provided values reach handlers, hooks and each other", {
+test_that("context values reach handlers, hooks and each other", {
   calls <- 0
   s <- local_app(
     router() |>
-      provide(
+      add_context(
         greeting = "Hello",
         nothing = NULL,
         name = \(req) {
@@ -17,8 +17,8 @@ test_that("provided values reach handlers, hooks and each other", {
         list(line = line, name = name, nothing = is.null(nothing), x = x)
       }) |>
       route_get("/unused", \() "ok") |>
-      route_get("/named", \(provided) {
-        c(provided("name"), provided("other", "default"))
+      route_get("/named", \(context) {
+        c(context("name"), context("other", "default"))
       })
   )
   r <- ask(s, "/", headers = list(`X-Name` = "Ann"))
@@ -35,14 +35,14 @@ test_that("provided values reach handlers, hooks and each other", {
   )
 })
 
-test_that("doorbell waits for a provided promise", {
+test_that("doorbell waits for a promise in the context", {
   soon <- function(value) {
     promises::promise(\(resolve, reject) later::later(\() resolve(value), 0.02))
   }
   calls <- 0
   s <- local_app(
     router() |>
-      provide(
+      add_context(
         user = \(req) {
           calls <<- calls + 1
           soon(if (!is.null(req$header("x-user"))) list(name = "Ann"))
@@ -51,7 +51,7 @@ test_that("doorbell waits for a provided promise", {
       ) |>
       on_request(\(user) if (is.null(user)) respond("Who?", 401L)) |>
       route_get("/", \(name, user) paste(name, user$name)) |>
-      route_get("/lookup", \(provided) provided("name")) |>
+      route_get("/lookup", \(context) context("name")) |>
       on_response(\(response, name) {
         set_header(response, "X-Name", name %||% "nobody")
       })
@@ -70,10 +70,10 @@ test_that("doorbell waits for a provided promise", {
 
   s <- local_app(
     router() |>
-      provide(user = \() soon("Ann"), broken = \() {
+      add_context(user = \() soon("Ann"), broken = \() {
         promises::promise_reject("no database")
       }) |>
-      route_get("/", \(provided) provided("user")) |>
+      route_get("/", \(context) context("user")) |>
       route_get("/broken", \(broken) "never")
   )
   expect_message(r <- ask(s, "/"), "is a promise")
@@ -171,7 +171,7 @@ test_that("on_error() replaces the default error response", {
     on_error(\(error) respond(conditionMessage(error), 502L))
   s <- local_app(
     router() |>
-      provide(app = "shop") |>
+      add_context(app = "shop") |>
       nest_router("/in", inner) |>
       route_get("/b", \() stop("outer")) |>
       route_get("/c", \() abort_request(418L)) |>
@@ -187,11 +187,11 @@ test_that("on_error() replaces the default error response", {
 
 test_that("an inner router's values win", {
   inner <- router() |>
-    provide(name = "inner") |>
+    add_context(name = "inner") |>
     route_get("/", \(name, both) paste(name, both))
   s <- local_app(
     router() |>
-      provide(name = "outer", both = \(name) toupper(name)) |>
+      add_context(name = "outer", both = \(name) toupper(name)) |>
       nest_router("/in", router() |> nest_router("/deep", inner)) |>
       route_get("/", \(name, both) paste(name, both))
   )
@@ -203,16 +203,18 @@ test_that("serve() refuses routers that can't work", {
   start <- \(app) serve(app, port = 0, block = FALSE)
   checked <- router() |> on_request(\() NULL)
   expect_snapshot(error = TRUE, {
-    provide(router(), 1)
-    provide(router(), req = 1)
-    provide(router(), size = length)
-    start(router() |> provide(a = \(b) b, b = \(a) a) |> route_get("/", \(a) a))
-    start(router() |> provide(a = \(b) b) |> route_get("/", \(a) a))
+    add_context(router(), 1)
+    add_context(router(), req = 1)
+    add_context(router(), size = length)
+    start(
+      router() |> add_context(a = \(b) b, b = \(a) a) |> route_get("/", \(a) a)
+    )
+    start(router() |> add_context(a = \(b) b) |> route_get("/", \(a) a))
     start(router() |> on_request(\(who) NULL) |> route_get("/", "a"))
-    start(router() |> provide(id = 1) |> route_get("/{id}", \(id) id))
+    start(router() |> add_context(id = 1) |> route_get("/{id}", \(id) id))
     start(
       router() |>
-        provide(user = \(req) 1, name = \(user) user) |>
+        add_context(user = \(req) 1, name = \(user) user) |>
         route_get("/", \(name) name, cache = 5)
     )
     start(checked |> route_get("/a", \() "a", cache = 5))
@@ -221,7 +223,7 @@ test_that("serve() refuses routers that can't work", {
     nest_router(router(), "/x", router() |> allow_cors())
   })
   s <- local_app(
-    router() |> provide(a = 1L) |> route_get("/", \(a) a, cache = 5)
+    router() |> add_context(a = 1L) |> route_get("/", \(a) a, cache = 5)
   )
   expect_identical(ask(s, "/")$body, "1")
 })
@@ -239,7 +241,7 @@ test_that("on_request() refuses event channels and WebSockets", {
     })
   s <- local_app(
     router() |>
-      provide(user = \(query) {
+      add_context(user = \(query) {
         promises::promise_resolve(query$user)
       }) |>
       nest_router("/x", inner)
@@ -280,4 +282,46 @@ test_that("on_request() refuses event channels and WebSockets", {
     news$subscribers() == 1L
   }))
   curl::multi_cancel(handle)
+})
+
+test_that("a package can answer with its own pages", {
+  old <- .doorbell$pages
+  withr::defer(.doorbell$pages <- old)
+  checks <- list()
+  own <- router() |> route_get("/script", "script")
+  register_pages("/_own", own, function(handler, details) {
+    function(req, params, state = NULL) {
+      value <- handler(req, params, state)
+      if (!identical(value, "live")) {
+        return(value)
+      }
+      found <- details(req, params, state)
+      checks <<- c(checks, list(found$check(req)))
+      respond(paste("page for", found$context("user")))
+    }
+  })
+  s <- local_app(
+    router() |>
+      add_context(user = \(req) req$header("x-user")) |>
+      on_request(\(user) if (is.null(user)) respond("Who?", 401L)) |>
+      route_get("/", \() "live") |>
+      route_get("/plain", \(user) user) |>
+      route_post("/", \() "live") |>
+      route_get("/fixed", "live")
+  )
+  ann <- list(`X-User` = "Ann")
+  expect_identical(ask(s, "/", headers = ann)$body, "page for Ann")
+  expect_identical(checks, list(NULL))
+  expect_identical(ask(s, "/plain", headers = ann)$body, "Ann")
+  expect_identical(ask(s, "/", "POST", headers = ann)$body, "live")
+  expect_identical(ask(s, "/fixed", headers = ann)$body, "live")
+  expect_identical(ask(s, "/")$status, 401L)
+  expect_identical(ask(s, "/_own/script")$body, "script")
+
+  # A route without hooks lets every visitor in.
+  open <- local_app(
+    router() |> add_context(user = "Bo") |> route_get("/", \() "live")
+  )
+  expect_identical(ask(open, "/")$body, "page for Bo")
+  expect_identical(checks, list(NULL, NULL))
 })

@@ -80,5 +80,5 @@ router() |>
   on_error(\(error) respond_json(list(error = "Something broke"), 500L))
 }
 \seealso{
-\code{\link[=provide]{provide()}}, \code{\link[=nest_router]{nest_router()}}
+\code{\link[=add_context]{add_context()}}, \code{\link[=nest_router]{nest_router()}}
 }

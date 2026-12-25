@@ -8,7 +8,7 @@
 #' The browser keeps the session in an encrypted cookie, so visitors can't read
 #' or change it, and it survives a restart of R. A cookie can't be revoked.
 #' To let one user in and another out, store an id and look up the user on every
-#' request with [provide()].
+#' request with [add_context()].
 #'
 #' The cookie holds 4,000 bytes, and stores values as JSON. Scripts in the page
 #' can't read it, and other sites can't post a form with it.

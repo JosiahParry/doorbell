@@ -1,13 +1,13 @@
 # How a route runs
 #
 # compile_function() turns `\(id, user) ...` into a call that fills the
-# arguments. Some are part of the request. The others are provided values, which
+# arguments. Some are part of the request. The others are context values, which
 # prepare() computes first, once per request, in that request's `state`.
 #
-# A route without hooks, sessions or provided values needs no state.
+# A route without hooks, sessions or context needs no state.
 
-handler_args <- c("req", "params", "query", "body", "provided")
-socket_args <- c("ws", "req", "params", "query", "provided")
+handler_args <- c("req", "params", "query", "body", "context")
+socket_args <- c("ws", "req", "params", "query", "context")
 hook_args <- handler_args
 response_args <- c("response", handler_args)
 error_args <- c("error", handler_args)
@@ -28,7 +28,7 @@ check_path_params <- function(path, call = caller_env()) {
   }
 }
 
-# Provided values ---------------------------------------------------------
+# Context values ----------------------------------------------------------
 
 # The values one route can use. `functions` holds the compiled ones.
 new_scope <- function(values, sessions = NULL, call = caller_env()) {
@@ -53,7 +53,7 @@ compile_value <- function(scope, name) {
   if (name %in% scope$compiling) {
     circle <- paste(c(scope$compiling, name), collapse = " -> ")
     cli::cli_abort(
-      "Provided values need each other: {.code {circle}}.",
+      "Context values need each other: {.code {circle}}.",
       call = scope$call
     )
   }
@@ -62,7 +62,7 @@ compile_value <- function(scope, name) {
     scope$values[[name]],
     scope,
     handler_args,
-    what = cli::format_inline("The provided value {.arg {name}}")
+    what = cli::format_inline("The context value {.arg {name}}")
   )
   scope$compiling <- setdiff(scope$compiling, name)
   assign(name, compiled, envir = scope$functions)
@@ -85,7 +85,7 @@ compile_function <- function(
   if (length(unknown) > 0) {
     cli::cli_abort(
       c(
-        "{what} asks for {.arg {unknown}}, which nothing provides.",
+        "{what} asks for {.arg {unknown}}, which the router doesn't have.",
         i = "It can name {.arg {known}}.",
         i = if ("session" %in% unknown) {
           "Call {.fn add_sessions} to use {.arg session}."
@@ -108,7 +108,7 @@ compile_function <- function(
       params = quote(params),
       query = quote(req$query_params()),
       body = quote(read_body(req)),
-      provided = quote(value_finder(state)),
+      context = quote(value_finder(state)),
       ws = quote(state$ws),
       response = quote(state$response),
       error = quote(state$error),
@@ -182,7 +182,7 @@ call_function <- function(compiled, state) {
   })
 }
 
-# The `provided` argument.
+# The `context` argument.
 value_finder <- function(state) {
   force(state)
   function(name, default = NULL) {
@@ -206,9 +206,11 @@ value_finder <- function(state) {
 
 # Returns `run(req, params)`, whose value reply() can send, and
 # `recover(error, req)`.
-compile_route <- function(r, router, call = caller_env()) {
+#
+# `wrap_page()` comes from register_pages(). It wraps the handler of a `GET` route.
+compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
   scope <- new_scope(
-    merge_values(router$provided, r$provided),
+    merge_values(router$context, r$context),
     router$sessions,
     call = call
   )
@@ -217,7 +219,7 @@ compile_route <- function(r, router, call = caller_env()) {
   clash <- intersect(params, names(scope$values))
   if (length(clash) > 0) {
     cli::cli_abort(
-      "Rename the path parameter {.val {clash}} in {at}: a provided value has
+      "Rename the path parameter {.val {clash}} in {at}: a context value has
        that name.",
       call = call
     )
@@ -271,11 +273,41 @@ compile_route <- function(r, router, call = caller_env()) {
   is_gated <- length(on_request) > 0 ||
     length(handler$needs) > 0 ||
     uses_state(list(handler))
+  is_page <- !is.null(wrap_page) &&
+    identical(r$method, "GET") &&
+    is.null(r$cache) &&
+    !inherits(r$handler, "doorbell_constant")
   is_plain <- length(on_request) == 0 &&
     length(on_response) == 0 &&
     length(handler$needs) == 0 &&
     length(on_error$needs) == 0 &&
     !uses_state(c(list(handler), list(on_error)))
+  ask_hooks <- function(state, finish, i = 1L) {
+    if (i > length(on_request)) {
+      return(finish(state))
+    }
+    and_then(call_function(on_request[[i]], state), function(value) {
+      if (is.null(value)) {
+        return(ask_hooks(state, finish, i + 1L))
+      }
+      check_hook_value(value, "on_request")
+      value
+    })
+  }
+
+  check <- function(req) {
+    state <- new_state(scope, req, list())
+    attempt(ask_hooks(state, \(state) NULL), error_reply)
+  }
+  if (is_page) {
+    details <- function(req, params, state) {
+      state <- state %||% new_state(scope, req, params)
+      list(context = value_finder(state), check = check)
+    }
+    # `wrap_page()` may evaluate its argument later.
+    unwrapped <- handler$run
+    handler$run <- wrap_page(unwrapped, details)
+  }
   if (is_plain) {
     run <- if (is.null(router$sessions)) {
       handler$run
@@ -296,19 +328,6 @@ compile_route <- function(r, router, call = caller_env()) {
     }
   } else {
     function(state) and_then(call_function(handler, state), as_response)
-  }
-
-  ask_hooks <- function(state, i = 1L) {
-    if (i > length(on_request)) {
-      return(finish(state))
-    }
-    and_then(call_function(on_request[[i]], state), function(value) {
-      if (is.null(value)) {
-        return(ask_hooks(state, i + 1L))
-      }
-      check_hook_value(value, "on_request")
-      value
-    })
   }
 
   change <- function(state, response, i = 1L) {
@@ -334,7 +353,7 @@ compile_route <- function(r, router, call = caller_env()) {
 
   run <- function(req, params) {
     state <- new_state(scope, req, params)
-    response <- attempt(ask_hooks(state), \(e) recover(e, req, state))
+    response <- attempt(ask_hooks(state, finish), \(e) recover(e, req, state))
     and_then(response, \(response) change(state, response))
   }
   list(run = run, recover = recover, open = open, is_gated = is_gated)
@@ -358,9 +377,9 @@ seal_result <- function(run, scope) {
   }
 }
 
-# `provided` works only with a state.
+# `context` works only with a state.
 uses_state <- function(compiled) {
-  any(vapply(compiled, \(x) "provided" %in% x$wanted, NA))
+  any(vapply(compiled, \(x) "context" %in% x$wanted, NA))
 }
 
 # Run code that can fail now or later.
@@ -398,7 +417,7 @@ check_cached_values <- function(compiled, scope, at) {
   }
   personal <- c(
     Filter(\(name) provides_function(scope, name), used),
-    if (uses_state(compiled)) "provided"
+    if (uses_state(compiled)) "context"
   )
   if (length(personal) > 0) {
     cli::cli_abort(

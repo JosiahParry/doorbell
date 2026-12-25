@@ -122,7 +122,7 @@ router() |>
 
 ## Sign people in
 
-`provide()` names a value that handlers can ask for.
+`add_context()` names a value that handlers can ask for.
 `add_sessions()` remembers a visitor in an encrypted cookie.
 
 ```r
@@ -146,7 +146,7 @@ account <- router() |>
 
 router() |>
   add_sessions() |>
-  provide(user = current_user) |>
+  add_context(user = current_user) |>
   route_post("/sign-in", sign_in) |>
   route_post("/sign-out", \() redirect("/") |> clear_session()) |>
   nest_router("/account", account) |>

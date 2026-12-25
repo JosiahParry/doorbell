@@ -64,7 +64,7 @@ members <- router() |>
 
 app <- router() |>
   add_sessions() |>
-  provide(user = current_user) |>
+  add_context(user = current_user) |>
   route_get("/sign-in", sign_in_page) |>
   route_post("/sign-in", sign_in) |>
   route_post("/sign-out", sign_out) |>

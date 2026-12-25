@@ -1,7 +1,7 @@
-#' Give functions the values they need
+#' Share values with every handler
 #'
-#' `provide()` names a value that every function in the router can ask for, as
-#' an argument: handlers, hooks, and other provided values.
+#' `add_context()` names a value that every function in the router can ask for, as
+#' an argument: handlers, hooks, and other context values.
 #'
 #' * A function runs at most once per request, when something asks for its
 #'   value. It names arguments as a [route()] handler does, so one value can
@@ -12,9 +12,9 @@
 #' the function that asked.
 #'
 #' Routers you add with [nest_router()] get the values too. `serve()` stops with
-#' an error if a function names something that nothing provides.
+#' an error if a function names something the router doesn't have.
 #'
-#' An argument named `provided` receives a function that looks up a value by
+#' An argument named `context` receives a function that looks up a value by
 #' name, for code that doesn't know the names in advance.
 #'
 #' @inheritParams route
@@ -27,10 +27,10 @@
 #' current_user <- function(req) users[[req$header("x-user") %||% ""]]
 #'
 #' router() |>
-#'   provide(user = current_user, greeting = "Hello") |>
+#'   add_context(user = current_user, greeting = "Hello") |>
 #'   route_get("/", \(user, greeting) paste(greeting, user$name))
 #' @export
-provide <- function(router, ...) {
+add_context <- function(router, ...) {
   check_router(router)
   values <- list2(...)
   if (length(values) > 0 && !is_named(values)) {
@@ -45,7 +45,7 @@ provide <- function(router, ...) {
       cli::cli_abort("Wrap a primitive function in {.code \\(...)}.")
     }
   }
-  router$provided <- merge_values(router$provided, values)
+  router$context <- merge_values(router$context, values)
   router
 }
 
@@ -85,7 +85,7 @@ provide <- function(router, ...) {
 #' @inheritParams route
 #' @param f Function.
 #' @return The router, with the function added.
-#' @seealso [provide()], [nest_router()]
+#' @seealso [add_context()], [nest_router()]
 #' @examples
 #' check_token <- function(req) {
 #'   if (!identical(req$header("authorization"), "Bearer secret")) {

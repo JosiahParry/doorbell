@@ -4,8 +4,8 @@
       start(route_get(router(), "/users/{id}", function(user) user))
     Condition
       Error in `serve()`:
-      ! The handler for "/users/{id}" asks for `user`, which nothing provides.
-      i It can name `req`, `params`, `query`, `body`, `provided`, and `id`.
+      ! The handler for "/users/{id}" asks for `user`, which the router doesn't have.
+      i It can name `req`, `params`, `query`, `body`, `context`, and `id`.
     Code
       route_get(router(), "/{body}", function(body) body)
     Condition
@@ -15,13 +15,13 @@
       start(route_websocket(router(), "/", function(ws, body) body))
     Condition
       Error in `serve()`:
-      ! The handler for "/" asks for `body`, which nothing provides.
-      i It can name `ws`, `req`, `params`, `query`, and `provided`.
+      ! The handler for "/" asks for `body`, which the router doesn't have.
+      i It can name `ws`, `req`, `params`, `query`, and `context`.
     Code
       start(route_get(router(), "/", function(session) session$id))
     Condition
       Error in `serve()`:
-      ! The handler for "/" asks for `session`, which nothing provides.
-      i It can name `req`, `params`, `query`, `body`, and `provided`.
+      ! The handler for "/" asks for `session`, which the router doesn't have.
+      i It can name `req`, `params`, `query`, `body`, and `context`.
       i Call `add_sessions()` to use `session`.
 

@@ -68,10 +68,10 @@ R handles one request at a time, so a slow handler delays the others.
 - Return a promise, for example from mirai, for slow work.
 - Broadcast with `event_channel()`, not a loop over clients.
 
-## Hooks, provided values and sessions
+## Hooks, context and sessions
 
 A function receives the arguments it names.
-Besides `req`, `params`, `query` and `body`, those are the values from `provide()`, and `session` after `add_sessions()`.
+Besides `req`, `params`, `query` and `body`, those are the values from `add_context()`, and `session` after `add_sessions()`.
 
 ```r
 current_user <- function(session) find_user(session$user_id)
@@ -86,7 +86,7 @@ members <- router() |>
 
 app <- router() |>
   add_sessions() |>
-  provide(user = current_user, db = pool) |>
+  add_context(user = current_user, db = pool) |>
   route_post("/sign-in", sign_in) |>
   route_post("/sign-out", \() redirect("/") |> clear_session()) |>
   nest_router("/account", members) |>
@@ -98,10 +98,10 @@ app <- router() |>
 - An `on_response()` function names `response`, and returns another one or `NULL`.
   It also sees errors and refusals.
 - An `on_error()` function names `error` and returns what a handler can.
-- `provide()` calls a function at most once per request, and only if something names its value.
+- `add_context()` calls a function at most once per request, and only if something names its value.
   It waits for promises.
 - `redirect("/") |> set_session(user_id = 7)` signs in.
-  Store an id and look the user up in `provide()`, so that you can remove access.
+  Store an id and look the user up in `add_context()`, so that you can remove access.
 - `on_request()` also guards WebSockets and event channels.
   doorbell sends cached routes and static files without calling R, so `serve()` refuses them in a router with `on_request()`.
   Put them in the outer router.

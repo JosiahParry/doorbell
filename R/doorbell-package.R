@@ -33,6 +33,7 @@
 .doorbell$version <- NULL
 .doorbell$all <- list()
 .doorbell$masked <- list()
+.doorbell$pages <- NULL
 
 doorbell_version <- function() {
   if (is.null(.doorbell$version)) {

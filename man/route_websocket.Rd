@@ -23,6 +23,7 @@ The router, with the route added.
 \description{
 doorbell calls \code{handler} once per connection, with the arguments it names:
 \code{ws}, a \link{WebSocket}, and those a \code{\link[=route]{route()}} handler can name except \code{body}.
+\code{\link[=on_request]{on_request()}} functions run before the connection opens, and can refuse it.
 }
 \details{
 Browsers let any site open a WebSocket to your server and send your cookies

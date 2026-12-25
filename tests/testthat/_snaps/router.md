@@ -1,4 +1,4 @@
-# mount() joins paths and prints
+# nest_router() joins paths and prints
 
     Code
       app

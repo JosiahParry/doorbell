@@ -19,10 +19,12 @@ test_that("handlers receive the arguments they name", {
 })
 
 test_that("handlers can't name unknown arguments", {
+  start <- \(app) serve(app, port = 0, block = FALSE)
   expect_snapshot(error = TRUE, {
-    route_get(router(), "/users/{id}", \(user) user)
+    start(router() |> route_get("/users/{id}", \(user) user))
     route_get(router(), "/{body}", \(body) body)
-    route_websocket(router(), "/", \(ws, body) body)
+    start(router() |> route_websocket("/", \(ws, body) body))
+    start(router() |> route_get("/", \(session) session$id))
   })
 })
 
@@ -98,95 +100,6 @@ test_that("errors hide their message and abort_request() sends its own", {
   expect_identical(r$status, 500L)
   expect_identical(ask(s, "/abort-later")$status, 409L)
   expect_identical(ask(s, "/ok")$body, "ok")
-})
-
-test_that("route_error() replaces the default error response", {
-  inner <- router() |>
-    route_get("/a", \() stop("inner")) |>
-    route_error(\(error, req) respond(conditionMessage(error), 502L))
-  s <- local_app(
-    router() |>
-      mount("/in", inner) |>
-      route_get("/b", \() stop("outer")) |>
-      route_get("/c", \() abort_request(418L)) |>
-      route_error(\(error, req) {
-        if (req$path() == "/b") list(path = req$path()) else stop("again")
-      })
-  )
-  expect_identical(ask(s, "/in/a")$status, 502L)
-  expect_identical(ask(s, "/in/a")$body, "inner")
-  expect_identical(ask(s, "/b")$body, '{"path":"/b"}')
-  expect_identical(ask(s, "/c")$status, 418L)
-})
-
-test_that("middleware runs in order around every handler", {
-  seen <- character()
-  note <- function(name) {
-    force(name)
-    function(req, forward) {
-      seen <<- c(seen, paste("in", name))
-      response <- forward()
-      seen <<- c(seen, paste("out", name))
-      set_header(response, paste0("X-", name), "1")
-    }
-  }
-  s <- local_app(
-    router() |>
-      add_middleware(note("a")) |>
-      add_middleware(note("b")) |>
-      route_get("/text", \() "text") |>
-      route_get("/fixed", "fixed") |>
-      route_get("/later", \() promises::promise_resolve("later")) |>
-      route_get("/fail", \() stop("no"))
-  )
-  r <- ask(s, "/text")
-  expect_identical(seen, c("in a", "in b", "out b", "out a"))
-  expect_identical(r$headers[c("x-a", "x-b")], list(`x-a` = "1", `x-b` = "1"))
-  expect_identical(ask(s, "/fixed")$headers$`x-a`, "1")
-  r <- ask(s, "/later")
-  expect_identical(r$body, "later")
-  expect_identical(r$headers$`x-b`, "1")
-  expect_message(r <- ask(s, "/fail"), "no")
-  expect_identical(r$status, 500L)
-  expect_identical(r$headers$`x-a`, "1")
-})
-
-test_that("middleware can skip the handler", {
-  calls <- 0
-  private <- router() |>
-    add_middleware(\(req, forward) {
-      if (is.null(req$header("authorization"))) {
-        return(respond("no", 401L))
-      }
-      forward()
-    }) |>
-    route_get("/", \() {
-      calls <<- calls + 1
-      "secret"
-    })
-  s <- local_app(router() |> route_get("/", "open") |> mount("/x", private))
-  expect_identical(ask(s, "/")$body, "open")
-  expect_identical(ask(s, "/x")$status, 401L)
-  expect_identical(calls, 0)
-  r <- ask(s, "/x", headers = list(Authorization = "yes"))
-  expect_identical(r$body, "secret")
-})
-
-test_that("a router refuses routes that skip its middleware", {
-  guarded <- router() |> add_middleware(\(req, forward) forward())
-  start <- \(app) serve(app, port = 0, block = FALSE)
-  expect_snapshot(error = TRUE, {
-    start(guarded |> route_get("/a", \() "a", cache = 5))
-    start(guarded |> route_static("/files", tempdir()))
-    start(guarded |> route_get("/news", event_channel()))
-    start(guarded |> route_websocket("/ws", \(ws) NULL))
-    mount(router(), "/x", guarded |> route_get("/a", \() "a", cache = 5))
-    start(mount(
-      guarded,
-      "/x",
-      router() |> route_static("/files", tempdir())
-    ))
-  })
 })
 
 test_that("body decodes a form with files", {

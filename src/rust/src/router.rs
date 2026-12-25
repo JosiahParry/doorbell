@@ -28,8 +28,12 @@ pub enum Target {
         cache: Option<RouteCache>,
     },
     Fixed(Arc<CachedResponse>),
-    /// Subscribe the client to a broadcast event stream.
-    Channel(broadcast::Sender<Bytes>),
+    /// Subscribe the client to a broadcast event stream. R handler `gate`, if
+    /// not 0, can refuse it first.
+    Channel {
+        tx: broadcast::Sender<Bytes>,
+        gate: i32,
+    },
     /// In front of an httpuv-style app: hand the request to the app, caching
     /// its responses if `cache` is set.
     Pass {
@@ -47,6 +51,8 @@ pub enum Match {
 pub struct Socket {
     /// R handler number.
     pub id: i32,
+    /// Ask that handler before the connection opens?
+    pub gated: bool,
     /// Sites whose pages may connect. Empty means any.
     origins: Vec<String>,
 }
@@ -203,10 +209,18 @@ impl HttpRouter {
 
     /// Route `method path` to an event stream: each request subscribes to
     /// `channel` without involving R.
-    fn channel(&mut self, method: &str, path: &str, channel: &SseChannel) -> Result<()> {
+    /// R handler number `gate`, if not 0, can refuse a client.
+    fn channel(
+        &mut self,
+        method: &str,
+        path: &str,
+        channel: &SseChannel,
+        #[extendr(default = "0L")] gate: i32,
+    ) -> Result<()> {
+        let tx = channel.tx.clone();
         Ok(self
             .table
-            .insert(method, path, Target::Channel(channel.tx.clone()))?)
+            .insert(method, path, Target::Channel { tx, gate })?)
     }
 
     /// In front of an httpuv-style app: cache the app's successful responses
@@ -250,14 +264,15 @@ impl HttpRouter {
             .insert(method, path, Target::Fixed(Arc::new(fixed)))?)
     }
 
-    /// Route WebSocket connections at `path` to R handler number `id`.
-    fn socket(&mut self, path: &str, id: i32, origins: Vec<String>) -> Result<()> {
+    /// Route WebSocket connections at `path` to R handler number `id`. If
+    /// `gated`, the handler sees the request first and can refuse it.
+    fn socket(&mut self, path: &str, id: i32, origins: Vec<String>, gated: bool) -> Result<()> {
         let any = origins.iter().any(|o| o == "*");
         let origins = if any { Vec::new() } else { origins };
         Ok(self
             .table
             .sockets
-            .insert(encode_route(path), Socket { id, origins })
+            .insert(encode_route(path), Socket { id, gated, origins })
             .map_err(|e| Error::Server(format!("route `{path}`: {e}")))?)
     }
 

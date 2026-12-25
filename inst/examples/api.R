@@ -58,7 +58,7 @@ app <- router() |>
   route_get("/tasks/{id}", find_task) |>
   route_patch("/tasks/{id}", finish_task) |>
   route_delete("/tasks/{id}", delete_task) |>
-  route_error(\(error, req) {
+  on_error(\(error, req) {
     message(conditionMessage(error))
     respond_json(list(error = "Something broke"), status = 500L)
   })

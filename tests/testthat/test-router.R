@@ -192,15 +192,15 @@ test_that("bodies over doorbell.max_body_bytes get 413", {
   expect_equal(post(5000)$status_code, 413)
 })
 
-test_that("mount() joins paths and prints", {
+test_that("nest_router() joins paths and prints", {
   inner <- router() |>
     route_get("/", \() "list") |>
     route_get("/{id}", \(id) id, cache = 5) |>
     route_static("/files", test_path("apps/content_1"))
   app <- router() |>
     route_get("/", "home") |>
-    mount("/users/", inner) |>
-    mount(
+    nest_router("/users/", inner) |>
+    nest_router(
       "/",
       router() |> route(c("GET", "post"), "/both", \(req) req$method())
     )

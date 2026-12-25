@@ -220,6 +220,9 @@ find_request <- function(x) {
 
 start_stream <- function(req, stream) {
   response <- unclass(stream$response)
+  if (!is.null(response$session)) {
+    stop_without_sessions()
+  }
   if (inherits(stream, "doorbell_events")) {
     run_stream(req$start_sse(response), stream$setup, "stream_events()")
   } else {
@@ -255,9 +258,7 @@ event_text <- function(x) {
         return("null")
       }
       response <- as_response(x)
-      if (
-        !inherits(response, "doorbell_response") || is.list(response$body)
-      ) {
+      if (!inherits(response, "doorbell_response") || is.list(response$body)) {
         cli::cli_abort("Can't send {.obj_type_friendly {x}} as an event.")
       }
       text <- response$body %||% ""

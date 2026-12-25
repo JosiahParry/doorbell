@@ -2,39 +2,23 @@
 % Please edit documentation in R/router.R
 \name{route_fallback}
 \alias{route_fallback}
-\alias{route_error}
-\title{Handle unmatched requests and errors}
+\title{Answer requests that match no route}
 \usage{
 route_fallback(router, handler)
-
-route_error(router, handler)
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
 
-\item{handler}{Function. A \code{route_fallback()} handler can name the arguments
-a \code{\link[=route]{route()}} handler can. A \code{route_error()} handler receives the error
-condition and the \link{request}.}
+\item{handler}{Function. It can name the arguments a \code{\link[=route]{route()}} handler can.}
 }
 \value{
 The router, with the handler added.
 }
 \description{
-\code{route_fallback()} answers requests whose path matches no route.
-}
-\details{
-\code{route_error()} turns an error in a handler into a response. Without it,
-doorbell logs the error and sends a plain 500 response that doesn't include
-the message.
+Without \code{route_fallback()}, 'Rust' sends a plain 404 response.
 }
 \examples{
 router() |>
-  route_get("/fail", \() stop("no database")) |>
-  route_fallback(\(req) respond(paste("No page at", req$path()), 404L)) |>
-  route_error(\(error, req) {
-    respond_json(list(error = "Something broke"), status = 500L)
-  })
-}
-\seealso{
-\code{\link[=abort_request]{abort_request()}} to stop with a status code.
+  route_get("/", "Hello") |>
+  route_fallback(\(req) respond(paste("No page at", req$path()), 404L))
 }

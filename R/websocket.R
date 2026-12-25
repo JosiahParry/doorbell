@@ -95,7 +95,7 @@ open_websocket <- function(ev) {
     if (is.null(route)) {
       server$ws_open(ws)
     } else {
-      route(ws, ev$req, ev$params)
+      route$open(ws, ev$req, ev$params)
     },
     error = function(e) {
       message("doorbell: error in WebSocket handler: ", conditionMessage(e))

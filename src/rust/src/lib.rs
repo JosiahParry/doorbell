@@ -15,6 +15,7 @@ mod response;
 mod router;
 mod runtime;
 mod server;
+mod session;
 mod sse;
 mod statics;
 mod stream;
@@ -60,6 +61,7 @@ extendr_module! {
     use request;
     use router;
     use server;
+    use session;
     use sse;
     use stream;
     use ws;

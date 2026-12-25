@@ -5,7 +5,7 @@
 #' function handler.
 #'
 #' @return A router.
-#' @seealso [route()], [mount()], [add_middleware()], [serve()]
+#' @seealso [route()], [nest_router()], [provide()], [on_request()], [serve()]
 #' @examples
 #' router() |>
 #'   route_get("/", "Hello") |>
@@ -17,8 +17,11 @@ router <- function() {
       routes = list(),
       static = list(),
       fallback = NULL,
+      provided = list(),
+      on_request = list(),
+      on_response = list(),
       on_error = NULL,
-      middleware = list(),
+      sessions = NULL,
       cors = NULL
     ),
     class = "doorbell_router"
@@ -47,6 +50,10 @@ router <- function() {
 #' * `body`, the request body as [read_body()] decodes it
 #' * `params`, every path parameter as a named list
 #' * `req`, the [request]
+#' * `session`, if you call [add_sessions()]
+#' * any value from [provide()]
+#'
+#' `serve()` stops with an error if a handler names anything else.
 #'
 #' [as_response()] converts the return value: text stays text, a data frame or
 #' list becomes JSON, and 'htmltools' tags become HTML.
@@ -129,6 +136,7 @@ add_route <- function(
   check_character(method, call = call)
   check_path(path, call = call)
   check_pattern(path)
+  check_path_params(path, call = call)
   if (missing(handler)) {
     cli::cli_abort("{.arg handler} is missing.", call = call)
   }
@@ -139,13 +147,17 @@ add_route <- function(
   } else {
     "fixed"
   }
-  if (type == "handler") {
-    handler <- bind_handler(handler, path, call = call)
-  } else if (type == "fixed") {
+  if (type == "fixed") {
     handler <- as_response(handler)
     if (!inherits(handler, "doorbell_response")) {
       cli::cli_abort(
         "Return a stream or promise from a function.",
+        call = call
+      )
+    }
+    if (!is.null(handler$session)) {
+      cli::cli_abort(
+        "Call {.fn set_session} and {.fn clear_session} in a function.",
         call = call
       )
     }
@@ -165,9 +177,7 @@ add_route <- function(
       method = verb,
       path = path,
       handler = handler,
-      cache = cache,
-      middleware = list(),
-      on_error = NULL
+      cache = cache
     )
   }
   router
@@ -177,6 +187,7 @@ add_route <- function(
 #'
 #' doorbell calls `handler` once per connection, with the arguments it names:
 #' `ws`, a [WebSocket], and those a [route()] handler can name except `body`.
+#' [on_request()] functions run before the connection opens, and can refuse it.
 #'
 #' Browsers let any site open a WebSocket to your server and send your cookies
 #' with it. Set `origins` if a handler trusts a cookie.
@@ -199,16 +210,14 @@ route_websocket <- function(router, path, handler, origins = "*") {
   check_origins(origins)
   check_path(path)
   check_pattern(path)
+  check_path_params(path)
   check_function(handler)
   router$routes[[length(router$routes) + 1L]] <- list(
     type = "socket",
     method = "WS",
     path = path,
-    handler = bind_handler(handler, path, c("ws", "req", "params", "query")),
-    origins = origins,
-    cache = NULL,
-    middleware = list(),
-    on_error = NULL
+    handler = handler,
+    origins = origins
   )
   router
 }
@@ -243,49 +252,33 @@ route_static <- function(router, path, dir, ...) {
   router
 }
 
-#' Handle unmatched requests and errors
+#' Answer requests that match no route
 #'
-#' `route_fallback()` answers requests whose path matches no route.
-#'
-#' `route_error()` turns an error in a handler into a response. Without it,
-#' doorbell logs the error and sends a plain 500 response that doesn't include
-#' the message.
+#' Without `route_fallback()`, 'Rust' sends a plain 404 response.
 #'
 #' @inheritParams route
-#' @param handler Function. A `route_fallback()` handler can name the arguments
-#'   a [route()] handler can. A `route_error()` handler receives the error
-#'   condition and the [request].
+#' @param handler Function. It can name the arguments a [route()] handler can.
 #' @return The router, with the handler added.
-#' @seealso [abort_request()] to stop with a status code.
 #' @examples
 #' router() |>
-#'   route_get("/fail", \() stop("no database")) |>
-#'   route_fallback(\(req) respond(paste("No page at", req$path()), 404L)) |>
-#'   route_error(\(error, req) {
-#'     respond_json(list(error = "Something broke"), status = 500L)
-#'   })
+#'   route_get("/", "Hello") |>
+#'   route_fallback(\(req) respond(paste("No page at", req$path()), 404L))
 #' @export
 route_fallback <- function(router, handler) {
   check_router(router)
   check_function(handler)
-  router$fallback <- bind_handler(handler, "/")
+  router$fallback <- handler
   router
 }
 
-#' @rdname route_fallback
-#' @export
-route_error <- function(router, handler) {
-  check_router(router)
-  check_accepts(handler, c("error", "req"))
-  router$on_error <- handler
-  router
-}
-
-#' Add one router to another
+#' Put a router under a path
 #'
-#' `mount()` adds every route in `other` to `router`, with `path` in front.
-#' Routes keep the middleware and error handler of `other`, and `router`'s
-#' middleware wraps both.
+#' `nest_router()` adds every route in `other` to `router`, with `path` in
+#' front.
+#'
+#' The routes keep what `other` has: its hooks, provided values and error
+#' function. They also get those of `router`. If both routers provide a value,
+#' the routes see the one from `other`.
 #'
 #' @inheritParams route
 #' @param path String. The path to add in front, or `"/"` for none.
@@ -296,21 +289,29 @@ route_error <- function(router, handler) {
 #'   route_get("/", \() list("ann", "bo")) |>
 #'   route_get("/{id}", \(id) list(id = id))
 #'
-#' router() |> mount("/users", users)
+#' # Answers /users and /users/7
+#' router() |> nest_router("/users", users)
 #' @export
-mount <- function(router, path, other) {
+nest_router <- function(router, path, other) {
   check_router(router)
   check_path(path)
   check_router(other)
-  if (!is.null(other$fallback) || !is.null(other$cors)) {
+  whole_app <- c(
+    route_fallback = !is.null(other$fallback),
+    allow_cors = !is.null(other$cors),
+    add_sessions = !is.null(other$sessions)
+  )
+  if (any(whole_app)) {
     cli::cli_abort(
-      "Call {.fn route_fallback} and {.fn allow_cors} on the outer router."
+      "Call {.fn {names(whole_app)[whole_app]}} on the outer router."
     )
   }
-  check_middleware_applies(other)
+  check_hooks_run(other)
   routes <- lapply(other$routes, function(r) {
     r$path <- join_path(path, r$path)
-    r$middleware <- c(other$middleware, r$middleware)
+    r$provided <- merge_values(other$provided, r$provided)
+    r$on_request <- c(other$on_request, r$on_request)
+    r$on_response <- c(other$on_response, r$on_response)
     r$on_error <- r$on_error %||% other$on_error
     r
   })
@@ -324,47 +325,6 @@ mount <- function(router, path, other) {
 join_path <- function(prefix, path) {
   prefix <- sub("/+$", "", prefix)
   if (nzchar(prefix) && path == "/") prefix else paste0(prefix, path)
-}
-
-#' Run code around every handler
-#'
-#' Middleware wraps the function handlers in a router, whether you add them
-#' before or after it. doorbell calls middleware in the order you add it.
-#'
-#' Call `forward()` to run the handler and get its response, or return another
-#' response to skip the handler. `forward()` returns the error response after an
-#' error, and a promise when the handler returns a promise. [set_header()] and
-#' [set_cookie()] accept both.
-#'
-#' Fixed responses go through middleware too. doorbell sends cached responses,
-#' static files, event channels and WebSocket connections without calling
-#' middleware, so [serve()] refuses a router that has both. Put those routes in
-#' their own router and [mount()] them.
-#'
-#' @inheritParams route
-#' @param middleware Function. Receives the [request] and `forward`.
-#' @return The router, with the middleware added.
-#' @examples
-#' check_token <- function(req, forward) {
-#'   if (!identical(req$header("authorization"), "Bearer secret")) {
-#'     return(respond("Unauthorized", 401L))
-#'   }
-#'   forward() |> set_header("Cache-Control", "no-store")
-#' }
-#'
-#' private <- router() |>
-#'   add_middleware(check_token) |>
-#'   route_get("/report", \() mtcars)
-#'
-#' router() |>
-#'   route_get("/health", "ok") |>
-#'   mount("/private", private)
-#' @export
-add_middleware <- function(router, middleware) {
-  check_router(router)
-  check_accepts(middleware, c("req", "forward"))
-  router$middleware <- c(router$middleware, middleware)
-  router
 }
 
 #' Allow requests from other sites
@@ -490,22 +450,6 @@ check_origins <- function(x, arg = caller_arg(x), call = caller_env()) {
   }
 }
 
-check_accepts <- function(
-  x,
-  wanted,
-  arg = caller_arg(x),
-  call = caller_env()
-) {
-  check_function(x, arg = arg, call = call)
-  accepted <- names(formals(args(x)))
-  if (length(accepted) < length(wanted) && !"..." %in% accepted) {
-    cli::cli_abort(
-      "{.arg {arg}} must accept {length(wanted)} arguments: {.arg {wanted}}.",
-      call = call
-    )
-  }
-}
-
 check_seconds <- function(x, arg = caller_arg(x), call = caller_env()) {
   check_number_decimal(x, arg = arg, call = call)
   if (x <= 0) {
@@ -513,24 +457,21 @@ check_seconds <- function(x, arg = caller_arg(x), call = caller_env()) {
   }
 }
 
-# Middleware may check credentials, so nothing may answer in front of it.
-check_middleware_applies <- function(router, call = caller_env()) {
-  skips <- function(r) {
-    has_middleware <- length(router$middleware) + length(r$middleware) > 0
-    has_middleware &&
-      (r$type %in% c("channel", "socket") || !is.null(r$cache))
-  }
+# A request hook may check credentials, so nothing may answer in front of it.
+check_hooks_run <- function(router, call = caller_env()) {
+  has_hook <- function(r) length(router$on_request) + length(r$on_request) > 0
+  cached <- Filter(\(r) !is.null(r$cache) && has_hook(r), router$routes)
   paths <- c(
-    vapply(Filter(skips, router$routes), `[[`, "", "path"),
-    if (length(router$middleware) > 0) names(router$static)
+    vapply(cached, `[[`, "", "path"),
+    if (length(router$on_request) > 0) names(router$static)
   )
   if (length(paths) > 0) {
     cli::cli_abort(
       c(
-        "Middleware can't run for {.val {paths}}.",
-        i = "Cached routes, files, event channels and WebSockets skip it.",
-        i = "Put {cli::qty(paths)}{?it/them} in a separate router and
-             {.fn mount} it beside this one."
+        "{.fn on_request} can't check {.val {paths}}.",
+        i = "doorbell sends files and cached responses without calling R.",
+        i = "Put {cli::qty(paths)}{?it/them} in a separate router, beside the
+             one with the hook."
       ),
       call = call
     )
@@ -539,7 +480,7 @@ check_middleware_applies <- function(router, call = caller_env()) {
 
 # Give 'Rust' the route table. Handlers get a number, which each event returns.
 compile_router <- function(router, call = caller_env()) {
-  check_middleware_applies(router, call = call)
+  check_hooks_run(router, call = call)
   answers_options <- vapply(router$routes, \(r) r$method == "OPTIONS", NA)
   if (!is.null(router$cors) && any(answers_options)) {
     cli::cli_abort(
@@ -550,33 +491,30 @@ compile_router <- function(router, call = caller_env()) {
   table <- HttpRouter$new()
   handlers <- list()
   add_handler <- function(r) {
-    run <- if (r$type == "socket") {
-      r$handler
-    } else {
-      compile_handler(
-        r$handler,
-        c(router$middleware, r$middleware),
-        r$on_error %||% router$on_error
-      )
-    }
-    handlers[[length(handlers) + 1L]] <<- run
+    handlers[[length(handlers) + 1L]] <<- compile_route(r, router, call = call)
     length(handlers)
   }
   max_bytes <- getOption("doorbell.cache_max_bytes", 64 * 1024^2)
   for (r in router$routes) {
-    wrapped <- length(router$middleware) + length(r$middleware) > 0
-    if (r$type == "fixed" && wrapped) {
+    checked <- length(router$on_request) + length(r$on_request) > 0
+    changed <- length(router$on_response) + length(r$on_response) > 0
+    if (r$type == "fixed" && (checked || changed)) {
       r$type <- "handler"
-      r$handler <- local({
-        response <- r$handler
-        function(req, params) response
-      })
+      r$handler <- constant(r$handler)
     }
     switch(
       r$type,
       fixed = table$fixed(r$method, r$path, unclass(r$handler)),
-      channel = table$channel(r$method, r$path, r$handler),
-      socket = table$socket(r$path, add_handler(r), r$origins),
+      channel = table$channel(
+        r$method,
+        r$path,
+        r$handler,
+        if (checked) add_handler(r) else 0L
+      ),
+      socket = {
+        id <- add_handler(r)
+        table$socket(r$path, id, r$origins, handlers[[id]]$is_gated)
+      },
       handler = table$handler(
         r$method,
         r$path,
@@ -589,8 +527,14 @@ compile_router <- function(router, call = caller_env()) {
   if (!is.null(router$fallback)) {
     table$fallback(add_handler(list(
       type = "handler",
+      path = "/",
       handler = router$fallback
     )))
   }
   list(table = table, handlers = handlers)
+}
+
+constant <- function(value) {
+  force(value)
+  function() value
 }

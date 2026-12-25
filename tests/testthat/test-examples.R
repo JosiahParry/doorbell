@@ -39,8 +39,30 @@ test_that("stream.R sends every row", {
   expect_identical(rows[[1e5]], "{\"row\":100000}")
 })
 
-test_that("middleware.R checks the token", {
-  s <- local_app(load_example("middleware"))
+test_that("sign-in.R lets members in", {
+  skip_if_not_installed("sodium")
+  withr::local_envvar(DOORBELL_SESSION_KEY = create_session_key())
+  s <- local_app(load_example("sign-in"))
+  form <- c("content-type" = "application/x-www-form-urlencoded")
+  sign_in <- function(password) {
+    body <- paste0("email=ann%40example.com&password=", password)
+    ask(s, "/sign-in", "POST", form, body)
+  }
+  expect_match(ask(s, "/sign-in")$body, "<form")
+  expect_identical(ask(s, "/")$headers$location, "/sign-in")
+  r <- sign_in("rose")
+  expect_identical(r$headers$location, "/sign-in?wrong=1")
+  expect_null(r$headers$`set-cookie`)
+  r <- sign_in("tulip")
+  expect_identical(r$headers$location, "/")
+  cookie <- c(cookie = sub(";.*", "", r$headers$`set-cookie`))
+  expect_match(ask(s, "/", headers = cookie)$body, "Hello, Ann")
+  r <- ask(s, "/sign-out", "POST", cookie)
+  expect_match(r$headers$`set-cookie`, "Max-Age=0")
+})
+
+test_that("hooks.R checks the token", {
+  s <- local_app(load_example("hooks"))
   expect_identical(ask(s, "/health")$body, "ok")
   suppressMessages({
     expect_identical(ask(s, "/admin/cars")$status, 401L)

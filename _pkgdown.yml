@@ -37,8 +37,10 @@ reference:
       - route_static
       - route_websocket
       - route_fallback
-      - mount
-      - add_middleware
+      - nest_router
+      - provide
+      - on_request
+      - add_sessions
       - allow_cors
       - serve
 

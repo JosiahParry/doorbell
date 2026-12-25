@@ -330,10 +330,10 @@ test_that("respond_file() uses a Content-Type header", {
   )
 })
 
-test_that("middleware can add headers to an event stream", {
+test_that("on_response() can add headers to an event stream", {
   s <- local_app(
     router() |>
-      add_middleware(\(req, forward) forward() |> set_header("X-A", "1")) |>
+      on_response(\(response) set_header(response, "X-A", "1")) |>
       route_get("/", \() {
         stream_events(\(stream) {
           stream$send("hi")
@@ -349,8 +349,6 @@ test_that("middleware can add headers to an event stream", {
 
 test_that("doorbell checks arguments when you build the router", {
   expect_snapshot(error = TRUE, {
-    route_error(router(), \(e) "a")
-    add_middleware(router(), \() "a")
     allow_cors(router(), "https://example.com/")
     route_websocket(router(), "/", \(ws) NULL, origins = "example.com")
     serve(router() |> route("OPTIONS", "/", "a") |> allow_cors(), port = 0)
@@ -360,14 +358,13 @@ test_that("doorbell checks arguments when you build the router", {
     . <- route_get(router(), "/users/:id", "a")
     . <- route_get(router(), "/files/*", "a")
   })
-  expect_no_error(route_error(router(), \(...) "a"))
 })
 
 test_that("an error in the error handler keeps the first error in the log", {
   s <- local_app(
     router() |>
       route_get("/", \() stop("first")) |>
-      route_error(\(error, req) stop("second"))
+      on_error(\(error, req) stop("second"))
   )
   log <- capture_messages(r <- ask(s, "/"))
   expect_match(paste(log, collapse = ""), "first.*second")

@@ -233,7 +233,9 @@ test_that("events convert objects as handlers do", {
             stream$send(x)
           }
           expect_error(stream$send(mean), "Can't convert a function")
-          expect_error(stream$send(redirect("/") |> promises::promise_resolve()))
+          expect_error(stream$send(
+            redirect("/") |> promises::promise_resolve()
+          ))
           stream$close()
         })
       }),

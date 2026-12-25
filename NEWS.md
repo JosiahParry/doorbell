@@ -12,7 +12,10 @@ First release.
 
 * `route_static()` serves files, `route_websocket()` accepts WebSocket connections from the `origins` you allow, and the `cache` argument of `route_get()` keeps responses in memory.
 
-* `add_middleware()` wraps handlers, `mount()` combines routers, and `allow_cors()` answers preflight requests.
+* `on_request()`, `on_response()` and `on_error()` run code around handlers, `nest_router()` puts a router under a path, and `allow_cors()` answers preflight requests.
+
+* `provide()` names values that handlers can ask for, such as the signed-in user.
+  `add_sessions()` stores data about a visitor in an encrypted cookie.
 
 * `stream_response()` sends a body in chunks, `stream_events()` sends server-sent events, and `event_channel()` broadcasts events to many clients.
 

@@ -89,30 +89,72 @@ server <- router() |>
   serve(port = 8080, block = FALSE)
 
 news$publish("The kettle is on", event = "headline")
+news$publish(list(room = "kitchen", cups = 3), event = "order")
 ```
+
+Text stays text, and other objects become JSON.
 
 `stream_events()` sends events to one client, `stream_response()` sends a large response in chunks, and `route_websocket()` accepts WebSocket connections.
 
-## Run code around handlers
+## Check requests before a handler runs
+
+`on_request()` runs a function before every handler in a router.
+Return a response to send it and skip the handler, or `NULL` to continue.
 
 ```r
-check_token <- function(req, forward) {
+check_token <- function(req) {
   if (!identical(req$header("authorization"), "Bearer secret")) {
-    return(respond("Unauthorized", 401L))
+    respond("Unauthorized", 401L)
   }
-  forward()
 }
 
 admin <- router() |>
-  add_middleware(check_token) |>
+  on_request(check_token) |>
   route_get("/report", \() mtcars)
 
 router() |>
   route_static("/", "www") |>
-  mount("/admin", admin) |>
-  allow_cors("https://example.com") |>
+  nest_router("/admin", admin) |>
   serve()
 ```
+
+`on_response()` changes or logs responses, and `on_error()` answers when a handler fails.
+
+## Sign people in
+
+`provide()` names a value that handlers can ask for.
+`add_sessions()` remembers a visitor in an encrypted cookie.
+
+```r
+current_user <- function(session) find_user(session$user_id)
+
+members_only <- function(user) {
+  if (is.null(user)) redirect("/sign-in")
+}
+
+sign_in <- function(body) {
+  user <- check_password(body$email, body$password)
+  if (is.null(user)) {
+    return(redirect("/sign-in?wrong=1"))
+  }
+  redirect("/account") |> set_session(user_id = user$id)
+}
+
+account <- router() |>
+  on_request(members_only) |>
+  route_get("/", \(user) paste("Hello,", user$name))
+
+router() |>
+  add_sessions() |>
+  provide(user = current_user) |>
+  route_post("/sign-in", sign_in) |>
+  route_post("/sign-out", \() redirect("/") |> clear_session()) |>
+  nest_router("/account", account) |>
+  serve()
+```
+
+`find_user()` and `check_password()` are yours to write.
+`sign-in.R` in the examples is a complete app.
 
 ## Run an app you already have
 
@@ -142,7 +184,7 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 
 ## Examples
 
-The package includes [complete apps](https://github.com/JosiahParry/doorbell/tree/main/inst/examples): a JSON API, a chat page, WebSocket rooms, streams, middleware, Shiny, and plumber2.
+The package includes [complete apps](https://github.com/JosiahParry/doorbell/tree/main/inst/examples): a JSON API, a chat page, WebSocket rooms, streams, hooks, sign-in, Shiny, and plumber2.
 To run one:
 
 ```r

@@ -55,7 +55,11 @@ A function handler receives the arguments it names:
 \item \code{body}, the request body as \code{\link[=read_body]{read_body()}} decodes it
 \item \code{params}, every path parameter as a named list
 \item \code{req}, the \link{request}
+\item \code{session}, if you call \code{\link[=add_sessions]{add_sessions()}}
+\item any value from \code{\link[=provide]{provide()}}
 }
+
+\code{serve()} stops with an error if a handler names anything else.
 
 \code{\link[=as_response]{as_response()}} converts the return value: text stays text, a data frame or
 list becomes JSON, and 'htmltools' tags become HTML.

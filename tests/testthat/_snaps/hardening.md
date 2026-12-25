@@ -9,16 +9,6 @@
 # doorbell checks arguments when you build the router
 
     Code
-      route_error(router(), function(e) "a")
-    Condition
-      Error in `route_error()`:
-      ! `handler` must accept 2 arguments: `error` and `req`.
-    Code
-      add_middleware(router(), function() "a")
-    Condition
-      Error in `add_middleware()`:
-      ! `middleware` must accept 2 arguments: `req` and `forward`.
-    Code
       allow_cors(router(), "https://example.com/")
     Condition
       Error in `allow_cors()`:

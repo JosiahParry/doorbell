@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use bytes::Bytes;
 use extendr_api::prelude::*;
@@ -29,6 +30,7 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 /// reply slot (re-armed for each round trip to R).
 pub struct RequestInner {
     pub id: u64,
+    pub arrived: Instant,
     /// The server that received the request.
     pub server: i32,
     pub method: Method,
@@ -57,6 +59,7 @@ impl RequestInner {
         };
         RequestInner {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            arrived: Instant::now(),
             server,
             method: parts.method.clone(),
             path,
@@ -250,6 +253,11 @@ impl HttpRequest {
     /// Unique id of this request within the R session, as a string.
     fn id(&self) -> String {
         self.inner.id.to_string()
+    }
+
+    /// Seconds since the request arrived.
+    fn elapsed(&self) -> f64 {
+        self.inner.arrived.elapsed().as_secs_f64()
     }
 
     fn method(&self) -> &str {

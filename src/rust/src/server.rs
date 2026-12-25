@@ -98,7 +98,7 @@ async fn handle(
         let cacheable = is_cacheable(&parts);
         match router.lookup(&parts.method, parts.uri.path()) {
             Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head, None, gzip)),
-            Match::Found(Target::Channel(tx), _) => return Ok(subscribe(&tx)),
+            Match::Found(Target::Channel { tx, .. }, _) => return Ok(subscribe(&tx)),
             Match::Found(Target::Pass { cache: Some(cache) }, _) if cacheable && !upgrade => {
                 if let Some(hit) = cache.get(&cache_key(&parts)).await {
                     return Ok(hit.response(head, HIT, gzip));
@@ -205,10 +205,17 @@ async fn routed(
                 ctx.local,
                 ctx.peer,
             ));
+            let mut guard = None;
+            if socket.gated {
+                if let Some(refusal) = ask_gate(socket.id, params.clone(), &inner).await {
+                    return refusal;
+                }
+                guard = Some(DropGuard::new(&inner));
+            }
             let target = WsTarget {
                 route: socket.id,
                 params,
-                guard: None,
+                guard,
             };
             let req = Request::from_parts(parts, body);
             return ws::upgrade(req, inner, ctx.server.clone(), target);
@@ -222,7 +229,20 @@ async fn routed(
         Match::Found(Target::Fixed(fixed), _) => {
             return fixed.response(parts.method == Method::HEAD, None, gzip)
         }
-        Match::Found(Target::Channel(tx), _) => return subscribe(&tx),
+        Match::Found(Target::Channel { tx, gate }, params) => {
+            if gate > 0 {
+                let inner = Arc::new(RequestInner::new(
+                    &parts,
+                    ctx.server.id,
+                    ctx.local,
+                    ctx.peer,
+                ));
+                if let Some(refusal) = ask_gate(gate, params, &inner).await {
+                    return refusal;
+                }
+            }
+            return subscribe(&tx);
+        }
         Match::Found(Target::R { id, cache }, params) => (id, cache, params),
         Match::Found(Target::Pass { .. }, _) => return status_response(404),
     };
@@ -284,6 +304,26 @@ async fn ask_app(inner: Arc<RequestInner>, server: Arc<ServerShared>) -> Option<
     match ask(ev, &inner).await? {
         Reply::Respond(spec) => Some(spec),
         Reply::Proceed => Some(ResponseSpec::error(500, "no response from application")),
+    }
+}
+
+/// Let R handler `id` look at a request before its connection opens. Returns
+/// the response if R refuses.
+async fn ask_gate(
+    id: i32,
+    params: Vec<(String, String)>,
+    inner: &Arc<RequestInner>,
+) -> Option<Response<Body>> {
+    let ev = Event::Route {
+        server: inner.server,
+        route: id,
+        req: inner.clone(),
+        params,
+    };
+    match ask(ev, inner).await {
+        Some(Reply::Proceed) => None,
+        Some(Reply::Respond(spec)) => Some(spec.into_response().await),
+        None => Some(error_response(500, "request was dropped")),
     }
 }
 

@@ -179,7 +179,11 @@ ask <- function(
   headers = list(),
   body = NULL
 ) {
-  handle <- curl::new_handle(customrequest = method, path_as_is = TRUE)
+  handle <- curl::new_handle(
+    customrequest = method,
+    path_as_is = TRUE,
+    followlocation = FALSE
+  )
   if (method == "HEAD") {
     curl::handle_setopt(handle, nobody = TRUE)
   }

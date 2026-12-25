@@ -39,6 +39,7 @@ Suggests:
     nanoarrow,
     plumber2,
     shiny,
+    sodium,
     testthat (>= 3.0.0),
     websocket,
     withr

@@ -30,6 +30,7 @@ moka = { version = '0.12', features = ['future'] }
 tower = { version = '0.5', features = ['util'] }
 tower-http = { version = '0.6', features = ['fs', 'compression-gzip', 'cors'] }
 thiserror = '2'
+cookie = { version = '0.18', default-features = false, features = ['private', 'key-expansion'] }
 
 [target.'cfg(unix)'.dependencies]
 libc = '0.2'

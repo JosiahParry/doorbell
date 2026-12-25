@@ -19,6 +19,7 @@ key gives a longer vector.
 \item \code{req$cookies()}: the cookies, as a named list
 \item \code{req$body()}: the body, as a raw vector
 \item \code{req$body_length()}: the size of the body in bytes
+\item \code{req$elapsed()}: seconds since the request arrived
 \item \code{req$remote_addr()}, \code{req$remote_port()}: the client's address
 }
 }

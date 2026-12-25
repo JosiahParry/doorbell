@@ -22,7 +22,8 @@ ten thousand.
 \details{
 \itemize{
 \item \code{channel$publish(data, event = NULL, id = NULL)} sends an event to every
-client and returns how many there are.
+client and returns how many there are. It converts \code{data} as
+\code{\link[=stream_events]{stream_events()}} does.
 \item \code{channel$subscribers()} counts the clients.
 }
 }

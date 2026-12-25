@@ -54,7 +54,7 @@ Convert and check them.
 - Wrap a value in `I()` to keep a length-one vector as a JSON array.
 - Stop with `abort_request(404L, list(error = "No such user"))`.
 - An error in a handler sends a plain 500 without the message.
-  Add `route_error(\(error, req) ...)` to send your own.
+  Add `on_error(\(error) ...)` to send your own.
 - Change responses with `set_header()`, `set_cookie()` and `delete_cookie()`.
 
 ## Keep work off R
@@ -68,25 +68,45 @@ R handles one request at a time, so a slow handler delays the others.
 - Return a promise, for example from mirai, for slow work.
 - Broadcast with `event_channel()`, not a loop over clients.
 
-## Middleware
+## Hooks, provided values and sessions
+
+A function receives the arguments it names.
+Besides `req`, `params`, `query` and `body`, those are the values from `provide()`, and `session` after `add_sessions()`.
 
 ```r
-check_token <- function(req, forward) {
-  if (!identical(req$header("authorization"), "Bearer secret")) {
-    return(respond("Unauthorized", 401L))
-  }
-  forward() |> set_header("Cache-Control", "no-store")
+current_user <- function(session) find_user(session$user_id)
+
+members_only <- function(user) {
+  if (is.null(user)) redirect("/sign-in")
 }
 
-admin <- router() |>
-  add_middleware(check_token) |>
-  route_get("/report", \() mtcars)
+members <- router() |>
+  on_request(members_only) |>
+  route_get("/", \(user) paste("Hello,", user$name))
 
-app <- router() |> mount("/admin", admin) |> allow_cors("https://example.com")
+app <- router() |>
+  add_sessions() |>
+  provide(user = current_user, db = pool) |>
+  route_post("/sign-in", sign_in) |>
+  route_post("/sign-out", \() redirect("/") |> clear_session()) |>
+  nest_router("/account", members) |>
+  on_response(\(response) set_header(response, "X-Frame-Options", "DENY"))
 ```
 
-Cached routes, static files, event channels and WebSockets skip middleware, so `serve()` refuses a router that has both.
-Put them in another router and check credentials inside the WebSocket handler.
+- An `on_request()` function returns `NULL` to continue, or a response to stop.
+  Any other value is an error, so a wrong check never lets a request through.
+- An `on_response()` function names `response`, and returns another one or `NULL`.
+  It also sees errors and refusals.
+- An `on_error()` function names `error` and returns what a handler can.
+- `provide()` calls a function at most once per request, and only if something names its value.
+  It waits for promises.
+- `redirect("/") |> set_session(user_id = 7)` signs in.
+  Store an id and look the user up in `provide()`, so that you can remove access.
+- `on_request()` also guards WebSockets and event channels.
+  doorbell sends cached routes and static files without calling R, so `serve()` refuses them in a router with `on_request()`.
+  Put them in the outer router.
+- Check passwords with `sodium::password_verify()`.
+  Set `DOORBELL_SESSION_KEY` to a key from `create_session_key()`.
 
 ## Streams and WebSockets
 

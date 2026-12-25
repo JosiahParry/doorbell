@@ -24,6 +24,16 @@ parse_multipart <- function(body, content_type) .Call(wrap__parse_multipart, bod
 #' @noRd
 parse_form_body <- function(body) .Call(wrap__parse_form_body, body)
 
+#' @noRd
+seal_cookie <- function(name, value, secret) .Call(wrap__seal_cookie, name, value, secret)
+
+#' `NULL` if someone changed the value or it has another key.
+#' @noRd
+open_cookie <- function(name, value, secret) .Call(wrap__open_cookie, name, value, secret)
+
+#' @noRd
+random_key <- function() .Call(wrap__random_key)
+
 #' Can yyjsonr write `x`? Version 0.1.22 crashes on a one-dimensional array
 #' and fails on latin1 text and on a data frame without columns.
 #' @noRd
@@ -75,6 +85,10 @@ ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 #' @section Methods:
 #'\subsection{Method `id`}{
 #'Unique id of this request within the R session, as a string.
+#'}
+#'
+#'\subsection{Method `elapsed`}{
+#'Seconds since the request arrived.
 #'}
 #'
 #'\subsection{Method `query`}{
@@ -136,6 +150,8 @@ HttpRequest <- new.env(parent = emptyenv())
 
 HttpRequest$id <- function() .Call(wrap__HttpRequest__id, self)
 
+HttpRequest$elapsed <- function() .Call(wrap__HttpRequest__elapsed, self)
+
 HttpRequest$method <- function() .Call(wrap__HttpRequest__method, self)
 
 HttpRequest$path <- function() .Call(wrap__HttpRequest__path, self)
@@ -183,6 +199,7 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'\subsection{Method `channel`}{
 #'Route `method path` to an event stream: each request subscribes to
 #'`channel` without involving R.
+#'R handler number `gate`, if not 0, can refuse a client.
 #'}
 #'
 #'\subsection{Method `pass`}{
@@ -201,7 +218,8 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'}
 #'
 #'\subsection{Method `socket`}{
-#'Route WebSocket connections at `path` to R handler number `id`.
+#'Route WebSocket connections at `path` to R handler number `id`. If
+#'`gated`, the handler sees the request first and can refuse it.
 #'}
 #'
 #'\subsection{Method `fallback`}{
@@ -212,7 +230,7 @@ HttpRouter <- new.env(parent = emptyenv())
 
 HttpRouter$new <- function() .Call(wrap__HttpRouter__new)
 
-HttpRouter$channel <- function(method, path, channel) .Call(wrap__HttpRouter__channel, self, method, path, channel)
+HttpRouter$channel <- function(method, path, channel, gate = 0L) .Call(wrap__HttpRouter__channel, self, method, path, channel, gate)
 
 HttpRouter$pass <- function(method, path, cache_ttl, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__pass, self, method, path, cache_ttl, cache_max_bytes)
 
@@ -220,7 +238,7 @@ HttpRouter$handler <- function(method, path, id, cache_ttl = 0, cache_max_bytes 
 
 HttpRouter$fixed <- function(method, path, response) .Call(wrap__HttpRouter__fixed, self, method, path, response)
 
-HttpRouter$socket <- function(path, id, origins) .Call(wrap__HttpRouter__socket, self, path, id, origins)
+HttpRouter$socket <- function(path, id, origins, gated) .Call(wrap__HttpRouter__socket, self, path, id, origins, gated)
 
 HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
 

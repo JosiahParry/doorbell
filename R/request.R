@@ -13,6 +13,7 @@
 #' * `req$cookies()`: the cookies, as a named list
 #' * `req$body()`: the body, as a raw vector
 #' * `req$body_length()`: the size of the body in bytes
+#' * `req$elapsed()`: seconds since the request arrived
 #' * `req$remote_addr()`, `req$remote_port()`: the client's address
 #'
 #' @name request

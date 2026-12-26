@@ -68,6 +68,9 @@ pub struct ServerShared {
 /// before trying again.
 const ACCEPT_RETRY: Duration = Duration::from_millis(50);
 
+/// How long a client may keep sending a body that is too large.
+const DISCARD_TIME: Duration = Duration::from_secs(10);
+
 struct ConnCtx {
     server: Arc<ServerShared>,
     local: Option<SocketAddr>,
@@ -865,6 +868,14 @@ fn body_limit(max_body: f64) -> u64 {
     }
 }
 
+/// Read the rest of a refused body. Many clients read the answer only after they
+/// sent everything, and closing the connection first would lose it.
+fn discard(mut body: Incoming) {
+    tokio::spawn(tokio::time::timeout(DISCARD_TIME, async move {
+        while let Some(Ok(_)) = body.frame().await {}
+    }));
+}
+
 /// Read a request body into one buffer, sized from `Content-Length` when
 /// the client sends it. A body over `limit` bytes is answered with 413.
 async fn read_body(
@@ -877,6 +888,10 @@ async fn read_body(
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.parse::<u64>().ok());
     if declared.is_some_and(|n| n > limit) {
+        // A client that sent `Expect` waits for the answer before the body.
+        if !headers.contains_key(hyper::header::EXPECT) {
+            discard(body);
+        }
         return Err(status_response(413));
     }
     // Trust Content-Length for the first allocation only up to 64 MB.
@@ -887,6 +902,7 @@ async fn read_body(
         let frame = frame.map_err(|_| status_response(400))?;
         if let Ok(data) = frame.into_data() {
             if (buf.len() + data.len()) as u64 > limit {
+                discard(body);
                 return Err(status_response(413));
             }
             buf.extend_from_slice(&data);

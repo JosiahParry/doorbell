@@ -173,6 +173,27 @@ test_that("request methods work from code defined outside doorbell", {
   expect_identical(rawToChar(r$content), "GET /who")
 })
 
+# These clients read the answer only after they sent the whole body.
+test_that("a client can finish sending a body that is too large", {
+  withr::local_options(doorbell.max_body_bytes = 1000)
+  s <- local_app(router() |> route_post("/", \(req) "ok"))
+  send <- function(headers, body) {
+    con <- socketConnection("127.0.0.1", s$getPort(), open = "r+b", timeout = 5)
+    on.exit(close(con))
+    head <- c("POST / HTTP/1.1", "Host: localhost", headers, "", "")
+    writeBin(charToRaw(paste(head, collapse = "\r\n")), con)
+    for (part in seq_len(80)) {
+      writeBin(body, con)
+    }
+    readLines(con, 1)
+  }
+  part <- raw(1e5)
+  refused <- "HTTP/1.1 413 Payload Too Large"
+  expect_identical(send("Content-Length: 8000000", part), refused)
+  chunk <- c(charToRaw("186a0\r\n"), part, charToRaw("\r\n"))
+  expect_identical(send("Transfer-Encoding: chunked", chunk), refused)
+})
+
 test_that("bodies over doorbell.max_body_bytes get 413", {
   withr::local_options(doorbell.max_body_bytes = 1000)
   s <- serve(

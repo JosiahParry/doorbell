@@ -287,7 +287,15 @@ service <- function(timeoutMs = ifelse(interactive(), 100, 1000)) {
   } else if (timeoutMs == 0 || is.infinite(timeoutMs)) {
     .doorbell$paused <- FALSE
     while (!.doorbell$paused) {
-      step(longest_wait)
+      # An error in a later() callback must not end the server.
+      tryCatch(
+        while (!.doorbell$paused) {
+          step(longest_wait)
+        },
+        error = function(e) {
+          message("doorbell: error in a callback: ", conditionMessage(e))
+        }
+      )
     }
   } else {
     step(timeoutMs / 1000)

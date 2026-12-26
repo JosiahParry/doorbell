@@ -84,3 +84,9 @@ test_that("latin1 text reaches the client as UTF-8", {
   body <- ask(s, "/")$body
   expect_identical(charToRaw(body), charToRaw(enc2utf8(text)))
 })
+
+test_that("an error in a later() callback doesn't stop serve()", {
+  later::later(\() stop("callback failed"))
+  later::later(\() interrupt(), 0.1)
+  expect_message(service(0), "callback failed")
+})

@@ -1,0 +1,56 @@
+/* The colors of doorbell, as the names that basecoat reads. */
+:root {
+  --background: #fcfaf9;
+  --foreground: #231a14;
+  --card: #ffffff;
+  --card-foreground: #231a14;
+  --popover: #ffffff;
+  --popover-foreground: #231a14;
+  --primary: #8a4b1f;
+  --primary-foreground: #ffffff;
+  --secondary: #f5ede8;
+  --secondary-foreground: #3a2a1f;
+  --muted: #f7f1ed;
+  --muted-foreground: #715d50;
+  --accent: #f5ede8;
+  --accent-foreground: #3a2a1f;
+  --border: #e6dad2;
+  --input: #dccdc3;
+  --ring: #a25c29;
+  --radius: 0.4rem;
+  --brand: #a25c29;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  --code-function: #8a4b1f;
+  --code-string: #3f6b2f;
+  --code-number: #9a3b52;
+  --code-comment: #806c5f;
+  --code-operator: #6d5a4d;
+}
+.dark {
+  --background: #16110d;
+  --foreground: #f3ebe6;
+  --card: #1e1712;
+  --card-foreground: #f3ebe6;
+  --popover: #1e1712;
+  --popover-foreground: #f3ebe6;
+  --primary: #e5a273;
+  --primary-foreground: #1c120b;
+  --secondary: #2c221b;
+  --secondary-foreground: #f3ebe6;
+  --muted: #1f1813;
+  --muted-foreground: #b5a195;
+  --accent: #2c221b;
+  --accent-foreground: #f3ebe6;
+  --border: #362a22;
+  --input: #46372d;
+  --ring: #e5a273;
+  --brand: #d08850;
+
+  --code-function: #e5a273;
+  --code-string: #a9cf93;
+  --code-number: #e9a0b1;
+  --code-comment: #a08c80;
+  --code-operator: #b5a195;
+}

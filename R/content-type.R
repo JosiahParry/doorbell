@@ -71,7 +71,7 @@ media_type <- function(x) {
   if (identical(x, html_type)) {
     return("text/html")
   }
-  tolower(trimws(sub(";.*", "", x)))
+  tolower(gsub("^\\s+|\\s*(;.*)?$", "", x))
 }
 
 is_json_type <- function(type) {

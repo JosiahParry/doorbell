@@ -43,7 +43,7 @@ parse_ab_output <- function(p) {
 # Launch sample_app process and return process object
 start_app <- function(port) {
   outfile <- tempfile()
-  callr::r_bg(
+  p <- callr::r_bg(
     function(app_port) {
       source(testthat::test_path('sample_app.R'), local = TRUE)
       service(Inf)
@@ -53,6 +53,19 @@ start_app <- function(port) {
     stderr = outfile,
     supervise = TRUE
   )
+  # Wait until it accepts connections. R starts slowly on a busy computer.
+  for (i in 1:200) {
+    con <- suppressWarnings(tryCatch(
+      socketConnection("127.0.0.1", port, open = "r+b"),
+      error = \(e) NULL
+    ))
+    if (!is.null(con)) {
+      close(con)
+      break
+    }
+    Sys.sleep(0.05)
+  }
+  p
 }
 
 # Start an apachebench test
@@ -75,7 +88,6 @@ test_that("Basic traffic test", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-  Sys.sleep(1)
 
   bench <- start_ab(port, "/")
   bench$wait(20000)
@@ -92,7 +104,6 @@ test_that("Two concurrent", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/")
@@ -119,8 +130,6 @@ test_that("/header /sync endpoints", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/header")
@@ -146,8 +155,6 @@ test_that("/header /async endpoints", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/header")
@@ -174,8 +181,6 @@ test_that("/header /async-error endpoints", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/header")
@@ -202,8 +207,6 @@ test_that("/async /async-error endpoints", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/async")
@@ -230,8 +233,6 @@ test_that("/body-error /async-error endpoints", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/body-error")
@@ -258,8 +259,6 @@ test_that("static paths", {
   skip_if_not_possible()
   port <- randomPort()
   p <- start_app(port)
-
-  Sys.sleep(1)
   expect_true(p$is_alive())
 
   bench <- start_ab(port, "/static", n = 2000)

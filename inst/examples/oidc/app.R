@@ -12,7 +12,7 @@
 # For another provider, set OIDC_ISSUER and OIDC_CLIENT_ID, and register
 # http://127.0.0.1:8000/callback there as a redirect URL.
 #
-# The packages: install.packages(c("curl", "jose", "openssl")) and
+# The packages: install.packages(c("httr2", "jose", "openssl")) and
 # pak::pak("ricochet-rs/basecoat").
 
 library(doorbell)
@@ -26,24 +26,18 @@ callback_url <- paste0(app_url, "/callback")
 
 # The provider ----------------------------------------------------------------
 
-fetch_json <- function(url, form = NULL) {
-  handle <- curl::new_handle()
-  if (!is.null(form)) {
-    curl::handle_setopt(handle, copypostfields = encode_query(form))
-  }
-  res <- curl::curl_fetch_memory(url, handle)
-  if (res$status_code != 200) {
-    stop(url, " answered ", res$status_code, ": ", rawToChar(res$content))
-  }
-  yyjsonr::read_json_raw(res$content, arr_of_objs_to_df = FALSE)
-}
-
-encode_query <- function(values) {
-  paste0(names(values), "=", encodeURIComponent(unlist(values)), collapse = "&")
+# Send a request, and read the JSON in the answer. httr2 turns an error status
+# into an R error.
+fetch_json <- function(request) {
+  httr2::req_perform(request) |>
+    httr2::resp_body_raw() |>
+    yyjsonr::read_json_raw(arr_of_objs_to_df = FALSE)
 }
 
 # The provider describes its URLs in this document.
-provider <- fetch_json(paste0(issuer, "/.well-known/openid-configuration"))
+provider <- httr2::request(issuer) |>
+  httr2::req_url_path_append(".well-known/openid-configuration") |>
+  fetch_json()
 stopifnot(identical(provider$issuer, issuer))
 
 # 256 random bits, in the characters that a URL can have.
@@ -54,7 +48,7 @@ random_text <- function() {
 # The claims in an ID token, once its signature and contents are right.
 check_id_token <- function(token, nonce) {
   key_id <- jose::jwt_split(token)$header$kid
-  keys <- fetch_json(provider$jwks_uri)$keys
+  keys <- fetch_json(httr2::request(provider$jwks_uri))$keys
   key <- Filter(\(key) identical(key$kid, key_id), keys)
   if (length(key) != 1) {
     stop("The provider has no key ", key_id)
@@ -76,24 +70,23 @@ check_id_token <- function(token, nonce) {
 # finish_sign_in(). Someone who steals the code from the callback URL can't use
 # it, because only this browser's encrypted session has `verifier`.
 sign_in <- function() {
-  verifier <- random_text()
+  pkce <- httr2::oauth_flow_auth_code_pkce()
   state <- random_text()
   nonce <- random_text()
-  query <- encode_query(list(
+  url <- httr2::url_modify_query(
+    provider$authorization_endpoint,
     response_type = "code",
     client_id = client_id,
     redirect_uri = callback_url,
     scope = "openid profile email",
     state = state,
     nonce = nonce,
-    code_challenge = jose::base64url_encode(openssl::sha256(charToRaw(
-      verifier
-    ))),
-    code_challenge_method = "S256"
-  ))
-  redirect(paste0(provider$authorization_endpoint, "?", query)) |>
+    code_challenge = pkce$challenge,
+    code_challenge_method = pkce$method
+  )
+  redirect(url) |>
     clear_session() |>
-    set_session(verifier = verifier, state = state, nonce = nonce)
+    set_session(verifier = pkce$verifier, state = state, nonce = nonce)
 }
 
 finish_sign_in <- function(req) {
@@ -106,16 +99,15 @@ finish_sign_in <- function(req) {
   if (is.null(req$query$code)) {
     return(redirect("/") |> clear_session())
   }
-  tokens <- fetch_json(
-    provider$token_endpoint,
-    form = list(
+  tokens <- httr2::request(provider$token_endpoint) |>
+    httr2::req_body_form(
       grant_type = "authorization_code",
       code = req$query$code,
       redirect_uri = callback_url,
       client_id = client_id,
       code_verifier = started$verifier
-    )
-  )
+    ) |>
+    fetch_json()
   check_id_token(tokens$id_token, started$nonce)
   redirect("/profile") |>
     clear_session() |>
@@ -127,12 +119,13 @@ sign_out <- function(req) {
   if (is.null(provider$end_session_endpoint)) {
     return(redirect("/", status = 303L) |> clear_session())
   }
-  query <- encode_query(list(
+  url <- httr2::url_modify_query(
+    provider$end_session_endpoint,
     client_id = client_id,
     id_token_hint = req$session$id_token,
     post_logout_redirect_uri = paste0(app_url, "/")
-  ))
-  redirect(paste0(provider$end_session_endpoint, "?", query), status = 303L) |>
+  )
+  redirect(url, status = 303L) |>
     clear_session()
 }
 

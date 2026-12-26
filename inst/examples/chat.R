@@ -11,9 +11,11 @@ page <- '<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Chat</title>
   <style>
-    body { font-family: system-ui; max-width: 40rem; margin: 2rem auto; }
+    body { font-family: system-ui; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+    li { overflow-wrap: anywhere; }
     form { display: flex; gap: .5rem; }
     input { flex: 1; padding: .4rem; }
   </style>

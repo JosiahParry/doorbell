@@ -138,8 +138,7 @@ write_json <- function(x) {
   }
   json <- yyjsonr::write_json_raw(x, opts = list(auto_unbox = TRUE))
   # yyjsonr includes the C string's final NUL.
-  n <- length(json)
-  if (n > 0 && json[[n]] == 0) json[seq_len(n - 1L)] else json
+  drop_nul(json)
 }
 
 json_types <- c(

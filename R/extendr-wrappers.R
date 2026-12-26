@@ -35,9 +35,15 @@ open_cookie <- function(name, value, secret) .Call(wrap__open_cookie, name, valu
 random_key <- function() .Call(wrap__random_key)
 
 #' Can yyjsonr write `x`? Version 0.1.22 crashes on a one-dimensional array
-#' and fails on latin1 text and on a data frame without columns.
+#' and fails on latin1 text, on a data frame without columns, and on types that
+#' JSON doesn't have. It writes a `POSIXlt` as a list of its fields.
 #' @noRd
 suits_json <- function(x) .Call(wrap__suits_json, x)
+
+#' `json` without the NUL that yyjsonr 0.1.22 adds. Subsetting in R builds an
+#' index as long as the text.
+#' @noRd
+drop_nul <- function(json) .Call(wrap__drop_nul, json)
 
 #' Does JSON text nest arrays and objects deeper than `limit`? yyjsonr overflows
 #' the C stack on deep nesting, which ends the R process.

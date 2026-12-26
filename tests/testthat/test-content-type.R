@@ -94,3 +94,9 @@ test_that("register_content_type() reports mistakes", {
     register_content_type(router(), "a/b", serialize = "x")
   })
 })
+
+test_that("JSON ends without the NUL byte from yyjsonr", {
+  expect_equal(write_json(1:2), charToRaw("[1,2]"))
+  json <- charToRaw("[1,2]")
+  expect_equal(drop_nul(json), json)
+})

@@ -115,6 +115,17 @@ fn can_write(x: &Robj) -> bool {
     List::try_from(x).is_ok_and(|list| list.values().all(|value| can_write(&value)))
 }
 
+/// `json` without the NUL that yyjsonr 0.1.22 adds. Subsetting in R builds an
+/// index as long as the text.
+/// @noRd
+#[extendr]
+fn drop_nul(json: Raw) -> Raw {
+    match json.as_slice().strip_suffix(&[0]) {
+        Some(text) => Raw::from_bytes(text),
+        None => json,
+    }
+}
+
 /// Does JSON text nest arrays and objects deeper than `limit`? yyjsonr overflows
 /// the C stack on deep nesting, which ends the R process.
 /// @noRd
@@ -234,6 +245,7 @@ fn ip_family(ip: &str) -> i32 {
 extendr_module! {
     mod util;
     fn suits_json;
+    fn drop_nul;
     fn nests_deeper;
     fn status_text;
     fn guess_type;

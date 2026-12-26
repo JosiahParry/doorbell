@@ -61,7 +61,7 @@ The server, invisibly. It has these methods:
 server <- router() |>
   route_get("/health", "ok") |>
   serve(port = 0, block = FALSE)
-#> Serving on <http://127.0.0.1:41089>
+#> Serving on <http://127.0.0.1:37965>
 
 response <- curl::curl_fetch_memory(paste0(server$url(), "/health"))
 rawToChar(response$content)

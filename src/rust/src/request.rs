@@ -10,7 +10,10 @@ use std::{
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
-use hyper::{HeaderMap, Method};
+use hyper::{
+    header::{HeaderName, HeaderValue},
+    HeaderMap, Method,
+};
 use tokio::sync::oneshot;
 
 use crate::{
@@ -50,6 +53,19 @@ pub struct RequestInner {
     pub reply: Mutex<Option<oneshot::Sender<Reply>>>,
 }
 
+/// hyper's headers are slices of its 8 KB read buffer. R can keep a request until
+/// the next garbage collection, and a clone would keep the buffer too.
+fn copy_headers(headers: &HeaderMap) -> HeaderMap {
+    headers
+        .iter()
+        .filter_map(|(name, value)| {
+            let name = HeaderName::from_bytes(name.as_str().as_bytes()).ok()?;
+            let value = HeaderValue::from_bytes(value.as_bytes()).ok()?;
+            Some((name, value))
+        })
+        .collect()
+}
+
 impl RequestInner {
     pub fn new(
         parts: &hyper::http::request::Parts,
@@ -69,7 +85,7 @@ impl RequestInner {
             method: parts.method.clone(),
             path,
             query,
-            headers: parts.headers.clone(),
+            headers: copy_headers(&parts.headers),
             local,
             peer,
             body: Mutex::new(Bytes::new()),

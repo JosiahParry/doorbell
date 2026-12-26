@@ -78,5 +78,7 @@ router() |>
   add_openapi("Cars", layers = list(signed_in_only))
 ```
 
+`signed_in_only()` is the layer from [Sessions and sign-in](sessions.html).
+
 The page loads its script from the internet.
 Use `page = NULL` to serve the document alone.

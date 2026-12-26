@@ -94,6 +94,8 @@ admins_only <- function(req, state) {
 }
 ```
 
+`find_user()` is your own function.
+
 `max_age` in `add_sessions()` sets how long a session lasts after its last change.
 
 ## Sign in with an identity provider
@@ -126,6 +128,7 @@ serve(app, port = 8080)
 ```
 
 It adds `/sign-in`, `/callback`, and `/sign-out`.
+Sign out with a form that has `method="post"`, because a link to `/sign-out` gets a 405 response.
 Register `http://127.0.0.1:8080/callback` with the provider as a redirect URL.
 
 `req$session$user` has what the provider says about the person, such as `name` and `email`.

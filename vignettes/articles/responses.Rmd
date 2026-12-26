@@ -48,14 +48,17 @@ curl localhost:8080/broken
 
 | Value | Response |
 | --- | --- |
-| a string | text |
+| a character vector | text, with one line for each element |
 | a list, data frame, or number | JSON |
 | tags from htmltools | HTML |
 | a raw vector | bytes |
 | `NULL` | empty, with status 204 |
 | a promise | its value, when it's ready |
 
-In JSON, a vector of length one is a single value.
+In JSON, `1L` becomes `1`, and `1` becomes `1.0`.
+A data frame loses its row names, so add them as a column if clients need them.
+
+A vector of length one is a single value.
 Wrap it in `I()` to make it an array:
 
 ```r
@@ -89,6 +92,7 @@ The browser then loads the next page with `GET`, and a reload doesn't send the f
 
 For HTML as a string, name the type with `response(page, content_type = "text/html")`.
 Escape what users wrote with `htmltools::htmlEscape()`, or build the page from htmltools tags, which do that for you.
+Put `HTML("<!doctype html>")` before `tags$html()` in a `tagList()`, because doorbell doesn't add it and browsers use old layout rules without it.
 
 ## Files and plots
 

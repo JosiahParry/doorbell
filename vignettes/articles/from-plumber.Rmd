@@ -96,7 +96,8 @@ plumber, the older package, has no such function in doorbell.
 | `res$status <- 201` | `response$status <- 201L` | `response(x, status = 201L)` |
 | `res$setHeader()` | `response$set_header()` | `set_header()` |
 | `@filter` | header handlers | `layers` in a route |
-| `@serializer csv` | `@serializer csv` | `register_content_type()` |
+| `@serializer csv` | `@serializer csv` | `register_content_type()`, then `response(x, content_type = "text/csv")` |
+| `@serializer png` | `@serializer png` | [write the plot to a file](responses.html#files-and-plots) |
 | `@assets ./www /` | `api_statics()` | `route_static("/", "www")` |
 | `pr_mount()` | `api_add_route()` | `nest_router()` |
 | `pr_set_error()` | | `set_error_handler()` |
@@ -114,9 +115,16 @@ plumber, the older package, has no such function in doorbell.
 - **JSON has single values.**
   plumber writes `list(a = 1L)` as `{"a":[1]}`, and doorbell writes `{"a":1}`.
   Use `I(1L)` for an array.
+- **Numbers keep their type.**
+  plumber writes `1` as `1`, and doorbell writes `1.0`.
+  Use `1L` for a whole number.
+- **Data frames lose their row names.**
+  plumber adds them as `_row`.
+  Add a column if clients need them.
 - **Filters are layers.**
   A plumber filter runs for every request and calls `forward()`.
   A layer runs for the routes that name it, and goes on unless it returns a response.
+  No setting adds a layer to every route, so name it on each one that needs it.
 - **Errors hide the message.**
   Clients get a plain 500 response, and the message appears in the R console.
 

@@ -44,7 +44,7 @@ ws.onopen = () => ws.send("The kettle is on");
 ## When to use one
 
 Use a WebSocket when the client and the server both send often, for example in a shared editor.
-If only the server sends, [event channels](streams.html) are less work and deliver to many clients faster.
+If only the server sends, [event channels](streams.html) are less work, and R publishes each message once for all clients.
 
 ## The connection
 
@@ -83,6 +83,8 @@ router() |>
     layers = list(signed_in_only)
   )
 ```
+
+`signed_in_only()` is the layer from [Sessions and sign-in](sessions.html).
 
 Layers run before the connection opens.
 A layer that returns a response refuses it.

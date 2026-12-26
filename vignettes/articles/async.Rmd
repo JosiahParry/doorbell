@@ -121,6 +121,9 @@ curl localhost:8080/repo
 #> {"status":200}
 ```
 
+httr2 has a function named `response()` too.
+After `library(httr2)`, write `doorbell::response()` for the one in doorbell.
+
 ## Jobs that need minutes
 
 Browsers and proxies give up on a request after a while.

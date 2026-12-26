@@ -3,6 +3,9 @@ title: Get started
 description: Write an app, run it, and send it requests.
 ---
 
+[Install doorbell](../index.html#installation) first.
+The guides use `%||%`, which needs R 4.4 or later.
+
 Save this as `app.R`:
 
 ```r

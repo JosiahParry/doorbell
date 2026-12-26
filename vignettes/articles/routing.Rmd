@@ -45,6 +45,7 @@ An exact path wins over one with a parameter, whatever the order you add them in
 A path that matches no route gets a 404 response.
 A known path with another method gets a 405 response.
 Neither uses R.
+`/books/` with a slash at the end is another path than `/books`.
 
 Use `route_fallback()` to write your own page for unknown paths.
 
@@ -85,7 +86,20 @@ The `Content-Type` of the request decides what `req$body` is:
 | anything else | a raw vector |
 
 A body that doesn't match its type gets a 400 response before your code uses it.
-doorbell doesn't check which fields a client sends, so check the ones you need.
+doorbell doesn't check which fields a client sends, so check the ones you need:
+
+```r
+check_book <- function(body) {
+  if (!is.list(body) || !is_string(body$title)) {
+    abort_request(422L, list(error = "`title` must be text"))
+  }
+}
+
+is_string <- function(x) is.character(x) && length(x) == 1
+```
+
+A JSON array of numbers or strings is a vector, and `$` fails on a vector.
+`is.list()` finds that first.
 
 A file in a form is a list of `name`, `type`, and `content`:
 
@@ -106,6 +120,8 @@ printf 'x,y\n1,2\n3,4\n' > points.csv
 curl localhost:8080/rows -F data=@points.csv
 #> {"file":"points.csv","rows":2}
 ```
+
+If somebody sends the form without choosing a file, `name` is `""` and `content` is empty.
 
 To read another format, such as CSV sent as the whole body, use `register_content_type()`.
 

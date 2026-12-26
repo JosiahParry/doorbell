@@ -70,6 +70,9 @@ publish_time <- function() {
 publish_time()
 ```
 
+A client that falls more than 256 events behind misses the oldest ones.
+`event_channel(capacity = 1000)` changes that number.
+
 A channel doesn't keep old events.
 A client sees what you publish after it connects, so load the current values with an ordinary request first.
 

@@ -139,7 +139,9 @@ seal_session <- function(response, ptr, sessions) {
   old <- if (!changes$clear) open_session(ptr, sessions)
   values <- merge_values(old, changes$values)
   values <- values[!vapply(values, is.null, NA)]
-  secure <- sessions$secure %||% is_https(ptr$header("x-forwarded-proto"))
+  scheme <- ptr$header("x-forwarded-proto")
+  secure <- sessions$secure %||%
+    (!is.null(scheme) && grepl("^\\s*https\\s*(,|$)", scheme))
   response <- change_response(response, function(x) {
     x$session <- NULL
     x
@@ -168,8 +170,4 @@ seal_session <- function(response, ptr, sessions) {
     secure = secure
   )
   add_cookie(response, cookie)
-}
-
-is_https <- function(scheme) {
-  !is.null(scheme) && grepl("^\\s*https\\s*(,|$)", scheme)
 }

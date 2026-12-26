@@ -53,19 +53,6 @@ pub struct RequestInner {
     pub reply: Mutex<Option<oneshot::Sender<Reply>>>,
 }
 
-/// hyper's headers are slices of its 8 KB read buffer. R can keep a request until
-/// the next garbage collection, and a clone would keep the buffer too.
-fn copy_headers(headers: &HeaderMap) -> HeaderMap {
-    headers
-        .iter()
-        .filter_map(|(name, value)| {
-            let name = HeaderName::from_bytes(name.as_str().as_bytes()).ok()?;
-            let value = HeaderValue::from_bytes(value.as_bytes()).ok()?;
-            Some((name, value))
-        })
-        .collect()
-}
-
 impl RequestInner {
     pub fn new(
         parts: &hyper::http::request::Parts,
@@ -78,6 +65,17 @@ impl RequestInner {
             Some(q) => format!("?{q}"),
             None => String::new(),
         };
+        // hyper's headers are slices of its 8 KB read buffer. R can keep a request
+        // until the next garbage collection, and a clone would keep the buffer too.
+        let headers = parts
+            .headers
+            .iter()
+            .filter_map(|(name, value)| {
+                let name = HeaderName::from_bytes(name.as_str().as_bytes()).ok()?;
+                let value = HeaderValue::from_bytes(value.as_bytes()).ok()?;
+                Some((name, value))
+            })
+            .collect();
         RequestInner {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             arrived: Instant::now(),
@@ -85,7 +83,7 @@ impl RequestInner {
             method: parts.method.clone(),
             path,
             query,
-            headers: copy_headers(&parts.headers),
+            headers,
             local,
             peer,
             body: Mutex::new(Bytes::new()),

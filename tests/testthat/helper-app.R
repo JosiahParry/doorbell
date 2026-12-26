@@ -166,7 +166,7 @@ http_date_string <- function(time) {
 
 # Serve a router for the rest of the calling test.
 local_app <- function(app, env = parent.frame()) {
-  server <- serve(app, port = 0, block = FALSE)
+  server <- suppressMessages(serve(app, port = 0, block = FALSE, open = FALSE))
   withr::defer(server$stop(), envir = env)
   server
 }

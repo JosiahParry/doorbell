@@ -4,7 +4,13 @@
 \alias{serve}
 \title{Start a server}
 \usage{
-serve(router, host = "127.0.0.1", port = 8080L, block = !interactive())
+serve(
+  router,
+  host = "127.0.0.1",
+  port = 8080L,
+  block = !interactive(),
+  open = interactive()
+)
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -16,6 +22,8 @@ from this computer only and \code{"0.0.0.0"} accepts them from any.}
 
 \item{block}{Bool. Keep serving until you interrupt R? If \code{FALSE}, \code{serve()}
 returns and the server answers requests whenever R is idle.}
+
+\item{open}{Bool. Open the app in a browser?}
 }
 \value{
 The server, invisibly. It has these methods:

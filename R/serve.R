@@ -6,6 +6,7 @@
 #' @param port Integer. Port to listen on, or `0` for any free port.
 #' @param block Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
 #'   returns and the server answers requests whenever R is idle.
+#' @param open Bool. Open the app in a browser?
 #' @return The server, invisibly. It has these methods:
 #' * `$url()`: the address to open
 #' * `$getPort()`: the port
@@ -26,16 +27,27 @@ serve <- function(
   router,
   host = "127.0.0.1",
   port = 8080L,
-  block = !interactive()
+  block = !interactive(),
+  open = interactive()
 ) {
+  if (!is.null(launch$active)) {
+    host <- launch$host %||% host
+    port <- launch$port %||% port
+    block <- TRUE
+    open <- FALSE
+  }
   check_router(router)
   check_string(host)
   check_number_whole(port, min = 0, max = 65535)
   check_bool(block)
+  check_bool(open)
   server <- RouterServer$new(router, host, port, current_env())
+  cli::cli_inform("Serving on {.url {server$url()}}")
+  if (open) {
+    utils::browseURL(server$url())
+  }
   if (block) {
     on.exit(server$stop())
-    cli::cli_inform("Serving on {.url {server$url()}}")
     service(0)
   }
   invisible(server)

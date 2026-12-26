@@ -108,7 +108,8 @@ fn can_write(x: &Robj) -> bool {
     if x.is_empty() {
         return !x.inherits("data.frame");
     }
-    if x.is_object() && x.inherits("POSIXlt") {
+    // It has 9 to 11 fields, and `inherits()` costs more than the length.
+    if matches!(x.len(), 9..=11) && x.inherits("POSIXlt") {
         return false;
     }
     List::try_from(x).is_ok_and(|list| list.values().all(|value| can_write(&value)))

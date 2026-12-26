@@ -357,7 +357,7 @@ dependencies = [
 [[package]]
 name = "extendr-api"
 version = "0.9.0"
-source = "git+https://github.com/extendr/extendr#f9ce13add3fcf4d31373c551de995c7490a79ec9"
+source = "git+https://github.com/extendr/extendr#0c4135be75051879173d9aef1a57eee35c156282"
 dependencies = [
  "extendr-ffi",
  "extendr-macros",
@@ -369,12 +369,12 @@ dependencies = [
 [[package]]
 name = "extendr-ffi"
 version = "0.9.0"
-source = "git+https://github.com/extendr/extendr#f9ce13add3fcf4d31373c551de995c7490a79ec9"
+source = "git+https://github.com/extendr/extendr#0c4135be75051879173d9aef1a57eee35c156282"
 
 [[package]]
 name = "extendr-macros"
 version = "0.9.0"
-source = "git+https://github.com/extendr/extendr#f9ce13add3fcf4d31373c551de995c7490a79ec9"
+source = "git+https://github.com/extendr/extendr#0c4135be75051879173d9aef1a57eee35c156282"
 dependencies = [
  "lazy_static",
  "proc-macro2",

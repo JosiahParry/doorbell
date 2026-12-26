@@ -312,6 +312,9 @@ route_websocket <- function(
 #' `.Renviron` and the targets of symbolic links. Use a directory that contains
 #' only public files.
 #'
+#' Browsers can show an old copy of a file for a while. To make them ask each
+#' time whether it changed, use `headers = list("Cache-Control" = "no-cache")`.
+#'
 #' @inheritParams route
 #' @param path String. The path where the files start, such as `"/assets"`.
 #' @param dir String. The directory.

@@ -79,7 +79,7 @@ add_openapi <- function(
 #' router() |>
 #'   route_get(
 #'     "/cars",
-#'     \(req) head(mtcars, as.integer(req$query$n)),
+#'     \(req) head(mtcars, as.integer(req$query$n %||% "2")),
 #'     docs = describe_route(
 #'       "List cars",
 #'       query = list(n = 2L),

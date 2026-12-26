@@ -31,7 +31,9 @@ list. It needs \code{\link[=add_sessions]{add_sessions()}}.
 
 The \code{Content-Type} decides what \code{req$body} is:
 \itemize{
-\item JSON: the R object from \code{\link[yyjsonr:read_json_raw]{yyjsonr::read_json_raw()}}
+\item JSON: the R object from \code{\link[yyjsonr:read_json_raw]{yyjsonr::read_json_raw()}}. An object is a named
+list, an array of numbers or strings is a vector, and an array of objects is
+a data frame. \code{$} fails on a vector, so check \code{is.list(req$body)} first.
 \item a form: a named list. A text field is a string, and a repeated field is a
 longer vector. A file is a list of \code{name}, \code{type} and \code{content}, a raw
 vector. A field with several files is a list of those.

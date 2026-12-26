@@ -58,7 +58,8 @@ Without a \code{content_type}, the body decides it: text is \code{text/plain},
 With one, doorbell writes the body in that format. It can write JSON and
 HTML, and what you add with \code{\link[=register_content_type]{register_content_type()}}. It sends text and raw
 vectors as they are, so you can also write the body yourself. In JSON, a
-vector of length one is a single value. Use \code{\link[=I]{I()}} to make it an array.
+vector of length one is a single value. Use \code{\link[base:I]{base::I()}} to make it an array.
+\code{1L} becomes \code{1}, and \code{1} becomes \code{1.0}. A data frame loses its row names.
 }
 
 \examples{

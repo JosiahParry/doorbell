@@ -22,7 +22,9 @@
 #'
 #' @section The body:
 #' The `Content-Type` decides what `req$body` is:
-#' * JSON: the R object from [yyjsonr::read_json_raw()]
+#' * JSON: the R object from [yyjsonr::read_json_raw()]. An object is a named
+#'   list, an array of numbers or strings is a vector, and an array of objects is
+#'   a data frame. `$` fails on a vector, so check `is.list(req$body)` first.
 #' * a form: a named list. A text field is a string, and a repeated field is a
 #'   longer vector. A file is a list of `name`, `type` and `content`, a raw
 #'   vector. A field with several files is a list of those.

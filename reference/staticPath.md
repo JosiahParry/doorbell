@@ -37,7 +37,7 @@ excludeStaticPath()
 'Rust' serves the files, so they load while R is busy.
 `excludeStaticPath()` sends a path inside a served directory to R instead.
 
-An option that is `NULL` has the value in [`staticPathOptions()`](staticPathOptions.md).
+If an option is `NULL`, doorbell uses the value in [`staticPathOptions()`](staticPathOptions.md).
 
 ## Value
 

@@ -1,7 +1,7 @@
 # Requests
 
 A [`route()`](route.md) handler or layer that names a `req` argument receives the
-request. doorbell reads a part of it when you ask for it.
+request. doorbell reads each part only when you ask for it.
 
 ## Details
 

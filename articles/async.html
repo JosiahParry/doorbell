@@ -144,8 +144,8 @@
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/time"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html">Sys.time</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<p><code>/simulate</code> needs a second.
-Four of them at the same time also need about a second, and <code>/time</code> answers at once while they run:</p>
+<p>One request to <code>/simulate</code> needs about a second, and so do four at the same time.
+<code>/time</code> answers at once while they run:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="cf">for</span> i <span class="kw">in</span> 1 2 3 4<span class="kw">;</span> <span class="cf">do</span> <span class="ex">curl</span> <span class="at">-s</span> <span class="st">'localhost:8080/simulate?n=10'</span> <span class="at">-o</span> /dev/null <span class="kw">&amp;</span> <span class="cf">done</span></span>
 <span id="cb2-2"><span class="ex">curl</span> <span class="at">-s</span> <span class="at">-o</span> /dev/null <span class="at">-w</span> <span class="st">'%{http_code}\n'</span> <span class="at">--max-time</span> 0.5 localhost:8080/time</span>
 <span id="cb2-3"><span class="co">#&gt; 200</span></span>
@@ -153,8 +153,7 @@ Four of them at the same time also need about a second, and <code>/time</code> a
 <p><code>daemons(4)</code> starts four more R processes, and <code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> runs code in one of them.
 It returns a promise, a value that arrives later, and doorbell sends the response when it does.</p>
 <h2 id="what-blocks-r">What blocks R</h2>
-<p>R runs one function at a time.
-While a handler computes, the others wait:</p>
+<p>R runs one function at a time, so while a handler computes, the others wait:</p>
 <div class="table-scroll"><table class="table">
 <thead><tr>
 <th>In a handler</th>
@@ -178,14 +177,13 @@ While a handler computes, the others wait:</p>
 </tr>
 </tbody>
 </table></div>
-<p>A handler that needs a few milliseconds is fine.
-Move work out of R when it needs longer than you want the next visitor to wait.
+<p>You don't have to move a handler that needs a few milliseconds.
+Move one that would keep the next visitor waiting too long.
 If every visitor gets the same answer, <a href="caching.html">cache it</a> instead, which is simpler.</p>
 <h2 id="work-in-another-process">Work in another process</h2>
 <p>The code in <code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> runs in a fresh R process.
 It doesn't see your variables or packages, so pass the values it needs, and write <code>pkg::fun()</code>.</p>
-<p>A database connection can't move to another process.
-Open one there.</p>
+<p>You can't pass a database connection to another process, so open one there.</p>
 <p>Load large objects once for each process with <code><a href="https://mirai.r-lib.org/reference/everywhere.html">everywhere()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://mirai.r-lib.org/reference/everywhere.html">everywhere</a></span><span class="op">(</span><span class="va">model</span> <span class="op">&lt;&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span>, <span class="va">mtcars</span><span class="op">)</span><span class="op">)</span></span>
@@ -209,7 +207,7 @@ Open one there.</p>
 <span>  <span class="fu"><a href="https://mirai.r-lib.org/reference/mirai.html">mirai</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu">promises</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/promises/reference/then.html">then</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>An error in the other process becomes an error of the handler, so <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> answers it.</p>
+<p>If the code in the other process fails, doorbell treats that as an error in the handler, and <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> applies.</p>
 <h2 id="call-another-api">Call another API</h2>
 <p><code><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">httr2::req_perform_promise()</a></code> waits without blocking R, and needs no other process:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">

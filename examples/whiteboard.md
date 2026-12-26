@@ -1,10 +1,10 @@
 # whiteboard.R
 
-Draw together. Every line goes over a WebSocket to R, which sends it to the other people on the board.
+A shared whiteboard. Every line you draw goes over a WebSocket to R, which sends it to the other people on the board.
 
 ```r
-# Draw together. Every line goes over a WebSocket to R, which sends it to the
-# other people on the board.
+# A shared whiteboard. Every line you draw goes over a WebSocket to R, which
+# sends it to the other people on the board.
 #
 #   Rscript -e 'source(system.file("examples/whiteboard.R", package = "doorbell"))'
 #

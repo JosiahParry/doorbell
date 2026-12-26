@@ -21,7 +21,7 @@
 - [dashboard.R](dashboard.md): A dashboard that updates itself. R measures once a second, and an event channel sends the numbers to every open page.
 - [chat.R](chat.md): A chat page. The browser sends messages with ordinary POST requests, and an event channel broadcasts each one to every open page.
 - [websocket.R](websocket.md): Rooms over WebSockets. A message goes to everyone in the same room.
-- [whiteboard.R](whiteboard.md): Draw together. Every line goes over a WebSocket to R, which sends it to the other people on the board.
+- [whiteboard.R](whiteboard.md): A shared whiteboard. Every line you draw goes over a WebSocket to R, which sends it to the other people on the board.
 - [stream.R](stream.md): Two streams: a large export in chunks, and a clock with server-sent events.
 
 ## Run slow work

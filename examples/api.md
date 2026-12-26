@@ -18,7 +18,7 @@ library(doorbell)
 tasks <- list()
 next_id <- 1L
 
-# What the documentation shows. The handlers send the errors too.
+# Examples for the documentation. The handlers send the errors too.
 example <- list(id = 1L, title = "Water the plants", done = FALSE)
 no_task <- list(error = "No such task")
 no_title <- list(error = "`title` must be a string")

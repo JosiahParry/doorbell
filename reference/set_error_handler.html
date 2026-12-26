@@ -243,8 +243,8 @@ condition, and returns what a <code><a href="route.html">route()</a></code> hand
 <code><a href="abort_request.html">abort_request()</a></code>, or for a path that matches no route, which
 <code><a href="route_fallback.html">route_fallback()</a></code> answers.
 </p>
-<p>If the function fails, doorbell logs both errors.
-The client gets the plain 500.
+<p>If the function fails too, the client gets the plain 500. doorbell logs both
+errors.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the handler set.

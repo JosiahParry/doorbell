@@ -171,8 +171,7 @@ The handler registers what happens next:</p>
 <li>
 <code>ws$close()</code> ends the connection.</li>
 </ul>
-<p>Forget the connection in <code>onClose()</code>, as <code>join_room()</code> does.
-Otherwise the list grows forever.</p>
+<p>Remove the connection from your list in <code>onClose()</code>, as <code>join_room()</code> does, or the list grows forever.</p>
 <p>Send lists as JSON text:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">send_json</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">ws</span>, <span class="va">value</span><span class="op">)</span> <span class="op">{</span></span>
@@ -191,11 +190,10 @@ If the handler trusts a cookie or a session, name the sites that may connect:</p
 <span>    layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">signed_in_only</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
 <p><code>signed_in_only()</code> is the layer from <a href="sessions.html">Sessions and sign-in</a>.</p>
-<p>Layers run before the connection opens.
-A layer that returns a response refuses it.</p>
+<p>Layers run before the connection opens, and a layer that returns a response refuses it.</p>
 <h2 id="slow-clients">Slow clients</h2>
 <p><code>ws$send()</code> returns at once and keeps the message until the client reads it.
-Before you send a lot, check <code>ws$buffered()</code>, the number of bytes that wait.</p>
+Before you send a lot, check <code>ws$buffered()</code>, the number of bytes that the client hasn't read yet.</p>
   <p class="next">
     Next: 
     <a href="async.html">Async work</a>

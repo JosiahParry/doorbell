@@ -193,8 +193,8 @@
 </table></div>
 <p>In JSON, <code>1L</code> becomes <code>1</code>, and <code>1</code> becomes <code>1.0</code>.
 A data frame loses its row names, so add them as a column if clients need them.</p>
-<p>A vector of length one is a single value.
-Wrap it in <code><a href="https://rdrr.io/r/base/AsIs.html">I()</a></code> to make it an array:</p>
+<p>doorbell writes a vector of length one as a single value.
+To send an array, wrap it in <code><a href="https://rdrr.io/r/base/AsIs.html">I()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/one"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>tags <span class="op">=</span> <span class="st">"a"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -212,14 +212,14 @@ Wrap it in <code><a href="https://rdrr.io/r/base/AsIs.html">I()</a></code> to ma
 <span>  <span class="fu"><a href="../reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/"</span>, status <span class="op">=</span> <span class="fl">303L</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/set_header.html">set_cookie</a></span><span class="op">(</span><span class="st">"theme"</span>, <span class="va">req</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">theme</span>, max_age <span class="op">=</span> <span class="fl">86400</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>After a form, redirect with status 303.
-The browser then loads the next page with <code>GET</code>, and a reload doesn't send the form again.</p>
+<p>After somebody submits a form, redirect with status 303.
+The browser then loads the next page with <code>GET</code>, so a reload doesn't send the form again.</p>
 <p>For HTML as a string, name the type with <code>response(page, content_type = "text/html")</code>.
 Escape what users wrote with <code><a href="https://rstudio.github.io/htmltools/reference/htmlEscape.html">htmltools::htmlEscape()</a></code>, or build the page from htmltools tags, which do that for you.
 Put <code>HTML("&lt;!doctype html&gt;")</code> before <code>tags$html()</code> in a <code>tagList()</code>, because doorbell doesn't add it and browsers use old layout rules without it.</p>
 <h2 id="files-and-plots">Files and plots</h2>
 <p><code><a href="../reference/response.html">response_file()</a></code> sends a file without reading it into R.
-Its <code>download</code> argument makes the browser save the file.</p>
+Set <code>download</code> to make the browser save the file.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plot_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".png"</span><span class="op">)</span></span>
@@ -239,10 +239,10 @@ Its <code>download</code> argument makes the browser save the file.</p>
 <span id="cb7-2"><span class="co">#&gt; image/png</span></span></code></pre></div>
 <h2 id="errors">Errors</h2>
 <p>Use <code><a href="../reference/abort_request.html">abort_request()</a></code> when the client made the mistake.
-It stops the handler from any depth, so a function such as <code>find_plant()</code> can call it for you.</p>
-<p>An error in your code sends status 500 without the message, because the message can contain private details.
-doorbell prints the message in the R console.
-<code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> replaces that response, for example to send JSON or to log more.</p>
+It stops the handler, even if you call it in a function that the handler uses.</p>
+<p>If your code fails, the client gets a plain 500 response.
+The error message can contain private details, so doorbell prints it only in the R console.
+Use <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> to change that response, for example to send JSON, or to log more.</p>
   <p class="next">
     Next: 
     <a href="layers-and-state.html">Layers and state</a>

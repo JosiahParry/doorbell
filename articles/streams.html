@@ -153,7 +153,7 @@
 <span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
 <p>Open <code>http://127.0.0.1:8080</code> in two windows, and send an order:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="ex">curl</span> localhost:8080/orders <span class="at">-d</span> item=tea</span></code></pre></div>
-<p>It appears in both.</p>
+<p>The order appears in both windows.</p>
 <h2 id="which-one-to-use">Which one to use</h2>
 <div class="table-scroll"><table class="table">
 <thead><tr>
@@ -184,7 +184,7 @@ A browser reconnects by itself, and the client can still send with ordinary requ
 <h2 id="event-channels">Event channels</h2>
 <p>Pass the channel to a route instead of a function.
 <code>publish()</code> sends an event to every client.
-R does that work once, and Rust delivers it, whether there is one client or ten thousand.</p>
+R does that work once, even for ten thousand clients, and Rust delivers the event.</p>
 <p>You can publish from anywhere in the app: a handler, a timer, or the console.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">publish_time</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
@@ -227,7 +227,7 @@ A client sees what you publish after it connects, so load the current values wit
 <span id="cb5-8"><span class="co">#&gt; event: progress</span></span>
 <span id="cb5-9"><span class="co">#&gt; data: {"step":3}</span></span>
 <span id="cb5-10"><span class="co">#&gt;</span></span></code></pre></div>
-<p>Never wait with <code><a href="https://rdrr.io/r/base/Sys.sleep.html">Sys.sleep()</a></code> in a stream, because it stops R for everybody.
+<p>Never call <code><a href="https://rdrr.io/r/base/Sys.sleep.html">Sys.sleep()</a></code> in a stream, because everybody else has to wait too.
 Schedule the next step with <code><a href="https://later.r-lib.org/reference/later.html">later::later()</a></code>, and stop when <code>stream$is_open()</code> is <code>FALSE</code>.</p>
 <h2 id="large-responses">Large responses</h2>
 <p><code><a href="../reference/stream_response.html">stream_response()</a></code> sends bytes or text in parts, so R never keeps the whole response in memory:</p>
@@ -255,7 +255,7 @@ Schedule the next step with <code><a href="https://later.r-lib.org/reference/lat
 <div class="sourceCode" id="cb7"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb7-1"><span class="ex">curl</span> <span class="at">-s</span> localhost:8080/rows <span class="kw">|</span> <span class="fu">wc</span> <span class="at">-l</span> <span class="kw">|</span> <span class="fu">tr</span> <span class="at">-d</span> <span class="st">' '</span></span>
 <span id="cb7-2"><span class="co">#&gt; 100000</span></span></code></pre></div>
 <p><code>stream$buffered()</code> counts the bytes that the client hasn't received.
-Without that check, a slow client fills the memory of the server.</p>
+Without that check, a slow client can fill the server's memory.</p>
   <p class="next">
     Next: 
     <a href="websockets.html">WebSockets</a>

@@ -57,8 +57,8 @@ curl localhost:8080/broken
 In JSON, `1L` becomes `1`, and `1` becomes `1.0`.
 A data frame loses its row names, so add them as a column if clients need them.
 
-A vector of length one is a single value.
-Wrap it in `I()` to make it an array:
+doorbell writes a vector of length one as a single value.
+To send an array, wrap it in `I()`:
 
 ```r
 router() |>
@@ -86,8 +86,8 @@ remember_theme <- function(req) {
 }
 ```
 
-After a form, redirect with status 303.
-The browser then loads the next page with `GET`, and a reload doesn't send the form again.
+After somebody submits a form, redirect with status 303.
+The browser then loads the next page with `GET`, so a reload doesn't send the form again.
 
 For HTML as a string, name the type with `response(page, content_type = "text/html")`.
 Escape what users wrote with `htmltools::htmlEscape()`, or build the page from htmltools tags, which do that for you.
@@ -96,7 +96,7 @@ Put `HTML("<!doctype html>")` before `tags$html()` in a `tagList()`, because doo
 ## Files and plots
 
 `response_file()` sends a file without reading it into R.
-Its `download` argument makes the browser save the file.
+Set `download` to make the browser save the file.
 
 ```r
 plot_cars <- function() {
@@ -123,8 +123,8 @@ curl -s -o plot.png -w '%{content_type}\n' localhost:8080/plot.png
 ## Errors
 
 Use `abort_request()` when the client made the mistake.
-It stops the handler from any depth, so a function such as `find_plant()` can call it for you.
+It stops the handler, even if you call it in a function that the handler uses.
 
-An error in your code sends status 500 without the message, because the message can contain private details.
-doorbell prints the message in the R console.
-`set_error_handler()` replaces that response, for example to send JSON or to log more.
+If your code fails, the client gets a plain 500 response.
+The error message can contain private details, so doorbell prints it only in the R console.
+Use `set_error_handler()` to change that response, for example to send JSON, or to log more.

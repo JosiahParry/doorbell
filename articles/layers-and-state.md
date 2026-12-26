@@ -40,8 +40,9 @@ curl localhost:8080/cars -H 'authorization: Bearer secret'
 ## Layers
 
 `layers` are functions that run in order before the handler.
-A layer that returns `NULL` lets the request go on.
-One that returns a `response()`, or calls `abort_request()`, stops the request there.
+If a layer returns `NULL`, the request continues.
+If it returns a `response()` or calls `abort_request()`, doorbell sends that and skips the rest.
+
 Any other value is an error, so a mistake in a check can't let a request through.
 
 A layer can store a value in `req` for the next layers and the handler:
@@ -59,8 +60,8 @@ admins_only <- function(req) {
 }
 ```
 
-The `NULL` at the end matters, because an assignment in R returns its value.
-`find_user()` is your own function.
+An assignment in R returns its value, so `add_user()` needs the `NULL` at the end.
+You write `find_user()` yourself.
 
 Layers also guard WebSockets and [event channels](streams.md).
 
@@ -94,10 +95,9 @@ Files from `route_static()` don't use layers either.
 `add_state()` stores what the whole app needs: a connection, a model, a key.
 Handlers and layers that name `state` receive it as a list.
 
-State is the same for every request.
-What belongs to one visitor goes in the [session](sessions.md).
+Every request gets the same state, so keep what belongs to one visitor in the [session](sessions.md).
 
-A handler can also read a variable from the script, and in a small app that is fine.
+In a small app, it's fine for a handler to read a variable from the script.
 Use state when handlers are in other files, or when tests need another database:
 
 ```r
@@ -133,8 +133,7 @@ curl localhost:8080/visits
 #> {"visits":2}
 ```
 
-R loses the counter when it stops, and each copy of the app has its own.
-Keep what matters in a database.
+The counter is gone when R stops, and each copy of the app has its own, so keep anything important in a database.
 
 ## Requests from other sites
 

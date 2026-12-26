@@ -25,8 +25,8 @@ It covers every route in the router, and those of routers you add with
 [`abort_request()`](abort_request.md), or for a path that matches no route, which
 [`route_fallback()`](route_fallback.md) answers.
 
-If the function fails, doorbell logs both errors.
-The client gets the plain 500.
+If the function fails too, the client gets the plain 500. doorbell logs both
+errors.
 
 ## Value
 

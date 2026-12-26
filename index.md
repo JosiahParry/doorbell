@@ -79,13 +79,11 @@ router() |>
   route_get("/report", \() summarise_sales(), cache = 60)
 ```
 
-R runs the handler once a minute, however many clients ask.
-Rust answers everyone else from memory.
+R runs the handler at most once a minute, and Rust answers every other request from memory.
 
 ## Stream events
 
-An event channel sends each message to every connected browser.
-R publishes once, and Rust delivers it.
+An event channel sends each message to every connected browser, and R publishes it only once.
 
 ```r
 news <- event_channel()
@@ -98,14 +96,15 @@ news$publish("The kettle is on", event = "headline")
 news$publish(list(room = "kitchen", cups = 3), event = "order")
 ```
 
-Text stays text, and other objects become JSON.
+doorbell sends text as it is, and lists and data frames as JSON.
 
 `stream_events()` sends events to one client, `stream_response()` sends a large response in chunks, and `route_websocket()` accepts WebSocket connections.
 
 ## Check requests before a handler runs
 
 `layers` are functions that run in order before a route's handler.
-A layer that returns `NULL` lets the request go on, and one that returns a response stops it there.
+If a layer returns `NULL`, the request continues.
+If it returns a response, doorbell sends that and skips the handler.
 
 ```r
 check_token <- function(req) {
@@ -120,7 +119,7 @@ router() |>
   serve()
 ```
 
-`set_error_handler()` sets the function that answers when a handler fails.
+Use `set_error_handler()` to choose what clients get when a handler fails.
 
 ## Sign people in
 
@@ -153,11 +152,11 @@ router() |>
   serve()
 ```
 
-The page with the form at `/sign-in`, the connection `db`, and `check_password()` are yours to write.
+You write the page with the form at `/sign-in`, the connection `db`, and `check_password()`.
 `sign-in.R` in the examples is a complete app.
 
-The app reads the user once, at sign-in, and the session remembers them.
-A session can't be revoked, so look the user up again where that matters, such as in a layer for admin pages.
+This app looks the user up once, when they sign in, and keeps them in the session.
+You can't revoke a session, so where that matters, such as on admin pages, look the user up again in a layer.
 
 `add_oidc()` signs people in with Google, Okta, Keycloak, and other identity providers.
 
@@ -189,7 +188,7 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 The table shows the faster mode of each server.
 
 The [comparison](https://github.com/JosiahParry/doorbell/blob/main/bench/README.md) runs the same app in plumber, plumber2, fiery, and ambiorix too.
-It also shows where doorbell isn't ahead, such as memory.
+It also shows where doorbell is behind, such as memory.
 
 ## Learn more
 

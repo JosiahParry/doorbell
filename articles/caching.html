@@ -142,14 +142,12 @@ For the next minute, Rust answers from memory:</p>
 <span id="cb2-3"><span class="co">#&gt; 200</span></span></code></pre></div>
 <p>If a hundred clients ask at the same time, R runs the handler once and all of them get the answer.</p>
 <h2 id="what-doorbell-caches">What doorbell caches</h2>
-<p>doorbell keeps one response for each path, query string, and <code>Accept</code> header.
-It keeps only successful responses to <code>GET</code>.
+<p>doorbell caches successful responses to <code>GET</code>, one for each path, query string, and <code>Accept</code> header.
 It doesn't cache a response that sets a cookie, varies by a header other than <code>Accept</code>, or has a <code>Cache-Control</code> header of <code>no-store</code>, <code>no-cache</code>, or <code>private</code>.
 A request with an <code>Authorization</code> header always runs the handler.</p>
-<p>Never cache a handler that depends on who asks, such as one that reads a cookie or the session.
-Everybody would see the page of the first visitor.</p>
+<p>Never cache a handler that depends on who asks, such as one that reads a cookie or the session, because everybody would see the first visitor's page.</p>
 <p><code>cache = Inf</code> keeps a response until the server stops.
-There is no way to remove one entry, so choose a time that you can wait for new data.</p>
+You can't remove a single response, so think about how long you can wait for new data.</p>
 <h2 id="what-costs-r-time">What costs R time</h2>
 <p>From cheapest to most expensive:</p>
 <ul>

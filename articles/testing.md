@@ -41,8 +41,7 @@ test_that("find_user() refuses an unknown id", {
 })
 ```
 
-These tests are fast and need no server.
-Most of your tests can look like this.
+These tests are fast because they need no server, and most of your tests can look like this.
 
 ## Test the whole app
 
@@ -94,8 +93,8 @@ test_that("GET /users/8 is a 404", {
 })
 ```
 
-`httr2::req_perform()` and `curl::curl_fetch_memory()` don't work here.
-They block R, so the handler never runs and the test waits forever.
+`httr2::req_perform()` and `curl::curl_fetch_memory()` don't work here, because they block R.
+The handler never runs, and the test waits forever.
 
 ## Use another database
 
@@ -121,4 +120,4 @@ test_that("a new database has no tables", {
 ## Test in the browser
 
 For pages, start the app in another process with `callr::r_bg()`, and open its URL with [`chromote`](https://rstudio.github.io/chromote/).
-A blocking client is fine then, because the app has an R process of its own.
+There you can use a client that blocks R, because the app has an R process of its own.

@@ -320,9 +320,10 @@ calls R for that route.
 Use them for what several routes need, such as a check that somebody is
 signed in.
 </p>
-<p>A layer that returns <code>NULL</code> lets the request go on. One that returns a
-<code><a href="response.html">response()</a></code> or calls <code><a href="abort_request.html">abort_request()</a></code> stops it. Any other value is an error.
-If a layer returns a promise, doorbell waits for it.
+<p>If a layer returns <code>NULL</code>, the request continues. If it returns a
+<code><a href="response.html">response()</a></code> or calls <code><a href="abort_request.html">abort_request()</a></code>, doorbell sends that and skips the
+rest. Any other value is an error. If a layer returns a promise, doorbell
+waits for it.
 </p>
 <p>A layer can store a value for the next layers and the handler, as in
 <code>req$user &lt;- find_user(req)</code>. In R an assignment returns its value, so end that

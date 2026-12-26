@@ -19,11 +19,11 @@ add_state(router, ...)
 
 ## Details
 
-Every request sees the same values. Compute what differs between visitors,
-such as the user, from the [request](request.md).
+Every request gets the same values. Read what differs between visitors, such
+as the user, from the [request](request.md).
 
-Routers you add with [`nest_router()`](nest_router.md) get the values too, and their own come
-first.
+Routers you add with [`nest_router()`](nest_router.md) get the values too. If one of them has
+its own value with the same name, its handlers get that one.
 
 ## Value
 

@@ -56,8 +56,7 @@ The handler registers what happens next:
 - `ws$send(message)` sends a string or a raw vector.
 - `ws$close()` ends the connection.
 
-Forget the connection in `onClose()`, as `join_room()` does.
-Otherwise the list grows forever.
+Remove the connection from your list in `onClose()`, as `join_room()` does, or the list grows forever.
 
 Send lists as JSON text:
 
@@ -85,10 +84,9 @@ router() |>
 
 `signed_in_only()` is the layer from [Sessions and sign-in](sessions.md).
 
-Layers run before the connection opens.
-A layer that returns a response refuses it.
+Layers run before the connection opens, and a layer that returns a response refuses it.
 
 ## Slow clients
 
 `ws$send()` returns at once and keeps the message until the client reads it.
-Before you send a lot, check `ws$buffered()`, the number of bytes that wait.
+Before you send a lot, check `ws$buffered()`, the number of bytes that the client hasn't read yet.

@@ -116,14 +116,13 @@ docker build -t hello .
 docker run --rm -p 8080:8080 -e DOORBELL_SESSION_KEY hello
 ```
 
-A container needs `host = "0.0.0.0"`.
-With `"127.0.0.1"`, doorbell accepts only connections from inside it.
+In a container, use `host = "0.0.0.0"`.
+With `"127.0.0.1"`, doorbell accepts only connections from inside the container.
 
 ## HTTPS
 
-doorbell speaks HTTP.
-Put a proxy in front of it for HTTPS.
-ricochet has one already.
+doorbell speaks only HTTP, so put a proxy in front of it for HTTPS.
+ricochet already has one.
 
 [Caddy](https://caddyserver.com) needs three lines, and gets the certificate for you:
 

@@ -167,12 +167,12 @@ Other tools read it to create clients, tests, and forms.</p>
 The name of the handler becomes the summary, so <code>list_cars</code> becomes <code>List cars</code>.
 Give handlers names, because a lambda such as <code>\(req)</code> has none.</p>
 <p>Use <code>docs = FALSE</code> to leave a route out.
-It still works, so this doesn't protect it.</p>
+That doesn't protect the route, which still works.</p>
 <h2 id="describe-the-rest-with-examples">Describe the rest with examples</h2>
 <p><code><a href="../reference/describe_route.html">describe_route()</a></code> adds the query, the body, and the responses.
 Write each as an example, and doorbell reads the types from it: <code>1L</code> is an integer, <code>1</code> is a number, and a data frame is an array of objects.</p>
-<p>The description doesn't check requests.
-Your handler still has to do that, and <a href="routing.html">Routing and requests</a> shows how.</p>
+<p>doorbell doesn't check requests against the description, so your handler still has to.
+<a href="routing.html">Routing and requests</a> shows how.</p>
 <h2 id="private-documentation">Private documentation</h2>
 <p>Pass <code>layers</code> to <code><a href="../reference/add_openapi.html">add_openapi()</a></code> to protect both the page and the document:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">

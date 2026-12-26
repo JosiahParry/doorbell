@@ -182,11 +182,11 @@ Create a key once:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_sessions.html">create_session_key</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Set it as the environment variable <code>DOORBELL_SESSION_KEY</code>, for example in <code>.Renviron</code>, and keep it out of Git.
-Several copies of one app need the same key.</p>
+If you run several copies of an app, give them the same key.</p>
 <h2 id="when-to-look-the-user-up-again">When to look the user up again</h2>
-<p>The app above reads the user once, when they sign in, and then trusts the session.
-That is fast, and right for a name or an email address.</p>
-<p>A cookie can't be revoked.
+<p>The app above looks the user up once, when they sign in, and then trusts the session.
+That is fast, and fine for a name or an email address.</p>
+<p>You can't revoke a cookie, though.
 If you delete an account or remove a role, the session still has the old values until it ends.
 For routes where that matters, look the user up in a layer:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
@@ -194,7 +194,7 @@ For routes where that matters, look the user up in a layer:</p>
 <span>  <span class="va">user</span> <span class="op">&lt;-</span> <span class="fu">find_user</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">session</span><span class="op">$</span><span class="va">user</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">user</span><span class="op">$</span><span class="va">role</span>, <span class="st">"admin"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">403L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p><code>find_user()</code> is your own function.</p>
+<p>You write <code>find_user()</code> yourself.</p>
 <p><code>max_age</code> in <code><a href="../reference/add_sessions.html">add_sessions()</a></code> sets how long a session lasts after its last change.</p>
 <h2 id="sign-in-with-an-identity-provider">Sign in with an identity provider</h2>
 <p><code><a href="../reference/add_oidc.html">add_oidc()</a></code> signs people in with Google, Okta, Keycloak, and other OpenID Connect providers.
@@ -226,11 +226,11 @@ Sign out with a form that has <code>method="post"</code>, because a link to <cod
 Register <code>http://127.0.0.1:8080/callback</code> with the provider as a redirect URL.</p>
 <p><code>req$session$user</code> has what the provider says about the person, such as <code>name</code> and <code>email</code>.
 Use <code>sub</code> as the id in your own tables, because it never changes.</p>
-<p>A provider says who somebody is, and your app decides what they can do.
-With Google, anybody with an account can sign in, so check the person before you show private data.</p>
+<p>The provider tells you who somebody is, and you decide what they can do.
+Anybody with a Google account can sign in with Google, so check the person before you show private data.</p>
 <h2 id="forms-from-other-sites">Forms from other sites</h2>
-<p>The session cookie isn't sent with a form that another site posts to your app.
-Change data with <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>, and never with <code>GET</code>, because a link on another site can open a <code>GET</code> route.</p>
+<p>Browsers don't send the session cookie with a form that another site posts to your app.
+A link on another site can still open a <code>GET</code> route, so change data only with <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code>.</p>
   <p class="next">
     Next: 
     <a href="static-files.html">Static files</a>

@@ -198,12 +198,11 @@ To start the app the way a platform does, run:</p>
 <span id="cb8-15"><span class="kw">CMD</span> [<span class="st">"Rscript"</span>, <span class="st">"app.R"</span>]</span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb9-1"><span class="ex">docker</span> build <span class="at">-t</span> hello .</span>
 <span id="cb9-2"><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 8080:8080 <span class="at">-e</span> DOORBELL_SESSION_KEY hello</span></code></pre></div>
-<p>A container needs <code>host = "0.0.0.0"</code>.
-With <code>"127.0.0.1"</code>, doorbell accepts only connections from inside it.</p>
+<p>In a container, use <code>host = "0.0.0.0"</code>.
+With <code>"127.0.0.1"</code>, doorbell accepts only connections from inside the container.</p>
 <h2 id="https">HTTPS</h2>
-<p>doorbell speaks HTTP.
-Put a proxy in front of it for HTTPS.
-ricochet has one already.</p>
+<p>doorbell speaks only HTTP, so put a proxy in front of it for HTTPS.
+ricochet already has one.</p>
 <p><a href="https://caddyserver.com">Caddy</a> needs three lines, and gets the certificate for you:</p>
 <pre class="text"><code>example.com {
   reverse_proxy 127.0.0.1:8080

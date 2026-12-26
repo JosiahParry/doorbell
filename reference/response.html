@@ -297,11 +297,13 @@ the body, or from the extension of a file.</p>
 'htmltools' tags are <code>text/html</code>, a raw vector is
 <code>application/octet-stream</code>, and any other object is <code>application/json</code>.
 </p>
-<p>With one, doorbell writes the body in that format. It can write JSON and
-HTML, and what you add with <code><a href="register_content_type.html">register_content_type()</a></code>. It sends text and raw
-vectors as they are, so you can also write the body yourself. In JSON, a
-vector of length one is a single value. Use <code><a href="https://rdrr.io/pkg/base/man/I.html">base::I()</a></code> to make it an array.
-<code>1L</code> becomes <code>1</code>, and <code>1</code> becomes <code>1.0</code>. A data frame loses its row names.
+<p>With a <code>content_type</code>, doorbell writes the body in that format: JSON, HTML,
+or one you added with <code><a href="register_content_type.html">register_content_type()</a></code>. It sends text and raw
+vectors as they are, so you can also write the body yourself.
+</p>
+<p>In JSON, a vector of length one is a single value, unless you wrap it in
+<code><a href="https://rdrr.io/pkg/base/man/I.html">base::I()</a></code> to make it an array. <code>1L</code> becomes <code>1</code>, and <code>1</code> becomes <code>1.0</code>. A
+data frame loses its row names.
 </p>
 <h2 id="see-also">See Also</h2>
 <p><code><a href="set_header.html">set_header()</a></code>, <code><a href="set_header.html">set_cookie()</a></code>, <code><a href="abort_request.html">abort_request()</a></code>

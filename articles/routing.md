@@ -39,16 +39,14 @@ curl localhost:8080/files/2026/notes.txt
 ## Paths
 
 `{name}` matches one part of a path, and `{*name}` matches the rest of it.
-An exact path wins over one with a parameter, whatever the order you add them in.
+If an exact path and one with a parameter both match, doorbell uses the exact one, even if you added it last.
 
-A path that matches no route gets a 404 response.
-A known path with another method gets a 405 response.
-Neither uses R.
-`/books/` with a slash at the end is another path than `/books`.
+An unknown path gets a 404 response, and a known path with another method gets a 405, both without calling R.
+A slash at the end counts, so `/books/` and `/books` are different paths.
 
 Use `route_fallback()` to write your own page for unknown paths.
 
-Add a method that has no function of its own with `route()`, which also accepts several methods:
+For any other method, or for several at once, use `route()`:
 
 ```r
 router() |>
@@ -57,8 +55,7 @@ router() |>
 
 ## Parameters and queries
 
-Values in `req$params` and `req$query` are strings.
-Convert them, and check the result:
+Values in `req$params` and `req$query` are strings, so convert them and check the result:
 
 ```r
 read_count <- function(req) {
@@ -70,8 +67,8 @@ read_count <- function(req) {
 }
 ```
 
-A missing name gives `NULL`.
-A repeated key such as `?tag=a&tag=b` gives a longer vector.
+If the client didn't send a value, you get `NULL`.
+If it repeats a key, as in `?tag=a&tag=b`, you get a vector of all the values.
 
 ## Bodies
 
@@ -84,7 +81,7 @@ The `Content-Type` of the request decides what `req$body` is:
 | `text/*` | a string |
 | anything else | a raw vector |
 
-A body that doesn't match its type gets a 400 response before your code uses it.
+If the body doesn't match its type, such as broken JSON, the client gets a 400 response when your code reads it.
 doorbell doesn't check which fields a client sends, so check the ones you need:
 
 ```r
@@ -97,8 +94,7 @@ check_book <- function(body) {
 is_string <- function(x) is.character(x) && length(x) == 1
 ```
 
-A JSON array of numbers or strings is a vector, and `$` fails on a vector.
-`is.list()` finds that first.
+A JSON array of numbers or strings arrives as a vector, and `$` fails on a vector, so check `is.list()` first.
 
 A file in a form is a list of `name`, `type`, and `content`:
 

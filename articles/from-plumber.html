@@ -162,8 +162,8 @@
 <span id="cb3-2"><span class="co">#&gt; {"id":"7"}</span></span>
 <span id="cb3-3"><span class="ex">curl</span> localhost:8080/sum <span class="at">-H</span> <span class="st">'content-type: application/json'</span> <span class="at">-d</span> <span class="st">'{"values": [1, 2, 3]}'</span></span>
 <span id="cb3-4"><span class="co">#&gt; {"total":6}</span></span></code></pre></div>
-<p>plumber reads comments, and doorbell is plain R code that you pipe together.
-<code>Rscript app.R</code> starts the API.</p>
+<p>plumber reads the comments above your functions.
+With doorbell, you pipe functions together and start the API with <code>Rscript app.R</code>.</p>
 <h2 id="plumber2">plumber2</h2>
 <p>plumber2 also has functions, so the code is closer:</p>
 <div class="compare">
@@ -279,33 +279,21 @@ plumber, the older package, has no such function in doorbell.</p>
 </table></div>
 <h2 id="what-works-differently">What works differently</h2>
 <ul>
-<li>
-<strong>Handlers name <code>req</code>, not each parameter.</strong>
-<code><a href="../reference/serve.html">serve()</a></code> stops with an error if a handler asks for <code>id</code>, and says to write <code>req$params$id</code>.</li>
-<li>
-<strong>Parameters are strings.</strong>
-Paths have no types such as <code>&lt;id:int&gt;</code>.
+<li>A handler names <code>req</code>, not each parameter.
+If it asks for <code>id</code>, <code><a href="../reference/serve.html">serve()</a></code> stops with an error that says to write <code>req$params$id</code>.</li>
+<li>Parameters are always strings, because paths have no types such as <code>&lt;id:int&gt;</code>.
 Convert values with <code><a href="https://rdrr.io/r/base/integer.html">as.integer()</a></code> and check the result.</li>
-<li>
-<strong>JSON has single values.</strong>
-plumber writes <code>list(a = 1L)</code> as <code>{"a":[1]}</code>, and doorbell writes <code>{"a":1}</code>.
+<li>plumber writes <code>list(a = 1L)</code> as <code>{"a":[1]}</code>, and doorbell writes <code>{"a":1}</code>.
 Use <code>I(1L)</code> for an array.</li>
-<li>
-<strong>Numbers keep their type.</strong>
-plumber writes <code>1</code> as <code>1</code>, and doorbell writes <code>1.0</code>.
+<li>plumber writes the number <code>1</code> as <code>1</code>, and doorbell writes <code>1.0</code>.
 Use <code>1L</code> for a whole number.</li>
-<li>
-<strong>Data frames lose their row names.</strong>
-plumber adds them as <code>_row</code>.
+<li>plumber adds the row names of a data frame as <code>_row</code>, and doorbell drops them.
 Add a column if clients need them.</li>
-<li>
-<strong>Filters are layers.</strong>
-A plumber filter runs for every request and calls <code><a href="https://rdrr.io/pkg/ambiorix/man/forward.html">forward()</a></code>.
-A layer returns <code>NULL</code> to go on, or a <code><a href="../reference/response.html">response()</a></code> to stop the request.
+<li>A plumber filter runs for every request and calls <code><a href="https://rdrr.io/pkg/ambiorix/man/forward.html">forward()</a></code>.
+In doorbell you write a layer, which returns <code>NULL</code> to continue or a <code><a href="../reference/response.html">response()</a></code> to stop the request.
 To cover several routes, put them in a router and give the layers to <code><a href="../reference/nest_router.html">nest_router()</a></code>.</li>
-<li>
-<strong>Errors hide the message.</strong>
-Clients get a plain 500 response, and the message appears in the R console.</li>
+<li>When a handler fails, clients get a plain 500 response.
+The error message appears only in the R console.</li>
 </ul>
 <h2 id="a-filter-as-a-layer">A filter as a layer</h2>
 <div class="compare">

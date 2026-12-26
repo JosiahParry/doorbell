@@ -66,7 +66,13 @@ The examples need R 4.4 or later.
 
 ## Build with AI
 
-<!-- mcp, llm, and chat- examples go here. -->
+| Example | What it shows |
+| :-- | :-- |
+| [llm-chat.R](llm-chat.R) | A chat with a language model that streams its answers |
+| [llm-extract.R](llm-extract.R) | An API that turns text into data with a language model |
+| [llm-fake-model.R](llm-fake-model.R) | A stand-in for a language model, to test without a key |
+| [mcp.R](mcp.R) | Tools for language models, behind a token and next to other routes |
+| [mcp-mcptools.R](mcp-mcptools.R) | The MCP server from the mcptools package |
 
 ## Run an app you already have
 

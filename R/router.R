@@ -472,9 +472,12 @@ allow_cors <- function(
 print.doorbell_router <- function(x, ...) {
   app <- x
   x <- add_openapi_routes(x)
+  methods <- vapply(x$routes, `[[`, "", "method")
+  column <- \(method) formatC(method, width = -max(6, nchar(methods)) - 1)
   routes <- vapply(
     x$routes,
     function(r) {
+      layers <- length(r$layers)
       note <- switch(
         r$type,
         fixed = "fixed response",
@@ -487,21 +490,38 @@ print.doorbell_router <- function(x, ...) {
           paste0("cached for ", r$cache, "s")
         }
       )
+      note <- c(
+        note,
+        if (layers > 0) paste(layers, if (layers == 1) "layer" else "layers")
+      )
       paste0(
-        formatC(r$method, width = -7),
+        column(r$method),
         r$path,
-        if (!is.null(note)) paste0("  # ", note)
+        if (length(note) > 0) paste0("  # ", toString(note))
       )
     },
     ""
   )
   static <- vapply(
     names(x$static),
-    \(p) paste0("FILES  ", p, "  # ", x$static[[p]]$path),
+    \(p) paste0(column("FILES"), p, "  # ", x$static[[p]]$path),
     ""
   )
+  fallback <- if (!is.null(x$fallback)) {
+    paste0(column("*"), "any other path  # fallback")
+  }
+  extras <- c(
+    if (!is.null(x$sessions)) "sessions",
+    if (!is.null(x$cors)) paste("CORS for", toString(x$cors$origins)),
+    if (!is.null(x$on_error)) "error handler",
+    if (length(x$state) > 0) paste("state:", toString(names(x$state)))
+  )
   cat("<router>\n")
-  cat(paste0("  ", c(routes, static), "\n", recycle0 = TRUE), sep = "")
+  cat(
+    paste0("  ", c(routes, static, fallback), "\n", recycle0 = TRUE),
+    paste0("  + ", extras, "\n", recycle0 = TRUE),
+    sep = ""
+  )
   invisible(app)
 }
 

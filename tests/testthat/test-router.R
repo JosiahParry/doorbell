@@ -353,3 +353,15 @@ test_that("serve() says what to do about a port in use", {
     }
   )
 })
+
+test_that("a router prints its layers and settings", {
+  app <- router() |>
+    add_sessions(key = strrep("k", 32)) |>
+    add_state(db = 1) |>
+    allow_cors("https://example.com") |>
+    set_error_handler(\() "sorry") |>
+    route_get("/a", \() 1, layers = list(\() NULL)) |>
+    route("PROPFIND", "/b", \() 1) |>
+    route_fallback(\() "?")
+  expect_snapshot(app)
+})

@@ -76,3 +76,17 @@
       x <reason>
       i This R session has a server there. Stop it with `doorbell::stopAllServers()`.
 
+# a router prints its layers and settings
+
+    Code
+      app
+    Output
+      <router>
+        GET      /a  # 1 layer
+        PROPFIND /b
+        *        any other path  # fallback
+        + sessions
+        + CORS for https://example.com
+        + error handler
+        + state: db
+

@@ -23,7 +23,7 @@ A `staticPath` object.
 ``` r
 as.staticPath(tempdir())
 #> <staticPath>
-#>   Local path:        /tmp/RtmpVZHNkx
+#>   Local path:        /tmp/RtmpppqomQ
 #>   Use index.html:    <inherit>
 #>   Fallthrough to R:  <inherit>
 #>   HTML charset:      <inherit>

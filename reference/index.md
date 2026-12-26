@@ -30,6 +30,8 @@
   [`set_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
   [`clear_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
   : Remember a visitor
+- [`add_oidc()`](https://josiahparry.github.io/doorbell/reference/add_oidc.md)
+  : Sign people in with OpenID Connect
 - [`allow_cors()`](https://josiahparry.github.io/doorbell/reference/allow_cors.md)
   : Allow requests from other sites
 - [`serve()`](https://josiahparry.github.io/doorbell/reference/serve.md)

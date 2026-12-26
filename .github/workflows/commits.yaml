@@ -17,6 +17,12 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/git-sv
       - name: Check the commit messages
-        run: tools/check-commit.sh --range "$BASE..HEAD"
+        run: |
+          failed=0
+          for commit in $(git rev-list --no-merges "$BASE..HEAD"); do
+            git log -1 --format=%B "$commit" > message
+            git sv validate-commit-message --path . --file message --source message || failed=1
+          done
+          exit $failed
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

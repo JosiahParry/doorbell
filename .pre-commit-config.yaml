@@ -5,8 +5,12 @@ repos:
     hooks:
       - id: conventional-commit
         name: conventional commit
-        entry: tools/check-commit.sh
-        language: script
+        # Git writes the message of a merge.
+        entry: >-
+          sh -c 'test -e "$(git rev-parse --git-path MERGE_HEAD)" ||
+          git sv --log-level error validate-commit-message --source message
+          --path "$(dirname "$1")" --file "$(basename "$1")"' --
+        language: system
         stages: [commit-msg]
       - id: vale
         name: vale

@@ -20,7 +20,6 @@
 ^\.pre-commit-config\.yaml$
 ^\.vale$
 ^\.vale\.ini$
-^tools/check-commit\.sh$
 ^_site$
 ^vignettes$
 ^AGENTS\.md$

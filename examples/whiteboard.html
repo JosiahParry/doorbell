@@ -270,7 +270,7 @@
 <span></span>
 <span><span class="va">tell_everyone</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">value</span>, <span class="va">except</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">for</span> <span class="op">(</span><span class="va">ws</span> <span class="kw">in</span> <span class="va">people</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="co"># Skip somebody whose connection can't keep up.</span></span>
+<span>    <span class="co"># Skip somebody with a slow connection.</span></span>
 <span>    <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">ws</span>, <span class="va">except</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="va">ws</span><span class="op">$</span><span class="fu">buffered</span><span class="op">(</span><span class="op">)</span> <span class="op">&lt;</span> <span class="fl">1e6</span><span class="op">)</span> <span class="fu">send_json</span><span class="op">(</span><span class="va">ws</span>, <span class="va">value</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>

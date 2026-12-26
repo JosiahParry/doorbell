@@ -1,10 +1,10 @@
 # htmx.R
 
-Search as you type and change one row, without writing JavaScript. htmx sends the requests, and R answers with the piece of HTML that changes.
+Search as you type and change one row, without writing JavaScript. htmx sends the requests, and you send back the piece of HTML that changes.
 
 ```r
 # Search as you type and change one row, without writing JavaScript. htmx sends
-# the requests, and R answers with the piece of HTML that changes.
+# the requests, and you send back the piece of HTML that changes.
 #
 #   Rscript -e 'source(system.file("examples/htmx.R", package = "doorbell"))'
 #
@@ -17,7 +17,7 @@ library(doorbell)
 library(basecoat)
 library(htmltools)
 
-# All visitors share these rows, so everybody sees what one person saves.
+# All visitors share these rows, so a change is visible to everybody.
 cars <- data.frame(name = rownames(mtcars), mpg = mtcars$mpg, saved = FALSE)
 
 # The pieces of HTML ----------------------------------------------------------

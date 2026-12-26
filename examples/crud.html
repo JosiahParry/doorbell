@@ -406,7 +406,7 @@
 <span>  <span class="fu"><a href="../reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/"</span>, status <span class="op">=</span> <span class="fl">303L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Browsers say when a form comes from a page on another site.</span></span>
+<span><span class="co"># Browsers send a header when a form is on a page of another site.</span></span>
 <span><span class="va">own_forms_only</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"sec-fetch-site"</span><span class="op">)</span>, <span class="st">"cross-site"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">403L</span><span class="op">)</span></span>

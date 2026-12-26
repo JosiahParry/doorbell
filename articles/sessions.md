@@ -61,13 +61,13 @@ curl -b cookies.txt localhost:8080/
 After `add_sessions()`, `req$session` is a named list, empty for a new visitor.
 `set_session()` adds values to it, and `clear_session()` removes them all.
 
-The browser keeps the session in an encrypted cookie.
-Visitors can't read or change it, and it survives a restart of R if the key stays the same.
-The cookie has room for 4,000 bytes, so store an id or a few fields, not a data frame.
+The session is stored in an encrypted cookie in the browser.
+Visitors can't read or change it, and it still works after you restart R with the same key.
+The limit is 4,000 bytes, so store an id or a few fields, not a data frame.
 
 ## Set the key
 
-Without a key, doorbell makes one that lasts until R stops, and a restart signs everybody out.
+If you don't set a key, doorbell creates a new one each time R starts, and everybody has to sign in again.
 Create a key once:
 
 ```r
@@ -79,12 +79,12 @@ If you run several copies of an app, give them the same key.
 
 ## When to look the user up again
 
-The app above looks the user up once, when they sign in, and then trusts the session.
-That is fast, and fine for a name or an email address.
+In the app above, you look the user up once, when they sign in, and read them from the session after that.
+This is fast, and fine for a name or an email address.
 
 You can't revoke a cookie, though.
-If you delete an account or remove a role, the session still has the old values until it ends.
-For routes where that matters, look the user up in a layer:
+If you delete an account or remove a role, the old values are still in the session until it ends.
+On routes where that is a risk, look the user up in a layer:
 
 ```r
 admins_only <- function(req, state) {
@@ -95,12 +95,12 @@ admins_only <- function(req, state) {
 
 You write `find_user()` yourself.
 
-`max_age` in `add_sessions()` sets how long a session lasts after its last change.
+Set how long a session lasts after its last change with `max_age` in `add_sessions()`.
 
 ## Sign in with an identity provider
 
 `add_oidc()` signs people in with Google, Okta, Keycloak, and other OpenID Connect providers.
-Your app never sees a password.
+You never see or store a password.
 
 ```r
 library(doorbell)
@@ -127,13 +127,13 @@ serve(app, port = 8080)
 ```
 
 It adds `/sign-in`, `/callback`, and `/sign-out`.
-Sign out with a form that has `method="post"`, because a link to `/sign-out` gets a 405 response.
+Sign out with a form that has `method="post"`, because a link to `/sign-out` doesn't work.
 Register `http://127.0.0.1:8080/callback` with the provider as a redirect URL.
 
-`req$session$user` has what the provider says about the person, such as `name` and `email`.
+`req$session$user` is a list of what the provider sent about the person, such as `name` and `email`.
 Use `sub` as the id in your own tables, because it never changes.
 
-The provider tells you who somebody is, and you decide what they can do.
+From the provider you learn who somebody is, and you decide what they can do.
 Anybody with a Google account can sign in with Google, so check the person before you show private data.
 
 ## Forms from other sites

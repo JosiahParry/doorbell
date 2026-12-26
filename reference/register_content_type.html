@@ -214,10 +214,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Read and write other formats</h1>
-  <p><code><a href="../reference/register_content_type.html">register_content_type()</a></code> tells doorbell how to turn a body with a
-<code>Content-Type</code> into an R object, how to turn an R object into one, or both.
-doorbell uses your functions before its own ones for JSON, forms, text and
-HTML.
+  <p>Use <code><a href="../reference/register_content_type.html">register_content_type()</a></code> to convert bodies with a <code>Content-Type</code> to R
+objects, R objects to bodies, or both. doorbell calls your functions before its
+own ones for JSON, forms, text, and HTML.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -257,10 +256,10 @@ an R object.</p>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p><code>deserialize</code> makes <code>req$body</code> of a <a href="request.html">request</a>. If it fails, the client gets a
-400 response.
+<p><code>deserialize</code> returns the <code>req$body</code> of a <a href="request.html">request</a>. If it fails, doorbell sends
+a 400 response.
 </p>
-<p><code>serialize</code> makes the body of a <code><a href="response.html">response()</a></code> with that <code>content_type</code>.
+<p><code>serialize</code> returns the body of a <code><a href="response.html">response()</a></code> with that <code>content_type</code>.
 doorbell doesn't call it for text and raw vectors, which are a body already.
 </p>
 <h2 id="value">Value</h2>

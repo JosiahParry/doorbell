@@ -173,32 +173,32 @@
 <h2 id="sessions">Sessions</h2>
 <p>After <code><a href="../reference/add_sessions.html">add_sessions()</a></code>, <code>req$session</code> is a named list, empty for a new visitor.
 <code><a href="../reference/add_sessions.html">set_session()</a></code> adds values to it, and <code><a href="../reference/add_sessions.html">clear_session()</a></code> removes them all.</p>
-<p>The browser keeps the session in an encrypted cookie.
-Visitors can't read or change it, and it survives a restart of R if the key stays the same.
-The cookie has room for 4,000 bytes, so store an id or a few fields, not a data frame.</p>
+<p>The session is stored in an encrypted cookie in the browser.
+Visitors can't read or change it, and it still works after you restart R with the same key.
+The limit is 4,000 bytes, so store an id or a few fields, not a data frame.</p>
 <h2 id="set-the-key">Set the key</h2>
-<p>Without a key, doorbell makes one that lasts until R stops, and a restart signs everybody out.
+<p>If you don't set a key, doorbell creates a new one each time R starts, and everybody has to sign in again.
 Create a key once:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_sessions.html">create_session_key</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Set it as the environment variable <code>DOORBELL_SESSION_KEY</code>, for example in <code>.Renviron</code>, and keep it out of Git.
 If you run several copies of an app, give them the same key.</p>
 <h2 id="when-to-look-the-user-up-again">When to look the user up again</h2>
-<p>The app above looks the user up once, when they sign in, and then trusts the session.
-That is fast, and fine for a name or an email address.</p>
+<p>In the app above, you look the user up once, when they sign in, and read them from the session after that.
+This is fast, and fine for a name or an email address.</p>
 <p>You can't revoke a cookie, though.
-If you delete an account or remove a role, the session still has the old values until it ends.
-For routes where that matters, look the user up in a layer:</p>
+If you delete an account or remove a role, the old values are still in the session until it ends.
+On routes where that is a risk, look the user up in a layer:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">admins_only</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">user</span> <span class="op">&lt;-</span> <span class="fu">find_user</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">session</span><span class="op">$</span><span class="va">user</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">user</span><span class="op">$</span><span class="va">role</span>, <span class="st">"admin"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">403L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>You write <code>find_user()</code> yourself.</p>
-<p><code>max_age</code> in <code><a href="../reference/add_sessions.html">add_sessions()</a></code> sets how long a session lasts after its last change.</p>
+<p>Set how long a session lasts after its last change with <code>max_age</code> in <code><a href="../reference/add_sessions.html">add_sessions()</a></code>.</p>
 <h2 id="sign-in-with-an-identity-provider">Sign in with an identity provider</h2>
 <p><code><a href="../reference/add_oidc.html">add_oidc()</a></code> signs people in with Google, Okta, Keycloak, and other OpenID Connect providers.
-Your app never sees a password.</p>
+You never see or store a password.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
 <span></span>
@@ -222,11 +222,11 @@ Your app never sees a password.</p>
 <span></span>
 <span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
 <p>It adds <code>/sign-in</code>, <code>/callback</code>, and <code>/sign-out</code>.
-Sign out with a form that has <code>method="post"</code>, because a link to <code>/sign-out</code> gets a 405 response.
+Sign out with a form that has <code>method="post"</code>, because a link to <code>/sign-out</code> doesn't work.
 Register <code>http://127.0.0.1:8080/callback</code> with the provider as a redirect URL.</p>
-<p><code>req$session$user</code> has what the provider says about the person, such as <code>name</code> and <code>email</code>.
+<p><code>req$session$user</code> is a list of what the provider sent about the person, such as <code>name</code> and <code>email</code>.
 Use <code>sub</code> as the id in your own tables, because it never changes.</p>
-<p>The provider tells you who somebody is, and you decide what they can do.
+<p>From the provider you learn who somebody is, and you decide what they can do.
 Anybody with a Google account can sign in with Google, so check the person before you show private data.</p>
 <h2 id="forms-from-other-sites">Forms from other sites</h2>
 <p>Browsers don't send the session cookie with a form that another site posts to your app.

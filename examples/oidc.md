@@ -1,11 +1,11 @@
 # oidc
 
-Sign in with OpenID Connect. add_oidc() does the work.
+Sign in with OpenID Connect, with add_oidc().
 
 ## app.R
 
 ```r
-# Sign in with OpenID Connect. add_oidc() does the work.
+# Sign in with OpenID Connect, with add_oidc().
 #
 # In a copy of this folder, start Keycloak, which is an identity provider:
 #
@@ -13,7 +13,7 @@ Sign in with OpenID Connect. add_oidc() does the work.
 #     --volume "$PWD/realm.json:/opt/keycloak/data/import/realm.json:ro" \
 #     quay.io/keycloak/keycloak:26.4 start-dev --import-realm --http-port=8180
 #
-# When it says "Listening on", run this app with `Rscript app.R`.
+# When it prints "Listening on", run this app with `Rscript app.R`.
 # Open http://127.0.0.1:8000 and sign in as ann, password "tulip".
 #
 # For another provider, set OIDC_ISSUER and OIDC_CLIENT_ID, and register

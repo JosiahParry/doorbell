@@ -1,7 +1,7 @@
 # Allow requests from other sites
 
 Adds cross-origin resource sharing (CORS) headers to every response, and
-answers `OPTIONS` requests without calling R.
+responds to `OPTIONS` requests without calling R.
 
 ## Usage
 

@@ -24,7 +24,7 @@ or `NULL`. Leave it `NULL` if `ui` is a function that reads the request. |
 
 ## Details
 
-`mask_plumber2()` also covers 'fiery', which 'plumber2' runs on.
+`mask_plumber2()` is also for 'fiery', which 'plumber2' runs on.
 `mask_ambiorix()` changes 'httpuv' for every package in the session.
 
 ## Value

@@ -13,7 +13,7 @@ route_fallback(router, handler)
 |  |  |
 |----|----|
 | `router` | A [`router()`](router.md). |
-| `handler` | Function. It can name the arguments a [`route()`](route.md) handler can. |
+| `handler` | Function, with the same arguments as a [`route()`](route.md) handler. |
 
 ## Value
 

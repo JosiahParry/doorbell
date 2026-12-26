@@ -1,8 +1,8 @@
 # Accept WebSocket connections
 
-doorbell calls `handler` once per connection, with the arguments it names:
-`ws`, a [WebSocket](WebSocket.md), and those a [`route()`](route.md) handler can name. `layers` run
-before the connection opens, and can refuse it.
+doorbell calls `handler` once per connection, with any of the arguments `ws`, a
+[WebSocket](WebSocket.md), and those of a [`route()`](route.md) handler. `layers` run before the
+connection opens, and can reject it.
 
 ## Usage
 
@@ -24,8 +24,8 @@ response, and always accepts clients that aren't browsers. |
 
 ## Details
 
-Browsers let any site open a WebSocket to your server and send your cookies
-with it. Set `origins` if a handler trusts a cookie.
+A page on any site can open a WebSocket to your server, and the browser sends
+your cookies with it. Set `origins` if you read a cookie in the handler.
 
 ## Value
 

@@ -230,8 +230,8 @@
 <h2 id="details">Details</h2>
 <ul>
 <li> <p><code>stream$send(data, event = NULL, id = NULL, retry = NULL)</code> queues an event
-and returns at once. It returns <code>FALSE</code> after the client leaves. Text stays
-text, tags become HTML, and other objects become JSON, as in
+and returns at once. It returns <code>FALSE</code> after the client leaves. Text is
+sent as it is, tags as HTML, and other objects as JSON, as in
 <code><a href="as_response.html">as_response()</a></code>.
 </p>
 </li>
@@ -243,9 +243,9 @@ text, tags become HTML, and other objects become JSON, as in
 </p>
 </li>
 </ul>
-<p>doorbell sends a comment every 15 seconds without an event, so proxies keep
-the connection. A browser that reconnects sends the last <code>id</code> it saw as
-<code>req$header("last-event-id")</code>.
+<p>doorbell sends a comment every 15 seconds without an event, so that proxies
+don't close the connection. When a browser reconnects, the last <code>id</code> it got is
+in <code>req$header("last-event-id")</code>.
 </p>
 <h2 id="value">Value</h2>
 <p>A stream, for a <code><a href="route.html">route()</a></code> handler to return.

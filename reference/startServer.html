@@ -274,7 +274,7 @@ ignores it.</p>
 <code>owned = TRUE</code> to delete the file after sending it.
 </p>
 </li>
-<li> <p><code>onHeaders(req)</code> sees the request before its body arrives. It returns
+<li> <p><code>onHeaders(req)</code> runs before the body of the request arrives. It returns
 <code>NULL</code> to call <code>call</code>, or a response.
 </p>
 </li>

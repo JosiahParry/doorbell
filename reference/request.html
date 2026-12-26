@@ -214,23 +214,23 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Requests</h1>
-  <p>A <code><a href="route.html">route()</a></code> handler or layer that names a <code>req</code> argument receives the
-request. doorbell reads each part only when you ask for it.
+  <p>Write a <code><a href="route.html">route()</a></code> handler or layer with the argument <code>req</code> to read the request.
+doorbell decodes each part only when you read it.
 </p>
 <h2 id="details">Details</h2>
 <ul>
 <li> <p><code>req$params</code>: the path parameters, as a named list of strings
 </p>
 </li>
-<li> <p><code>req$query</code>: the decoded query string, as a named list. A repeated key gives
-a longer vector.
+<li> <p><code>req$query</code>: the decoded query string, as a named list. For a repeated key,
+the value is a longer vector.
 </p>
 </li>
 <li> <p><code>req$body</code>: the decoded body. See below.
 </p>
 </li>
-<li> <p><code>req$session</code>: what <code><a href="add_sessions.html">set_session()</a></code> stored about the visitor, as a named
-list. It needs <code><a href="add_sessions.html">add_sessions()</a></code>.
+<li> <p><code>req$session</code>: the values from <code><a href="add_sessions.html">set_session()</a></code>, as a named list. Call
+<code><a href="add_sessions.html">add_sessions()</a></code> first.
 </p>
 </li>
 <li> <p><code>req$method()</code>: the HTTP method, such as <code>"GET"</code>
@@ -239,7 +239,7 @@ list. It needs <code><a href="add_sessions.html">add_sessions()</a></code>.
 <li> <p><code>req$path()</code>: the path, still percent-encoded
 </p>
 </li>
-<li> <p><code>req$header(name)</code>: one header, or <code>NULL</code>. Case doesn't matter.
+<li> <p><code>req$header(name)</code>: one header, or <code>NULL</code>. Names aren't case-sensitive.
 </p>
 </li>
 <li> <p><code>req$headers()</code>: every header, as a named character vector
@@ -265,7 +265,7 @@ list. It needs <code><a href="add_sessions.html">add_sessions()</a></code>.
 </li>
 </ul>
 <h2 id="the-body">The body</h2>
-<p>The <code>Content-Type</code> decides what <code>req$body</code> is:
+<p>The type of <code>req$body</code> depends on the <code>Content-Type</code>:
 </p>
 <ul>
 <li>
@@ -293,8 +293,9 @@ vector. A field with several files is a list of those.
 </p>
 </li>
 </ul>
-<p>An empty body gives <code>NULL</code>. A body that doesn't match its <code>Content-Type</code> stops
-the request with status 400, and so does JSON with more than 500 levels.
+<p>For an empty body, <code>req$body</code> is <code>NULL</code>. For a body that isn't valid for its
+<code>Content-Type</code>, and for JSON with more than 500 levels, doorbell sends a 400
+response.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">

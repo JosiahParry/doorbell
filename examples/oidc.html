@@ -175,10 +175,10 @@
     </ul>
   </nav>
   <main class="site-main"><h1>oidc</h1>
-  <p class="lead">Sign in with OpenID Connect. add_oidc() does the work.</p>
+  <p class="lead">Sign in with OpenID Connect, with add_oidc().</p>
   <h2 id="appr">app.R</h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Sign in with OpenID Connect. add_oidc() does the work.</span></span>
+<code class="sourceCode R"><span><span class="co"># Sign in with OpenID Connect, with add_oidc().</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co"># In a copy of this folder, start Keycloak, which is an identity provider:</span></span>
 <span><span class="co">#</span></span>
@@ -186,7 +186,7 @@
 <span><span class="co">#     --volume "$PWD/realm.json:/opt/keycloak/data/import/realm.json:ro" \</span></span>
 <span><span class="co">#     quay.io/keycloak/keycloak:26.4 start-dev --import-realm --http-port=8180</span></span>
 <span><span class="co">#</span></span>
-<span><span class="co"># When it says "Listening on", run this app with `Rscript app.R`.</span></span>
+<span><span class="co"># When it prints "Listening on", run this app with `Rscript app.R`.</span></span>
 <span><span class="co"># Open http://127.0.0.1:8000 and sign in as ann, password "tulip".</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co"># For another provider, set OIDC_ISSUER and OIDC_CLIENT_ID, and register</span></span>

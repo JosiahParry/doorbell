@@ -1,6 +1,6 @@
 # Answer when a handler fails
 
-`set_error_handler()` chooses the response to an error in a handler or a
+Use `set_error_handler()` to choose the response to an error in a handler or a
 layer. Without it, doorbell logs the error and sends a plain 500 response that
 doesn't include the message.
 
@@ -15,18 +15,17 @@ set_error_handler(router, handler)
 |  |  |
 |----|----|
 | `router` | A [`router()`](router.md). |
-| `handler` | Function. It can name `req`, `state` and `error`, the R
-condition, and returns what a [`route()`](route.md) handler can. |
+| `handler` | Function, with any of the arguments `req`, `state` and `error`,
+the R condition. It returns what a [`route()`](route.md) handler can. |
 
 ## Details
 
-It covers every route in the router, and those of routers you add with
+It applies to every route in the router, and in routers you add with
 [`nest_router()`](nest_router.md) unless they have their own. It doesn't run for
-[`abort_request()`](abort_request.md), or for a path that matches no route, which
-[`route_fallback()`](route_fallback.md) answers.
+[`abort_request()`](abort_request.md), or for a path that matches no route. For that, use
+[`route_fallback()`](route_fallback.md).
 
-If the function fails too, the client gets the plain 500. doorbell logs both
-errors.
+If the function fails too, doorbell sends the plain 500. Both errors are logged.
 
 ## Value
 

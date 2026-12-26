@@ -222,7 +222,7 @@
 </p>
 <ul>
 <li> <p><code>doorbell.max_body_bytes</code>: the largest request body or WebSocket message to
-accept, in bytes. A larger body gets a 413 response. <code>0</code> and
+accept, in bytes. doorbell rejects a larger body with status 413. <code>0</code> and
 the default, <code>Inf</code>, mean no limit.
 </p>
 </li>
@@ -242,7 +242,7 @@ core, up to 4.
 </p>
 </li>
 <li> <p><code>DOORBELL_SPIN_US</code>: how many microseconds R polls for the next request
-before it sleeps. <code>0</code> uses the least CPU. Default: 200.
+before it sleeps. Use <code>0</code> for the least CPU. Default: 200.
 </p>
 </li>
 </ul>

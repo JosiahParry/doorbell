@@ -232,7 +232,7 @@ delete_plant <- function(req, state) {
   redirect("/", status = 303L)
 }
 
-# Browsers say when a form comes from a page on another site.
+# Browsers send a header when a form is on a page of another site.
 own_forms_only <- function(req) {
   if (identical(req$header("sec-fetch-site"), "cross-site")) {
     abort_request(403L)

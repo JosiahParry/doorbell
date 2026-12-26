@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Let a package answer with live pages | doorbell</title>
+<title>Add live pages from a package | doorbell</title>
 <link rel="alternate" type="text/markdown" href="register_pages.md">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../basecoat.css">
@@ -213,7 +213,7 @@
       </li>
     </ul>
   </nav>
-  <main class="site-main"><h1>Let a package answer with live pages</h1>
+  <main class="site-main"><h1>Add live pages from a package</h1>
   <p>For packages such as 'chime', whose pages stay connected to R. An app doesn't
 call this.
 </p>
@@ -243,12 +243,12 @@ list:
 </p>
 
 <ul>
-<li> <p><code>state</code> has the values from <code><a href="add_state.html">add_state()</a></code>.
+<li> <p><code>state</code> is the list of values from <code><a href="add_state.html">add_state()</a></code>.
 </p>
 </li>
 <li> <p><code>check(req, page)</code> runs the layers of the route for <code>req</code>, a later request
 of the page that <code>page</code> asked for. It returns <code>NULL</code>, a response that
-refuses the request, or a promise of one of them.
+rejects the request, or a promise of one of them.
 </p>
 </li>
 </ul>
@@ -258,7 +258,7 @@ refuses the request, or a promise of one of them.
 <h2 id="details">Details</h2>
 <p><code>wrap()</code> replaces the handler of each <code>GET</code> route, except those with a <code>cache</code>.
 The new handler returns what the old one returned, or a response in its place.
-It runs on every request, so keep it short. Every server also answers the
+It runs on every request, so keep it short. Every server also serves the
 routes in <code>routes</code>.
 </p>
 <p>Call it in <code>.onLoad()</code>. It applies to servers that start afterward.

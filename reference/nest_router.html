@@ -250,9 +250,9 @@ files can't have layers, so add those to <code>router</code>.</p>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>The routes keep what <code>other</code> has: its layers, state and error
-handler. They also get those of <code>router</code>. If both routers have a value,
-the routes see the one from <code>other</code>.
+<p>The layers, state and error handler of <code>other</code> apply to its routes, and so do
+those of <code>router</code>. If both routers have a value with the same name, handlers in
+<code>other</code> get the one from <code>other</code>.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the routes added.

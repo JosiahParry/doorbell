@@ -175,17 +175,17 @@
     </ul>
   </nav>
   <main class="site-main"><h1>proxy.R</h1>
-  <p class="lead">Call another API without blocking R. The page or program that uses this API never sees the other one, and doorbell remembers each answer for ten minutes.</p>
+  <p class="lead">Call another API without blocking R. Clients use only this API, and doorbell caches each answer for ten minutes.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Call another API without blocking R. The page or program that uses this API</span></span>
-<span><span class="co"># never sees the other one, and doorbell remembers each answer for ten minutes.</span></span>
+<code class="sourceCode R"><span><span class="co"># Call another API without blocking R. Clients use only this API, and doorbell</span></span>
+<span><span class="co"># caches each answer for ten minutes.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/proxy.R", package = "doorbell"))'</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   curl localhost:8080/weather/london</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co"># The packages: install.packages("httr2"). The data is from open-meteo.com,</span></span>
-<span><span class="co"># which needs no key.</span></span>
+<span><span class="co"># without a key.</span></span>
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
 <span></span>
@@ -212,8 +212,8 @@
 <span>  <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">502L</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"The weather is not available"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># req_perform_promise() returns at once, and doorbell answers when the promise</span></span>
-<span><span class="co"># has a value.</span></span>
+<span><span class="co"># req_perform_promise() returns at once, and doorbell sends the response when</span></span>
+<span><span class="co"># the promise has a value.</span></span>
 <span><span class="va">get_weather</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">place</span> <span class="op">&lt;-</span> <span class="va">cities</span><span class="op">[[</span><span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">city</span><span class="op">]</span><span class="op">]</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">place</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>

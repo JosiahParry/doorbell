@@ -195,7 +195,7 @@
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://ellmer.tidyverse.org">ellmer</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/rstudio/htmltools">htmltools</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># ellmer tries again after a pause, and R would answer nobody in that pause.</span></span>
+<span><span class="co"># Don't retry, because ellmer blocks R in the pause between two tries.</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/options.html">options</a></span><span class="op">(</span>ellmer_max_tries <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">new_chat</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
@@ -241,17 +241,17 @@
 <span><span class="va">stream_answer</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">conversation</span> <span class="op">&lt;-</span> <span class="fu">find_conversation</span><span class="op">(</span><span class="va">req</span><span class="op">)</span></span>
 <span>  <span class="va">question</span> <span class="op">&lt;-</span> <span class="va">conversation</span><span class="op">$</span><span class="va">question</span></span>
-<span>  <span class="co"># An empty response tells the browser not to connect again.</span></span>
+<span>  <span class="co"># After an empty response, the browser doesn't connect again.</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">question</span><span class="op">)</span> <span class="op">||</span> <span class="va">conversation</span><span class="op">$</span><span class="va">is_busy</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="cn">NULL</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">conversation</span><span class="op">$</span><span class="va">question</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
 <span>  <span class="va">conversation</span><span class="op">$</span><span class="va">is_busy</span> <span class="op">&lt;-</span> <span class="cn">TRUE</span></span>
-<span>  <span class="co"># ellmer stops R until the model begins to answer. From then on, R answers</span></span>
+<span>  <span class="co"># ellmer blocks R until the model starts to answer. After that, R can process</span></span>
 <span>  <span class="co"># other requests between the words.</span></span>
 <span>  <span class="fu"><a href="../reference/stream_events.html">stream_events</a></span><span class="op">(</span><span class="fu">coro</span><span class="fu">::</span><span class="fu"><a href="https://coro.r-lib.org/reference/async.html">async</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">stream</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html">on.exit</a></span><span class="op">(</span><span class="va">conversation</span><span class="op">$</span><span class="va">is_busy</span> <span class="op">&lt;-</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span>    <span class="co"># Stop the model if the visitor leaves, because its words cost money.</span></span>
+<span>    <span class="co"># Stop the model if the visitor leaves, because you pay for every word.</span></span>
 <span>    <span class="va">controller</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ellmer.tidyverse.org/reference/stream_controller.html">stream_controller</a></span><span class="op">(</span><span class="op">)</span></span>
 <span>    <span class="va">stream</span><span class="op">$</span><span class="fu">on_close</span><span class="op">(</span>\<span class="op">(</span><span class="op">)</span> <span class="va">controller</span><span class="op">$</span><span class="fu">cancel</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
 <span>    <span class="va">answer</span> <span class="op">&lt;-</span> <span class="va">conversation</span><span class="op">$</span><span class="va">chat</span><span class="op">$</span><span class="fu">stream_async</span><span class="op">(</span><span class="va">question</span>, controller <span class="op">=</span> <span class="va">controller</span><span class="op">)</span></span>

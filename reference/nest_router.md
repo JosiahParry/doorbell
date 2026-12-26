@@ -22,9 +22,9 @@ files can't have layers, so add those to `router`. |
 
 ## Details
 
-The routes keep what `other` has: its layers, state and error
-handler. They also get those of `router`. If both routers have a value,
-the routes see the one from `other`.
+The layers, state and error handler of `other` apply to its routes, and so do
+those of `router`. If both routers have a value with the same name, handlers in
+`other` get the one from `other`.
 
 ## Value
 

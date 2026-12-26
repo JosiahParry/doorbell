@@ -138,12 +138,12 @@
 <span id="cb2-2"><span class="co">#&gt; &lt;h1&gt;Hello&lt;/h1&gt;</span></span>
 <span id="cb2-3"><span class="ex">curl</span> localhost:8080/style.css</span>
 <span id="cb2-4"><span class="co">#&gt; h1 { color: tomato; }</span></span></code></pre></div>
-<p>Rust reads and sends the files, so they arrive quickly even while R is busy.
-<code>/</code> sends <code>index.html</code>, and a path that matches no file goes to your routes.</p>
+<p>Rust reads and sends the files, so they load quickly even while R is busy.
+At <code>/</code> you get <code>index.html</code>, and if there is no file for a path, doorbell uses your routes.</p>
 <p>doorbell serves every file in the folder, including hidden ones such as <code>.Renviron</code>.
 Keep public files in a folder of their own, and never serve the folder that your app is in.</p>
 <h2 id="tell-browsers-how-long-to-keep-files">Tell browsers how long to keep files</h2>
-<p>By default, each browser decides how long to keep a file, so people can see an old one for a while.
+<p>By default, it's up to each browser how long to store a file, so people can get an old one for a while.
 Set a header to choose the time yourself:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -155,12 +155,12 @@ Set a header to choose the time yourself:</p>
 <span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><span class="ex">curl</span> <span class="at">-sI</span> localhost:8080/assets/style.css <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> cache-control</span>
 <span id="cb4-2"><span class="co">#&gt; cache-control: public, max-age=86400</span></span></code></pre></div>
-<p>Use a long time only for files that get a new name when they change.
-With <code>no-cache</code>, browsers ask each time whether the file changed.</p>
-<h2 id="files-that-need-a-check">Files that need a check</h2>
+<p>Use a long time only for files that you rename when you change them.
+With <code>no-cache</code>, the browser checks for a new version each time.</p>
+<h2 id="private-files">Private files</h2>
 <p><code><a href="../reference/route_static.html">route_static()</a></code> has no layers, so anybody can read those files.
 For private files, use a route with <code><a href="../reference/response.html">response_file()</a></code>, and look the file up in a list.
-If you paste a path from the request into a file name, <code>../</code> lets people read files outside the folder.</p>
+If you paste a path from the request into a file name, people can use <code>../</code> to read files outside the folder.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reports</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>march <span class="op">=</span> <span class="st">"reports/march.pdf"</span>, april <span class="op">=</span> <span class="st">"reports/april.pdf"</span><span class="op">)</span></span>
 <span></span>
@@ -176,8 +176,8 @@ If you paste a path from the request into a file name, <code>../</code> lets peo
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/reports/{name}"</span>, <span class="va">send_report</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">signed_in_only</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p><code>signed_in_only()</code> is the layer from <a href="sessions.html">Sessions and sign-in</a>.</p>
 <h2 id="apps-with-a-router-in-the-browser">Apps with a router in the browser</h2>
-<p>A React app often needs <code>index.html</code> for every path.
-Send it for paths that match nothing else:</p>
+<p>In a React app, you often have to send <code>index.html</code> for every path.
+Use <code><a href="../reference/route_fallback.html">route_fallback()</a></code> for that:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route_static.html">route_static</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"www"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -199,7 +199,7 @@ Send it for paths that match nothing else:</p>
         <a href="#tell-browsers-how-long-to-keep-files">Tell browsers how long to keep files</a>
       </li>
       <li>
-        <a href="#files-that-need-a-check">Files that need a check</a>
+        <a href="#private-files">Private files</a>
       </li>
       <li>
         <a href="#apps-with-a-router-in-the-browser">Apps with a router in the browser</a>

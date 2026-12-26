@@ -116,7 +116,7 @@
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/search"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="st">"Results for"</span>, <span class="va">req</span><span class="op">$</span><span class="va">query</span><span class="op">$</span><span class="va">q</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/sum"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">values</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<p>A handler can name <code>req</code>, the request.
+<p>Give the function an argument <code>req</code> to read the request.
 Its path parameters are in <code>req$params</code>, its query in <code>req$query</code>, and its decoded body in <code>req$body</code>.
 doorbell decodes JSON and form bodies, and turns the lists and data frames you return into JSON.</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><span class="ex">curl</span> localhost:8080/sum <span class="at">-H</span> <span class="st">'content-type: application/json'</span> <span class="at">-d</span> <span class="st">'{"values":[1,2,3]}'</span></span>
@@ -148,9 +148,11 @@ Each one is a list of <code>name</code>, <code>type</code> and <code>content</co
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/report"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu">summarise_sales</span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span></code></pre></div>
-<p>R runs the handler at most once a minute, and Rust answers every other request from memory.</p>
+<p>With <code>cache = 60</code>, R runs the handler at most once a minute.
+In between, doorbell sends the saved response.</p>
 <h2 id="stream-events">Stream events</h2>
-<p>An event channel sends each message to every connected browser, and R publishes it only once.</p>
+<p>Use an event channel to send the same message to every connected browser.
+You publish it once, and Rust sends the copies.</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">news</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/event_channel.html">event_channel</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
@@ -161,11 +163,10 @@ Each one is a list of <code>name</code>, <code>type</code> and <code>content</co
 <span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="st">"The kettle is on"</span>, event <span class="op">=</span> <span class="st">"headline"</span><span class="op">)</span></span>
 <span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>room <span class="op">=</span> <span class="st">"kitchen"</span>, cups <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, event <span class="op">=</span> <span class="st">"order"</span><span class="op">)</span></span></code></pre></div>
 <p>doorbell sends text as it is, and lists and data frames as JSON.</p>
-<p><code><a href="reference/stream_events.html">stream_events()</a></code> sends events to one client, <code><a href="reference/stream_response.html">stream_response()</a></code> sends a large response in chunks, and <code><a href="reference/route_websocket.html">route_websocket()</a></code> accepts WebSocket connections.</p>
+<p>Use <code><a href="reference/stream_events.html">stream_events()</a></code> to send events to one client, <code><a href="reference/stream_response.html">stream_response()</a></code> to send a large response in chunks, and <code><a href="reference/route_websocket.html">route_websocket()</a></code> for WebSocket connections.</p>
 <h2 id="check-requests-before-a-handler-runs">Check requests before a handler runs</h2>
 <p><code>layers</code> are functions that run in order before a route's handler.
-If a layer returns <code>NULL</code>, the request continues.
-If it returns a response, doorbell sends that and skips the handler.</p>
+Return <code>NULL</code> from a layer to continue, or return a response to send that and skip the handler.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_token</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span>, <span class="st">"Bearer secret"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -179,8 +180,8 @@ If it returns a response, doorbell sends that and skips the handler.</p>
 <span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Use <code><a href="reference/set_error_handler.html">set_error_handler()</a></code> to choose what clients get when a handler fails.</p>
 <h2 id="sign-people-in">Sign people in</h2>
-<p><code><a href="reference/add_sessions.html">add_sessions()</a></code> remembers a visitor in an encrypted cookie.
-<code><a href="reference/add_state.html">add_state()</a></code> gives handlers and layers values such as a database connection, in <code>state</code>.</p>
+<p>Use <code><a href="reference/add_sessions.html">add_sessions()</a></code> to store data about a visitor in an encrypted cookie.
+Use <code><a href="reference/add_state.html">add_state()</a></code> to pass values such as a database connection to handlers and layers, in <code>state</code>.</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">members_only</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">session</span><span class="op">$</span><span class="va">user</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/sign-in"</span><span class="op">)</span></span>
@@ -207,8 +208,8 @@ If it returns a response, doorbell sends that and skips the handler.</p>
 <span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>You write the page with the form at <code>/sign-in</code>, the connection <code>db</code>, and <code>check_password()</code>.
 <code>sign-in.R</code> in the examples is a complete app.</p>
-<p>This app looks the user up once, when they sign in, and keeps them in the session.
-You can't revoke a session, so where that matters, such as on admin pages, look the user up again in a layer.</p>
+<p>In this app, you look the user up once, when they sign in, and store them in the session.
+You can't revoke a session, so look the user up again on sensitive routes such as admin pages, in a layer.</p>
 <p><code><a href="reference/add_oidc.html">add_oidc()</a></code> signs people in with Google, Okta, Keycloak, and other identity providers.</p>
 <h2 id="run-an-app-you-already-have">Run an app you already have</h2>
 <p>Call one function before you start the app:</p>
@@ -260,11 +261,11 @@ doorbell implements the functions in httpuv and passes its tests.</p>
 </tbody>
 </table></div>
 <p><code>IMPLS='httpuv doorbell router' sh bench/run.sh</code> runs these measurements in two modes.
-The table shows the faster mode of each server.</p>
+For each server, the table has the faster mode.</p>
 <p>The <a href="https://github.com/JosiahParry/doorbell/blob/main/bench/README.md">comparison</a> runs the same app in plumber, plumber2, fiery, and ambiorix too.
-It also shows where doorbell is behind, such as memory.</p>
+Read there too where doorbell is behind, such as memory.</p>
 <h2 id="learn-more">Learn more</h2>
-<p>The <a href="articles/index.html">guides</a> explain each part, from <a href="articles/get-started.html">Get started</a> to <a href="articles/deploy.html">Deploy an app</a>.</p>
+<p>Read the <a href="articles/index.html">guides</a>, from <a href="articles/get-started.html">Get started</a> to <a href="articles/deploy.html">Deploy an app</a>.</p>
 <h2 id="examples">Examples</h2>
 <p>The package includes <a href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples">complete apps</a>: a JSON API, a chat page, WebSocket rooms, streams, layers, sign-in, Shiny, and plumber2.
 To run one:</p>

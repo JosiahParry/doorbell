@@ -215,7 +215,7 @@
   </nav>
   <main class="site-main"><h1>Add headers and cookies</h1>
   <p><code><a href="../reference/set_header.html">set_header()</a></code> replaces a header. <code><a href="../reference/set_header.html">set_cookie()</a></code> adds a cookie, and
-<code><a href="../reference/set_header.html">delete_cookie()</a></code> tells the browser to forget one.
+<code><a href="../reference/set_header.html">delete_cookie()</a></code> deletes one.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -259,8 +259,8 @@ a promise of one.</p>
 <tr>
 <td><code>max_age</code></td>
 <td>
-<p>Number. How many seconds the browser keeps the cookie, or
-<code>NULL</code> to keep it until someone closes the browser.</p>
+<p>Number. How many seconds until the cookie expires, or <code>NULL</code> to
+delete it when someone closes the browser.</p>
 </td>
 </tr>
 <tr>

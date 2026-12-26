@@ -3,7 +3,7 @@
 Write an app, run it, and send it requests.
 
 [Install doorbell](../index.md#installation) first.
-The guides use `%||%`, which needs R 4.4 or later.
+You need R 4.4 or later for the guides, because the code uses `%||%`.
 
 Save this as `app.R`:
 
@@ -42,10 +42,10 @@ Press Ctrl+C to stop the server.
 ## Read the app
 
 - `router()` starts an app.
-- `route_get()` and `route_post()` add a path and what to send for it.
-  If that is a function, doorbell calls it and sends the value it returns.
+- `route_get()` and `route_post()` add a path and the value to send for it.
+  If the value is a function, doorbell calls it and sends the result.
 - `req` is the request.
-  A function that doesn't need it can leave it out, as `\() head(mtcars, 2)` does.
+  Leave it out if you don't use it, as in `\() head(mtcars, 2)`.
 - `serve()` starts the server.
 
 doorbell sends strings as text, and lists and data frames as JSON.
@@ -53,7 +53,7 @@ doorbell sends strings as text, and lists and data frames as JSON.
 ## Work in the console
 
 In an interactive session, `serve()` opens the app in your browser and returns at once.
-The server then answers whenever R is idle.
+The server responds whenever R is idle.
 Keep the result, so that you can stop the server:
 
 ```r
@@ -68,10 +68,10 @@ In a script, `serve()` runs until you stop R.
 
 Rust threads accept connections, match routes, and decode requests.
 R runs only your functions, one at a time.
-Fixed values such as `"The server works"`, files, and cached responses don't need R, so doorbell can send them while R is busy.
+doorbell sends fixed values such as `"The server works"`, files, and cached responses without R, even while R is busy.
 
-If one function runs for five seconds, the others have to wait.
-[Async work](async.md) and [Caching and speed](caching.md) show what to do about that.
+If one function runs for five seconds, no other function can run until it is done.
+See [Async work](async.md) and [Caching and speed](caching.md) for ways around that.
 
 ## Where to go next
 

@@ -20,7 +20,7 @@ runApp(shinyApp(ui, server), port = 8080)
 ```
 
 These frameworks use the httpuv package as their server.
-`mask_shiny()` replaces the functions that Shiny gets from httpuv, and the app itself stays the same.
+`mask_shiny()` replaces the httpuv functions in Shiny, and you don't change the app.
 Call it before you start the app.
 
 | Framework | Call |
@@ -36,10 +36,10 @@ Call it before you start the app.
 ## Shiny
 
 doorbell serves the scripts, styles, and WebSocket of a Shiny app.
-Your reactive code runs in R as before, so doorbell doesn't make a slow `renderPlot()` faster.
+Your reactive code runs in R as before, so a slow `renderPlot()` is still slow.
 
-If `ui` is the same for every visitor, `mask_shiny(cache_page = 60)` keeps the page for a minute.
-Then only the first visitor waits for R to build it.
+If `ui` is the same for every visitor, use `mask_shiny(cache_page = 60)` to cache the page for a minute.
+R then builds the page at most once a minute.
 
 ## plumber2
 
@@ -61,8 +61,8 @@ curl localhost:8080/health
 #> ok
 ```
 
-`api_cache()`, `api_respond()`, and `api_channel()` answer from Rust, before plumber2 sees the request.
-In a file with annotations, `#* @cache 60` and `#* @sse` do the same for a route.
+Rust sends the responses for `api_respond()` and `api_channel()`, and the cached ones for `api_cache()`, without plumber2.
+In a file with annotations, write `#* @cache 60` or `#* @sse` above a route.
 
 ## fiery
 
@@ -107,8 +107,8 @@ curl localhost:8080/
 
 ## When to move to doorbell
 
-If your app works, stay with its framework, because one line gives you the faster server.
+If your app works, keep the framework, and add one line for the faster server.
 
 For a new API or web app, use `router()`.
-You write less code, and doorbell does more of the work in Rust.
-If you use plumber, which has no mask function, read [Coming from plumber](from-plumber.md).
+You write less code, and more of the work is done in Rust.
+There is no mask function for plumber, so read [Coming from plumber](from-plumber.md) instead.

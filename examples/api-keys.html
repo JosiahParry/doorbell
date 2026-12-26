@@ -175,10 +175,10 @@
     </ul>
   </nav>
   <main class="site-main"><h1>api-keys.R</h1>
-  <p class="lead">API keys. The app shows a key once and stores only its hash, so nobody can read the keys from the database.</p>
+  <p class="lead">API keys. You see a key once, and only its hash is stored, so nobody can read the keys from the database.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># API keys. The app shows a key once and stores only its hash, so nobody can</span></span>
-<span><span class="co"># read the keys from the database.</span></span>
+<code class="sourceCode R"><span><span class="co"># API keys. You see a key once, and only its hash is stored, so nobody can read</span></span>
+<span><span class="co"># the keys from the database.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/api-keys.R", package = "doorbell"))'</span></span>
 <span><span class="co">#</span></span>
@@ -194,7 +194,7 @@
 <span><span class="va">db</span> <span class="op">&lt;-</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbConnect.html">dbConnect</a></span><span class="op">(</span><span class="fu">RSQLite</span><span class="fu">::</span><span class="fu"><a href="https://rsqlite.r-dbi.org/reference/SQLite.html">SQLite</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">":memory:"</span><span class="op">)</span></span>
 <span><span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span><span class="va">db</span>, <span class="st">"CREATE TABLE keys (hash TEXT PRIMARY KEY, owner TEXT)"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># A fast hash is fine for a long random key. A password needs a slow one, such</span></span>
+<span><span class="co"># A fast hash is fine for a long random key. Use a slow one for passwords, such</span></span>
 <span><span class="co"># as sodium::password_store().</span></span>
 <span><span class="va">hash_key</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">key</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="fu">openssl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openssl/man/hash.html">sha256</a></span><span class="op">(</span><span class="va">key</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
@@ -226,7 +226,7 @@
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># To end a key, delete its row. The next request with it gets a 401 response.</span></span>
+<span><span class="co"># To end a key, delete its row. The key then stops working.</span></span>
 <span><span class="va">delete_keys</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span></span>
 <span>    <span class="va">state</span><span class="op">$</span><span class="va">db</span>,</span>

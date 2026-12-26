@@ -1,13 +1,13 @@
 # mirai.R
 
-Slow work in other R processes. R answers other requests while they compute.
+Slow work in other R processes, without blocking other requests.
 
 ```r
-# Slow work in other R processes. R answers other requests while they compute.
+# Slow work in other R processes, without blocking other requests.
 #
 #   Rscript -e 'source(system.file("examples/mirai.R", package = "doorbell"))'
 #
-# Ask for a slow result, and for the time while you wait for it:
+# Request a slow result, and the time while you wait for it:
 #
 #   curl 'localhost:8080/bootstrap?times=20000' &
 #   curl localhost:8080/time
@@ -32,7 +32,7 @@ bootstrap_slope <- function(times) {
 }
 
 # mirai() returns at once with a promise, and doorbell sends the result later.
-# The other process sees only what you pass to it.
+# Pass every value that you use in the other process.
 run_bootstrap <- function(req) {
   times <- suppressWarnings(as.integer(req$query$times %||% "1000"))
   if (length(times) != 1 || !times %in% 1:50000) {

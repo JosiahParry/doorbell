@@ -1,8 +1,8 @@
 # Share values with every handler
 
-`add_state()` stores values that the whole app shares, such as a database
-connection or a key. A handler or layer that names a `state` argument
-receives them as a named list.
+Use `add_state()` for values that the whole app shares, such as a database
+connection or a key. You get them as a named list in the `state` argument of
+handlers and layers.
 
 ## Usage
 
@@ -19,11 +19,11 @@ add_state(router, ...)
 
 ## Details
 
-Every request gets the same values. Read what differs between visitors, such
-as the user, from the [request](request.md).
+The values are the same for every request. Read what differs between visitors,
+such as the user, from the [request](request.md).
 
-Routers you add with [`nest_router()`](nest_router.md) get the values too. If one of them has
-its own value with the same name, its handlers get that one.
+Handlers in routers you add with [`nest_router()`](nest_router.md) get the values too. If such a
+router has its own value with the same name, they get that one.
 
 ## Value
 

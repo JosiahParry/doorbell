@@ -4,8 +4,8 @@
 
 - [Get started](get-started.md): Write an app, run it, and send it requests.
 - [Routing and requests](routing.md): Match paths and read what the client sent.
-- [Responses and errors](responses.md): Set the status, the headers, and the format, and answer when something fails.
-- [Layers and state](layers-and-state.md): Check requests before a handler runs, and give handlers a database connection.
+- [Responses and errors](responses.md): Set the status, the headers, and the format, and send your own error responses.
+- [Layers and state](layers-and-state.md): Check requests before a handler runs, and pass a database connection to handlers.
 - [Sessions and sign-in](sessions.md): Remember visitors in an encrypted cookie, with your own accounts or an identity provider.
 - [Static files](static-files.md): Serve a website, images, and downloads without using R.
 - [API documentation](api-documentation.md): Publish a page and an OpenAPI document that describe your routes.
@@ -17,7 +17,7 @@
 
 ## Keep it fast
 
-- [Async work](async.md): Keep answering while a model fits, a query runs, or another API responds.
+- [Async work](async.md): Respond to other requests while you fit a model, query a database, or call another API.
 - [Caching and speed](caching.md): Answer without R where you can, and measure before you change more.
 
 ## Test and deploy

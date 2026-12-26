@@ -1,10 +1,10 @@
 # errors.R
 
-Error pages for people and JSON errors for programs. The visitor gets a number to report, and the log has the message.
+Error pages for people and JSON errors for programs. Visitors get a number to report, and you find the message under that number in the log.
 
 ```r
-# Error pages for people and JSON errors for programs. The visitor gets a number
-# to report, and the log has the message.
+# Error pages for people and JSON errors for programs. Visitors get a number to
+# report, and you find the message under that number in the log.
 #
 #   Rscript -e 'source(system.file("examples/errors.R", package = "doorbell"))'
 #
@@ -36,7 +36,7 @@ page <- function(title, ..., status = 200L) {
   )
 }
 
-# A browser asks for HTML, and curl and httr2 don't.
+# Browsers send an `Accept` header for HTML, and curl and httr2 don't.
 wants_page <- function(req) {
   grepl("text/html", req$header("accept") %||% "", fixed = TRUE)
 }
@@ -54,7 +54,7 @@ show_problem <- function(req, status, title, text) {
 }
 
 # doorbell calls this when a handler or a layer fails. The message can contain
-# secrets, so it goes to the log only.
+# secrets, so only log it.
 handle_error <- function(req, error) {
   number <- paste(sample(c(0:9, letters[1:6]), 8, TRUE), collapse = "")
   message(number, " ", req$path(), ": ", conditionMessage(error))

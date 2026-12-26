@@ -252,8 +252,8 @@ If no file matches, doorbell tries the other routes.
 <code>.Renviron</code> and the targets of symbolic links. Use a directory that contains
 only public files.
 </p>
-<p>Browsers can show an old copy of a file for a while. To make them ask each
-time whether it changed, use <code>headers = list("Cache-Control" = "no-cache")</code>.
+<p>By default, people can get an old copy of a file for a while. To check for a new
+version each time, use <code>headers = list("Cache-Control" = "no-cache")</code>.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the directory added.

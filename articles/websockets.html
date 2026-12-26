@@ -156,16 +156,16 @@
 <span id="cb2-4"><span class="co">//&gt; The kettle is on</span></span></code></pre></div>
 <h2 id="when-to-use-one">When to use one</h2>
 <p>Use a WebSocket when the client and the server both send often, for example in a shared editor.
-If only the server sends, <a href="streams.html">event channels</a> are less work, and R publishes each message once for all clients.</p>
+If only the server sends, use an <a href="streams.html">event channel</a>, because you write less code and publish each message once for all clients.</p>
 <h2 id="the-connection">The connection</h2>
 <p>doorbell calls the handler once for each connection.
-The handler registers what happens next:</p>
+In the handler, you set what happens next:</p>
 <ul>
 <li>
 <code>ws$onMessage(function(binary, message))</code> runs for each message.
 <code>message</code> is a string, or a raw vector if <code>binary</code> is <code>TRUE</code>.</li>
 <li>
-<code>ws$onClose(function())</code> runs when either side leaves.</li>
+<code>ws$onClose(function())</code> runs when the client or the server closes the connection.</li>
 <li>
 <code>ws$send(message)</code> sends a string or a raw vector.</li>
 <li>
@@ -179,7 +179,7 @@ The handler registers what happens next:</p>
 <span><span class="op">}</span></span></code></pre></div>
 <h2 id="who-can-connect">Who can connect</h2>
 <p>A page on any site can open a WebSocket to your server, and the browser sends your cookies with it.
-If the handler trusts a cookie or a session, name the sites that may connect:</p>
+If you read a cookie or a session in the handler, list the sites that can connect:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_sessions.html">add_sessions</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -190,9 +190,10 @@ If the handler trusts a cookie or a session, name the sites that may connect:</p
 <span>    layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">signed_in_only</span><span class="op">)</span></span>
 <span>  <span class="op">)</span></span></code></pre></div>
 <p><code>signed_in_only()</code> is the layer from <a href="sessions.html">Sessions and sign-in</a>.</p>
-<p>Layers run before the connection opens, and a layer that returns a response refuses it.</p>
+<p>Layers run before the connection opens.
+Return a response from a layer to reject the connection.</p>
 <h2 id="slow-clients">Slow clients</h2>
-<p><code>ws$send()</code> returns at once and keeps the message until the client reads it.
+<p><code>ws$send()</code> returns at once, and the message stays in memory until the client reads it.
 Before you send a lot, check <code>ws$buffered()</code>, the number of bytes that the client hasn't read yet.</p>
   <p class="next">
     Next: 

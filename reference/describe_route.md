@@ -33,9 +33,9 @@ the path from [`nest_router()`](nest_router.md). |
 
 ## Details
 
-Write `query`, `body` and `responses` as examples. doorbell shows them, and
-reads the types from them: `1L` is an integer, `1` is a number, and a data
-frame is an array of objects.
+Write `query`, `body` and `responses` as examples. They are in the document, and
+set the types: `1L` is an integer, `1` is a number, and a data frame is an array
+of objects.
 
 ## Value
 

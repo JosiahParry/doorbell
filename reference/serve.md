@@ -16,15 +16,15 @@ serve(
 
 ## Arguments
 
-|          |                                                                 |
-|----------|-----------------------------------------------------------------|
-| `router` | A [`router()`](router.md).                                    |
-| `host`   | String. Address to listen on. `"127.0.0.1"` accepts connections 
-            from this computer only and `"0.0.0.0"` accepts them from any.   |
-| `port`   | Integer. Port to listen on, or `0` for any free port.           |
-| `block`  | Bool. Keep serving until you interrupt R? If `FALSE`, `serve()` 
-            returns and the server answers requests whenever R is idle.      |
-| `open`   | Bool. Open the app in a browser?                                |
+|  |  |
+|----|----|
+| `router` | A [`router()`](router.md). |
+| `host` | String. Address to listen on. Use `"127.0.0.1"` for connections from
+this computer only, and `"0.0.0.0"` for connections from any. |
+| `port` | Integer. Port to listen on, or `0` for any free port. |
+| `block` | Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
+returns and the server responds to requests whenever R is idle. |
+| `open` | Bool. Open the app in a browser? |
 
 ## Value
 

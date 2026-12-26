@@ -34,7 +34,7 @@ startDaemonizedServer(host, port, app, quiet = FALSE)
   `body` is a string, a raw vector, `NULL`, or `list(file = path)`. Add
   `owned = TRUE` to delete the file after sending it.
 
-- `onHeaders(req)` sees the request before its body arrives. It returns
+- `onHeaders(req)` runs before the body of the request arrives. It returns
   `NULL` to call `call`, or a response.
 
 - `onWSOpen(ws)` receives a [WebSocket](WebSocket.md).

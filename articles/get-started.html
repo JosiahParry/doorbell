@@ -123,7 +123,7 @@
   <main class="site-main"><h1>Get started</h1>
   <p class="lead">Write an app, run it, and send it requests.</p>
   <p><a href="../index.html#installation">Install doorbell</a> first.
-The guides use <code>%||%</code>, which needs R 4.4 or later.</p>
+You need R 4.4 or later for the guides, because the code uses <code>%||%</code>.</p>
 <p>Save this as <code>app.R</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
@@ -155,18 +155,18 @@ In another terminal, send requests:</p>
 <li>
 <code><a href="../reference/router.html">router()</a></code> starts an app.</li>
 <li>
-<code><a href="../reference/route.html">route_get()</a></code> and <code><a href="../reference/route.html">route_post()</a></code> add a path and what to send for it.
-If that is a function, doorbell calls it and sends the value it returns.</li>
+<code><a href="../reference/route.html">route_get()</a></code> and <code><a href="../reference/route.html">route_post()</a></code> add a path and the value to send for it.
+If the value is a function, doorbell calls it and sends the result.</li>
 <li>
 <code>req</code> is the request.
-A function that doesn't need it can leave it out, as <code>\() head(mtcars, 2)</code> does.</li>
+Leave it out if you don't use it, as in <code>\() head(mtcars, 2)</code>.</li>
 <li>
 <code><a href="../reference/serve.html">serve()</a></code> starts the server.</li>
 </ul>
 <p>doorbell sends strings as text, and lists and data frames as JSON.</p>
 <h2 id="work-in-the-console">Work in the console</h2>
 <p>In an interactive session, <code><a href="../reference/serve.html">serve()</a></code> opens the app in your browser and returns at once.
-The server then answers whenever R is idle.
+The server responds whenever R is idle.
 Keep the result, so that you can stop the server:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span>
@@ -176,9 +176,9 @@ In a script, <code><a href="../reference/serve.html">serve()</a></code> runs unt
 <h2 id="how-doorbell-uses-r">How doorbell uses R</h2>
 <p>Rust threads accept connections, match routes, and decode requests.
 R runs only your functions, one at a time.
-Fixed values such as <code>"The server works"</code>, files, and cached responses don't need R, so doorbell can send them while R is busy.</p>
-<p>If one function runs for five seconds, the others have to wait.
-<a href="async.html">Async work</a> and <a href="caching.html">Caching and speed</a> show what to do about that.</p>
+doorbell sends fixed values such as <code>"The server works"</code>, files, and cached responses without R, even while R is busy.</p>
+<p>If one function runs for five seconds, no other function can run until it is done.
+See <a href="async.html">Async work</a> and <a href="caching.html">Caching and speed</a> for ways around that.</p>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li>

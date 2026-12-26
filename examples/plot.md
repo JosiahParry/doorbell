@@ -1,9 +1,9 @@
 # plot.R
 
-A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers from memory for the next five minutes.
+A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it from memory for the next five minutes.
 
 ```r
-# A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers
+# A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it
 # from memory for the next five minutes.
 #
 #   Rscript -e 'source(system.file("examples/plot.R", package = "doorbell"))'
@@ -32,7 +32,7 @@ read_cut <- function(req) {
   cut
 }
 
-# The device writes to a file, and the response needs its bytes.
+# The plot is written to a file, so read the bytes back for the response.
 draw_plot <- function(req, device, content_type) {
   cut <- read_cut(req)
   plot <- ggplot(diamonds[diamonds$cut == cut, ], aes(price)) +

@@ -13,9 +13,9 @@ as_response(x, ...)
 
 |  |  |
 |----|----|
-| `x` | Object to convert. Text and raw vectors become the body, `NULL`
-becomes an empty 204 response, 'htmltools' tags become HTML, and other
-lists and vectors become JSON. |
+| `x` | Object to convert. Text and raw vectors are sent as they are, `NULL`
+as an empty 204 response, 'htmltools' tags as HTML, and other lists and
+vectors as JSON. |
 | `...` | Not used. |
 
 ## Value

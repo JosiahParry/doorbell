@@ -21,7 +21,7 @@ library(basecoat)
 library(ellmer)
 library(htmltools)
 
-# ellmer tries again after a pause, and R would answer nobody in that pause.
+# Don't retry, because ellmer blocks R in the pause between two tries.
 options(ellmer_max_tries = 1)
 
 new_chat <- function() {
@@ -67,17 +67,17 @@ ask_question <- function(req) {
 stream_answer <- function(req) {
   conversation <- find_conversation(req)
   question <- conversation$question
-  # An empty response tells the browser not to connect again.
+  # After an empty response, the browser doesn't connect again.
   if (is.null(question) || conversation$is_busy) {
     return(NULL)
   }
   conversation$question <- NULL
   conversation$is_busy <- TRUE
-  # ellmer stops R until the model begins to answer. From then on, R answers
+  # ellmer blocks R until the model starts to answer. After that, R can process
   # other requests between the words.
   stream_events(coro::async(function(stream) {
     on.exit(conversation$is_busy <- FALSE)
-    # Stop the model if the visitor leaves, because its words cost money.
+    # Stop the model if the visitor leaves, because you pay for every word.
     controller <- stream_controller()
     stream$on_close(\() controller$cancel())
     answer <- conversation$chat$stream_async(question, controller = controller)

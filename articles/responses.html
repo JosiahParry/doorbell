@@ -121,7 +121,7 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Responses and errors</h1>
-  <p class="lead">Set the status, the headers, and the format, and answer when something fails.</p>
+  <p class="lead">Set the status, the headers, and the format, and send your own error responses.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
 <span></span>
@@ -191,8 +191,8 @@
 </tr>
 </tbody>
 </table></div>
-<p>In JSON, <code>1L</code> becomes <code>1</code>, and <code>1</code> becomes <code>1.0</code>.
-A data frame loses its row names, so add them as a column if clients need them.</p>
+<p>In JSON, <code>1L</code> is written as <code>1</code>, and <code>1</code> as <code>1.0</code>.
+Row names of a data frame aren't included, so add a column if you want to send them.</p>
 <p>doorbell writes a vector of length one as a single value.
 To send an array, wrap it in <code><a href="https://rdrr.io/r/base/AsIs.html">I()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -214,8 +214,8 @@ To send an array, wrap it in <code><a href="https://rdrr.io/r/base/AsIs.html">I(
 <span><span class="op">}</span></span></code></pre></div>
 <p>After somebody submits a form, redirect with status 303.
 The browser then loads the next page with <code>GET</code>, so a reload doesn't send the form again.</p>
-<p>For HTML as a string, name the type with <code>response(page, content_type = "text/html")</code>.
-Escape what users wrote with <code><a href="https://rstudio.github.io/htmltools/reference/htmlEscape.html">htmltools::htmlEscape()</a></code>, or build the page from htmltools tags, which do that for you.
+<p>For HTML as a string, set the type with <code>response(page, content_type = "text/html")</code>.
+Escape what users wrote with <code><a href="https://rstudio.github.io/htmltools/reference/htmlEscape.html">htmltools::htmlEscape()</a></code>, or build the page from htmltools tags, where text is always escaped.
 Put <code>HTML("&lt;!doctype html&gt;")</code> before <code>tags$html()</code> in a <code>tagList()</code>, because doorbell doesn't add it and browsers use old layout rules without it.</p>
 <h2 id="files-and-plots">Files and plots</h2>
 <p><code><a href="../reference/response.html">response_file()</a></code> sends a file without reading it into R.
@@ -238,9 +238,9 @@ Set <code>download</code> to make the browser save the file.</p>
 <div class="sourceCode" id="cb7"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb7-1"><span class="ex">curl</span> <span class="at">-s</span> <span class="at">-o</span> plot.png <span class="at">-w</span> <span class="st">'%{content_type}\n'</span> localhost:8080/plot.png</span>
 <span id="cb7-2"><span class="co">#&gt; image/png</span></span></code></pre></div>
 <h2 id="errors">Errors</h2>
-<p>Use <code><a href="../reference/abort_request.html">abort_request()</a></code> when the client made the mistake.
-It stops the handler, even if you call it in a function that the handler uses.</p>
-<p>If your code fails, the client gets a plain 500 response.
+<p>Use <code><a href="../reference/abort_request.html">abort_request()</a></code> when there is a mistake in the request.
+You can call it in the handler, or in any function that you use there, and nothing after it runs.</p>
+<p>If your code fails, doorbell sends a plain 500 response.
 The error message can contain private details, so doorbell prints it only in the R console.
 Use <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> to change that response, for example to send JSON, or to log more.</p>
   <p class="next">

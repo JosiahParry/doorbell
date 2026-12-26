@@ -271,13 +271,13 @@ the client to catch up before you write more.
 close the stream.
 </p>
 </li>
-<li> <p><code>stream$close()</code> ends the response. The client waits until you call it.
+<li> <p><code>stream$close()</code> ends the response. Always call it, or the request never ends.
 </p>
 </li>
 </ul>
-<p><code>setup</code> can write everything, or write more later from <code><a href="https://rdrr.io/pkg/later/man/later.html">later::later()</a></code> or a
-promise. If <code>setup</code> returns a promise, as a <code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code> function does,
-doorbell waits for it and then closes the stream.
+<p><code>setup</code> can write everything at once, or write more later from
+<code><a href="https://rdrr.io/pkg/later/man/later.html">later::later()</a></code> or a promise. If <code>setup</code> returns a promise, as a
+<code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code> function does, the stream closes when the promise is done.
 </p>
 <p>doorbell doesn't compress or cache streams.
 </p>

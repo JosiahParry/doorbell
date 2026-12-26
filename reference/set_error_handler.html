@@ -214,7 +214,7 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Answer when a handler fails</h1>
-  <p><code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> chooses the response to an error in a handler or a
+  <p>Use <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> to choose the response to an error in a handler or a
 layer. Without it, doorbell logs the error and sends a plain 500 response that
 doesn't include the message.
 </p>
@@ -232,19 +232,18 @@ doesn't include the message.
 <tr>
 <td><code>handler</code></td>
 <td>
-<p>Function. It can name <code>req</code>, <code>state</code> and <code>error</code>, the R
-condition, and returns what a <code><a href="route.html">route()</a></code> handler can.</p>
+<p>Function, with any of the arguments <code>req</code>, <code>state</code> and <code>error</code>,
+the R condition. It returns what a <code><a href="route.html">route()</a></code> handler can.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>It covers every route in the router, and those of routers you add with
+<p>It applies to every route in the router, and in routers you add with
 <code><a href="nest_router.html">nest_router()</a></code> unless they have their own. It doesn't run for
-<code><a href="abort_request.html">abort_request()</a></code>, or for a path that matches no route, which
-<code><a href="route_fallback.html">route_fallback()</a></code> answers.
+<code><a href="abort_request.html">abort_request()</a></code>, or for a path that matches no route. For that, use
+<code><a href="route_fallback.html">route_fallback()</a></code>.
 </p>
-<p>If the function fails too, the client gets the plain 500. doorbell logs both
-errors.
+<p>If the function fails too, doorbell sends the plain 500. Both errors are logged.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the handler set.

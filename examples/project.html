@@ -346,7 +346,7 @@
 <span>  <span class="va">server</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># The app runs in this process, so R has to answer the request while it waits.</span></span>
+<span><span class="co"># The app runs in this process, so R has to process requests during the test.</span></span>
 <span><span class="co"># curl_fetch_multi() returns at once, and run_now() runs the handlers.</span></span>
 <span><span class="va">ask</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">server</span>, <span class="va">path</span>, <span class="va">method</span> <span class="op">=</span> <span class="st">"GET"</span>, <span class="va">body</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">handle</span> <span class="op">&lt;-</span> <span class="fu">curl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/curl/man/handle.html">new_handle</a></span><span class="op">(</span>customrequest <span class="op">=</span> <span class="va">method</span><span class="op">)</span></span>

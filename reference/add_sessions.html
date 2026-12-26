@@ -277,15 +277,15 @@ a promise of one.</p>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>The browser keeps the session in an encrypted cookie, so visitors can't read
-or change it, and it survives a restart of R. Read what you need about a user
-once, when they sign in, and store it with <code><a href="../reference/add_sessions.html">set_session()</a></code>.
+<p>The browser stores the session in an encrypted cookie. Visitors can't read or
+change it, and it still works after you restart R. Read what you use about a
+user once, when they sign in, and store it with <code><a href="../reference/add_sessions.html">set_session()</a></code>.
 </p>
-<p>A cookie can't be revoked. What you stored stays the same until you change it
-or the session ends, so choose a <code>max_age</code> you can live with.
+<p>You can't revoke a cookie. The values stay the same until you change them or the
+session ends, so choose a <code>max_age</code> you can live with.
 </p>
-<p>The cookie holds 4,000 bytes, and stores values as JSON. Scripts in the page
-can't read it, and other sites can't post a form with it.
+<p>Values are stored as JSON, up to 4,000 bytes. Scripts in the page can't read the
+cookie, and browsers don't send it with a form from another site.
 </p>
 <h2 id="value">Value</h2>
 <p><code><a href="../reference/add_sessions.html">add_sessions()</a></code> returns the router. <code><a href="../reference/add_sessions.html">set_session()</a></code> and
@@ -294,9 +294,9 @@ string.
 </p>
 <h2 id="the-key">The key</h2>
 <p>Set the environment variable <code>DOORBELL_SESSION_KEY</code>, for example in
-<code>.Renviron</code>, and keep it secret. <code><a href="../reference/add_sessions.html">create_session_key()</a></code> makes one. A new key
-ends every session. Without a key, doorbell makes one that lasts until R
-stops.
+<code>.Renviron</code>, and keep it secret. Create one with <code><a href="../reference/add_sessions.html">create_session_key()</a></code>. If you
+change the key, every session ends. Without a key, doorbell creates one each
+time R starts.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">

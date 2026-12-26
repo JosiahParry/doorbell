@@ -15,8 +15,8 @@ event_channel(capacity = 256L)
 |  |  |
 |----|----|
 | `capacity` | Integer. How many events a slow client may fall behind.
-After that doorbell skips the oldest and tells the client how many it
-missed in a comment. |
+If it is further behind, doorbell skips the oldest and sends the number of
+missed events in a comment. |
 
 ## Details
 

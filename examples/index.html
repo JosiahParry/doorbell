@@ -75,11 +75,11 @@
     </li>
     <li>
       <a href="proxy.html">proxy.R</a>
-      <p>Call another API without blocking R. The page or program that uses this API never sees the other one, and doorbell remembers each answer for ten minutes.</p>
+      <p>Call another API without blocking R. Clients use only this API, and doorbell caches each answer for ten minutes.</p>
     </li>
     <li>
       <a href="webhook.html">webhook.R</a>
-      <p>Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer refuses a body with a wrong signature.</p>
+      <p>Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer rejects a body with a wrong signature.</p>
     </li>
   </ul>
 <h2 id="build-a-web-page">Build a web page</h2>
@@ -94,15 +94,15 @@
     </li>
     <li>
       <a href="plot.html">plot.R</a>
-      <p>A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers from memory for the next five minutes.</p>
+      <p>A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it from memory for the next five minutes.</p>
     </li>
     <li>
       <a href="htmx.html">htmx.R</a>
-      <p>Search as you type and change one row, without writing JavaScript. htmx sends the requests, and R answers with the piece of HTML that changes.</p>
+      <p>Search as you type and change one row, without writing JavaScript. htmx sends the requests, and you send back the piece of HTML that changes.</p>
     </li>
     <li>
       <a href="errors.html">errors.R</a>
-      <p>Error pages for people and JSON errors for programs. The visitor gets a number to report, and the log has the message.</p>
+      <p>Error pages for people and JSON errors for programs. Visitors get a number to report, and you find the message under that number in the log.</p>
     </li>
   </ul>
 <h2 id="send-live-updates">Send live updates</h2>
@@ -132,7 +132,7 @@
   <ul class="index-list">
 <li>
       <a href="mirai.html">mirai.R</a>
-      <p>Slow work in other R processes. R answers other requests while they compute.</p>
+      <p>Slow work in other R processes, without blocking other requests.</p>
     </li>
     <li>
       <a href="jobs.html">jobs.R</a>
@@ -143,15 +143,15 @@
   <ul class="index-list">
 <li>
       <a href="sign-in.html">sign-in.R</a>
-      <p>Accounts in a database. The app reads the user once, when they sign in, and keeps them in the session.</p>
+      <p>Accounts in a database. You look the user up once, when they sign in, and store them in the session.</p>
     </li>
     <li>
       <a href="oidc.html">oidc</a>
-      <p>Sign in with OpenID Connect. add_oidc() does the work.</p>
+      <p>Sign in with OpenID Connect, with add_oidc().</p>
     </li>
     <li>
       <a href="api-keys.html">api-keys.R</a>
-      <p>API keys. The app shows a key once and stores only its hash, so nobody can read the keys from the database.</p>
+      <p>API keys. You see a key once, and only its hash is stored, so nobody can read the keys from the database.</p>
     </li>
     <li>
       <a href="rate-limit.html">rate-limit.R</a>
@@ -185,18 +185,18 @@
     </li>
     <li>
       <a href="mcp.html">mcp.R</a>
-      <p>Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.</p>
+      <p>Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.</p>
     </li>
     <li>
       <a href="mcp-mcptools.html">mcp-mcptools.R</a>
-      <p>The MCP server from the mcptools package, on doorbell. mcptools handles the protocol, and doorbell takes the place of httpuv.</p>
+      <p>The MCP server from the mcptools package, on doorbell instead of httpuv.</p>
     </li>
   </ul>
 <h2 id="run-an-app-you-already-have">Run an app you already have</h2>
   <ul class="index-list">
 <li>
       <a href="shiny.html">shiny.R</a>
-      <p>An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so only the first visitor waits for R to render it.</p>
+      <p>An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.</p>
     </li>
     <li>
       <a href="plumber2.html">plumber2.R</a>

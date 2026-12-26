@@ -30,7 +30,7 @@ router() |>
   serve(port = 8080)
 ```
 
-A handler can name `req`, the request.
+Give the function an argument `req` to read the request.
 Its path parameters are in `req$params`, its query in `req$query`, and its decoded body in `req$body`.
 doorbell decodes JSON and form bodies, and turns the lists and data frames you return into JSON.
 
@@ -79,11 +79,13 @@ router() |>
   route_get("/report", \() summarise_sales(), cache = 60)
 ```
 
-R runs the handler at most once a minute, and Rust answers every other request from memory.
+With `cache = 60`, R runs the handler at most once a minute.
+In between, doorbell sends the saved response.
 
 ## Stream events
 
-An event channel sends each message to every connected browser, and R publishes it only once.
+Use an event channel to send the same message to every connected browser.
+You publish it once, and Rust sends the copies.
 
 ```r
 news <- event_channel()
@@ -98,13 +100,12 @@ news$publish(list(room = "kitchen", cups = 3), event = "order")
 
 doorbell sends text as it is, and lists and data frames as JSON.
 
-`stream_events()` sends events to one client, `stream_response()` sends a large response in chunks, and `route_websocket()` accepts WebSocket connections.
+Use `stream_events()` to send events to one client, `stream_response()` to send a large response in chunks, and `route_websocket()` for WebSocket connections.
 
 ## Check requests before a handler runs
 
 `layers` are functions that run in order before a route's handler.
-If a layer returns `NULL`, the request continues.
-If it returns a response, doorbell sends that and skips the handler.
+Return `NULL` from a layer to continue, or return a response to send that and skip the handler.
 
 ```r
 check_token <- function(req) {
@@ -123,8 +124,8 @@ Use `set_error_handler()` to choose what clients get when a handler fails.
 
 ## Sign people in
 
-`add_sessions()` remembers a visitor in an encrypted cookie.
-`add_state()` gives handlers and layers values such as a database connection, in `state`.
+Use `add_sessions()` to store data about a visitor in an encrypted cookie.
+Use `add_state()` to pass values such as a database connection to handlers and layers, in `state`.
 
 ```r
 members_only <- function(req) {
@@ -155,8 +156,8 @@ router() |>
 You write the page with the form at `/sign-in`, the connection `db`, and `check_password()`.
 `sign-in.R` in the examples is a complete app.
 
-This app looks the user up once, when they sign in, and keeps them in the session.
-You can't revoke a session, so where that matters, such as on admin pages, look the user up again in a layer.
+In this app, you look the user up once, when they sign in, and store them in the session.
+You can't revoke a session, so look the user up again on sensitive routes such as admin pages, in a layer.
 
 `add_oidc()` signs people in with Google, Okta, Keycloak, and other identity providers.
 
@@ -185,14 +186,14 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 | Fixed response, without R | | | 145,000 |
 
 `IMPLS='httpuv doorbell router' sh bench/run.sh` runs these measurements in two modes.
-The table shows the faster mode of each server.
+For each server, the table has the faster mode.
 
 The [comparison](https://github.com/JosiahParry/doorbell/blob/main/bench/README.md) runs the same app in plumber, plumber2, fiery, and ambiorix too.
-It also shows where doorbell is behind, such as memory.
+Read there too where doorbell is behind, such as memory.
 
 ## Learn more
 
-The [guides](https://josiahparry.github.io/doorbell/articles/index.html) explain each part, from [Get started](https://josiahparry.github.io/doorbell/articles/get-started.html) to [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.html).
+Read the [guides](https://josiahparry.github.io/doorbell/articles/index.html), from [Get started](https://josiahparry.github.io/doorbell/articles/get-started.html) to [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.html).
 
 ## Examples
 

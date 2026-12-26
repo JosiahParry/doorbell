@@ -214,7 +214,7 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Answer 'plumber2' routes from 'Rust'</h1>
-  <p>These answer a path before 'plumber2' sees the request. Call
+  <p>With these, 'Rust' can send a response without running 'plumber2'. Call
 <code><a href="mask_fiery.html">mask_plumber2()</a></code> first, and add them before you start the API.
 </p>
 <h2 id="usage">Usage</h2>
@@ -265,7 +265,7 @@
 </table></div>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code><a href="../reference/api_cache.html">api_cache()</a></code> keeps successful <code>GET</code> responses in memory, with the rules
+<li> <p><code><a href="../reference/api_cache.html">api_cache()</a></code> caches successful <code>GET</code> responses in memory, with the rules
 in <code><a href="route.html">route()</a></code>. In an annotated file, <code style="white-space: pre;">⁠#* @cache 60⁠</code> does the same for the
 route below it.
 </p>

@@ -175,10 +175,10 @@
     </ul>
   </nav>
   <main class="site-main"><h1>webhook.R</h1>
-  <p class="lead">Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer refuses a body with a wrong signature.</p>
+  <p class="lead">Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer rejects a body with a wrong signature.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Receive a webhook. The sender signs each body with a secret that you share,</span></span>
-<span><span class="co"># in the way that GitHub does. A layer refuses a body with a wrong signature.</span></span>
+<span><span class="co"># in the way that GitHub does. A layer rejects a body with a wrong signature.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   WEBHOOK_SECRET=tulip \</span></span>
 <span><span class="co">#     Rscript -e 'source(system.file("examples/webhook.R", package = "doorbell"))'</span></span>
@@ -202,8 +202,8 @@
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/stop.html">stop</a></span><span class="op">(</span><span class="st">"Set WEBHOOK_SECRET to the secret that you gave the sender."</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Compare every byte, so that the time it takes says nothing about where the</span></span>
-<span><span class="co"># first difference is.</span></span>
+<span><span class="co"># Compare every byte, so that nobody can guess the signature from how long the</span></span>
+<span><span class="co"># comparison takes.</span></span>
 <span><span class="va">is_same</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">a</span>, <span class="va">b</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">a</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rawConversion.html">charToRaw</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span></span>
 <span>  <span class="va">b</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/rawConversion.html">charToRaw</a></span><span class="op">(</span><span class="va">b</span><span class="op">)</span></span>
@@ -223,7 +223,7 @@
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/message.html">message</a></span><span class="op">(</span><span class="st">"Building the site for "</span>, <span class="va">repository</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Say in the log that a build failed.</span></span>
+<span><span class="co"># Log that a build failed.</span></span>
 <span><span class="va">try_rebuild</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">repository</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/conditions.html">tryCatch</a></span><span class="op">(</span></span>
 <span>    <span class="fu">rebuild_site</span><span class="op">(</span><span class="va">repository</span><span class="op">)</span>,</span>
@@ -231,7 +231,7 @@
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Answer first and work later, because senders give up after a few seconds.</span></span>
+<span><span class="co"># Respond first and work later, because senders time out after a few seconds.</span></span>
 <span><span class="va">receive_event</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">body</span> <span class="op">&lt;-</span> <span class="va">req</span><span class="op">$</span><span class="va">body</span></span>
 <span>  <span class="va">repository</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">is.list</a></span><span class="op">(</span><span class="va">body</span><span class="op">)</span><span class="op">)</span> <span class="va">body</span><span class="op">$</span><span class="va">repository</span><span class="op">$</span><span class="va">name</span></span>

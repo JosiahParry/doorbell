@@ -175,16 +175,16 @@
     </ul>
   </nav>
   <main class="site-main"><h1>mcp.R</h1>
-  <p class="lead">Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.</p>
+  <p class="lead">Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Tools for language models, next to the other routes of an app. This is an</span></span>
-<span><span class="co"># endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28</span></span>
+<span><span class="co"># endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28</span></span>
 <span><span class="co"># version, and 2025-11-25 for clients that begin with `initialize`.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/mcp.R", package = "doorbell"))'</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co"># Give an MCP client the URL http://127.0.0.1:8080/mcp and the header</span></span>
-<span><span class="co"># `Authorization: Bearer secret`. Or ask by hand:</span></span>
+<span><span class="co"># `Authorization: Bearer secret`. Or use curl:</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   curl localhost:8080/mcp -H 'authorization: Bearer secret' \</span></span>
 <span><span class="co">#     -H 'content-type: application/json' \</span></span>
@@ -245,7 +245,7 @@
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># If a tool fails, the model reads why and can try again.</span></span>
+<span><span class="co"># If a tool fails, send the reason to the model, so that it can try again.</span></span>
 <span><span class="va">call_tool</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">params</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">send</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">text</span>, <span class="va">is_error</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">text</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"text"</span>, text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="va">text</span><span class="op">)</span><span class="op">)</span></span>
@@ -270,7 +270,7 @@
 <span>  <span class="va">id</span> <span class="op">&lt;-</span> <span class="va">message</span><span class="op">$</span><span class="va">id</span></span>
 <span>  <span class="va">method</span> <span class="op">&lt;-</span> <span class="va">message</span><span class="op">$</span><span class="va">method</span></span>
 <span>  <span class="va">params</span> <span class="op">&lt;-</span> <span class="va">message</span><span class="op">$</span><span class="va">params</span></span>
-<span>  <span class="co"># A message without an id is a notification, which gets no answer.</span></span>
+<span>  <span class="co"># A message without an id is a notification, so send no answer.</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span>status <span class="op">=</span> <span class="fl">202L</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
@@ -328,7 +328,8 @@
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Browsers send `Origin`. No website has a reason to call these tools.</span></span>
+<span><span class="co"># Browsers send `Origin`. Reject those requests, because these tools aren't for</span></span>
+<span><span class="co"># websites.</span></span>
 <span><span class="va">refuse_websites</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"origin"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="st">"Forbidden\n"</span>, status <span class="op">=</span> <span class="fl">403L</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>

@@ -39,7 +39,7 @@ Open `http://127.0.0.1:8080` in two windows, and send an order:
 curl localhost:8080/orders -d item=tea
 ```
 
-The order appears in both windows.
+You see the order in both windows.
 
 ## Which one to use
 
@@ -57,7 +57,7 @@ A browser reconnects by itself, and the client can still send with ordinary requ
 
 Pass the channel to a route instead of a function.
 `publish()` sends an event to every client.
-R does that work once, even for ten thousand clients, and Rust delivers the event.
+R does that work once, even for ten thousand clients, and Rust sends the copies.
 
 You can publish from anywhere in the app: a handler, a timer, or the console.
 
@@ -69,15 +69,15 @@ publish_time <- function() {
 publish_time()
 ```
 
-A client that falls more than 256 events behind misses the oldest ones.
-`event_channel(capacity = 1000)` changes that number.
+If a client is more than 256 events behind, doorbell skips the oldest ones for it.
+Change that number with `event_channel(capacity = 1000)`.
 
-A channel doesn't keep old events.
-A client sees what you publish after it connects, so load the current values with an ordinary request first.
+Old events aren't stored.
+Clients get only what you publish after they connect, so load the current values with an ordinary request first.
 
 ## Events for one client
 
-`stream_events()` calls your function with a `stream` for that client:
+Pass a function to `stream_events()`, and send events to one client with its argument `stream`:
 
 ```r
 show_progress <- function() {
@@ -113,12 +113,12 @@ curl -N localhost:8080/progress
 #>
 ```
 
-Never call `Sys.sleep()` in a stream, because everybody else has to wait too.
+Never call `Sys.sleep()` in a stream, because R can't do anything else in that time.
 Schedule the next step with `later::later()`, and stop when `stream$is_open()` is `FALSE`.
 
 ## Large responses
 
-`stream_response()` sends bytes or text in parts, so R never keeps the whole response in memory:
+Use `stream_response()` to send bytes or text in parts, so that you never have the whole response in memory in R:
 
 ```r
 export_rows <- function() {
@@ -148,5 +148,5 @@ curl -s localhost:8080/rows | wc -l | tr -d ' '
 #> 100000
 ```
 
-`stream$buffered()` counts the bytes that the client hasn't received.
-Without that check, a slow client can fill the server's memory.
+`stream$buffered()` is the number of bytes that the client hasn't received.
+Without that check, the server can run out of memory if a client is slow.

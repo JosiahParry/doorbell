@@ -38,11 +38,11 @@ stream_response(
 - `stream$on_close(callback)` runs a function after you or the client
   close the stream.
 
-- `stream$close()` ends the response. The client waits until you call it.
+- `stream$close()` ends the response. Always call it, or the request never ends.
 
-`setup` can write everything, or write more later from [`later::later()`](https://rdrr.io/pkg/later/man/later.html) or a
-promise. If `setup` returns a promise, as a `coro::async()` function does,
-doorbell waits for it and then closes the stream.
+`setup` can write everything at once, or write more later from
+[`later::later()`](https://rdrr.io/pkg/later/man/later.html) or a promise. If `setup` returns a promise, as a
+`coro::async()` function does, the stream closes when the promise is done.
 
 doorbell doesn't compress or cache streams.
 

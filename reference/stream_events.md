@@ -18,8 +18,8 @@ stream_events(setup)
 ## Details
 
 - `stream$send(data, event = NULL, id = NULL, retry = NULL)` queues an event
-  and returns at once. It returns `FALSE` after the client leaves. Text stays
-  text, tags become HTML, and other objects become JSON, as in
+  and returns at once. It returns `FALSE` after the client leaves. Text is
+  sent as it is, tags as HTML, and other objects as JSON, as in
   [`as_response()`](as_response.md).
 
 - `stream$comment(text)` sends a line that clients ignore.
@@ -27,9 +27,9 @@ stream_events(setup)
 - `stream$buffered()`, `stream$is_open()`, `stream$on_close(callback)` and
   `stream$close()` do the same as in [`stream_response()`](stream_response.md).
 
-doorbell sends a comment every 15 seconds without an event, so proxies keep
-the connection. A browser that reconnects sends the last `id` it saw as
-`req$header("last-event-id")`.
+doorbell sends a comment every 15 seconds without an event, so that proxies
+don't close the connection. When a browser reconnects, the last `id` it got is
+in `req$header("last-event-id")`.
 
 ## Value
 

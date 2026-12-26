@@ -1,7 +1,7 @@
 # Add headers and cookies
 
 `set_header()` replaces a header. `set_cookie()` adds a cookie, and
-`delete_cookie()` tells the browser to forget one.
+`delete_cookie()` deletes one.
 
 ## Usage
 
@@ -32,8 +32,8 @@ a promise of one. |
 | `name` | String. Name of the header or cookie. |
 | `value` | String. Its value. doorbell percent-encodes cookie values, and
 `req$cookies()` decodes them. |
-| `max_age` | Number. How many seconds the browser keeps the cookie, or
-`NULL` to keep it until someone closes the browser. |
+| `max_age` | Number. How many seconds until the cookie expires, or `NULL` to
+delete it when someone closes the browser. |
 | `path`, `domain` | String. Where the browser sends the cookie. |
 | `secure` | Bool. Send the cookie over HTTPS only? |
 | `http_only` | Bool. Hide the cookie from scripts in the page? |

@@ -1,10 +1,10 @@
 # shiny.R
 
-An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so only the first visitor waits for R to render it.
+An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.
 
 ```r
-# An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so
-# only the first visitor waits for R to render it.
+# An ordinary Shiny app on doorbell. The page is cached for a minute, so R
+# doesn't render it for every visitor.
 #
 #   Rscript -e 'source(system.file("examples/shiny.R", package = "doorbell"))'
 

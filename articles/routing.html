@@ -152,10 +152,10 @@
 <span id="cb2-5"><span class="ex">curl</span> localhost:8080/files/2026/notes.txt</span>
 <span id="cb2-6"><span class="co">#&gt; 2026/notes.txt</span></span></code></pre></div>
 <h2 id="paths">Paths</h2>
-<p><a href="https://github.com/christopherkenny/name">name</a> matches one part of a path, and <code>{*name}</code> matches the rest of it.
-If an exact path and one with a parameter both match, doorbell uses the exact one, even if you added it last.</p>
-<p>An unknown path gets a 404 response, and a known path with another method gets a 405, both without calling R.
-A slash at the end counts, so <code>/books/</code> and <code>/books</code> are different paths.</p>
+<p>Write <a href="https://github.com/christopherkenny/name">name</a> for one part of a path, and <code>{*name}</code> for the rest of it.
+If a request fits both an exact path and one with a parameter, doorbell uses the exact path, even if you added it last.</p>
+<p>For an unknown path, doorbell sends a 404 response, and for a known path with another method a 405, both without calling R.
+<code>/books/</code> and <code>/books</code> are different paths.</p>
 <p>Use <code><a href="../reference/route_fallback.html">route_fallback()</a></code> to write your own page for unknown paths.</p>
 <p>For any other method, or for several at once, use <code><a href="../reference/route.html">route()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
@@ -172,9 +172,9 @@ A slash at the end counts, so <code>/books/</code> and <code>/books</code> are d
 <span>  <span class="va">n</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p>If the client didn't send a value, you get <code>NULL</code>.
-If it repeats a key, as in <code>?tag=a&amp;tag=b</code>, you get a vector of all the values.</p>
+For a repeated key, as in <code>?tag=a&amp;tag=b</code>, you get a vector of all the values.</p>
 <h2 id="bodies">Bodies</h2>
-<p>The <code>Content-Type</code> of the request decides what <code>req$body</code> is:</p>
+<p>The type of <code>req$body</code> depends on the <code>Content-Type</code> of the request:</p>
 <div class="table-scroll"><table class="table">
 <thead><tr>
 <th>Content type</th>
@@ -199,8 +199,8 @@ If it repeats a key, as in <code>?tag=a&amp;tag=b</code>, you get a vector of al
 </tr>
 </tbody>
 </table></div>
-<p>If the body doesn't match its type, such as broken JSON, the client gets a 400 response when your code reads it.
-doorbell doesn't check which fields a client sends, so check the ones you need:</p>
+<p>For a body that isn't valid, such as broken JSON, doorbell sends a 400 response when you read <code>req$body</code>.
+You still have to check the fields yourself:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_book</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">body</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">is.list</a></span><span class="op">(</span><span class="va">body</span><span class="op">)</span> <span class="op">||</span> <span class="op">!</span><span class="fu">is_string</span><span class="op">(</span><span class="va">body</span><span class="op">$</span><span class="va">title</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -209,7 +209,8 @@ doorbell doesn't check which fields a client sends, so check the ones you need:<
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">is_string</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">is.character</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">&amp;&amp;</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">==</span> <span class="fl">1</span></span></code></pre></div>
-<p>A JSON array of numbers or strings arrives as a vector, and <code>$</code> fails on a vector, so check <code><a href="https://rdrr.io/r/base/list.html">is.list()</a></code> first.</p>
+<p>For a JSON array of numbers or strings, the body is a vector.
+<code>$</code> fails on a vector, so check <code><a href="https://rdrr.io/r/base/list.html">is.list()</a></code> first.</p>
 <p>A file in a form is a list of <code>name</code>, <code>type</code>, and <code>content</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">read_rows</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
@@ -228,7 +229,7 @@ doorbell doesn't check which fields a client sends, so check the ones you need:<
 <p>To read another format, such as CSV sent as the whole body, use <code><a href="../reference/register_content_type.html">register_content_type()</a></code>.</p>
 <h2 id="headers-cookies-and-the-rest">Headers, cookies, and the rest</h2>
 <p><code>req$header("user-agent")</code> is one header, and <code>req$cookies()</code> is a list of cookies.
-<a href="../reference/request.html">request</a> lists everything else.</p>
+See <a href="../reference/request.html">request</a> for everything else.</p>
 <h2 id="split-a-large-app">Split a large app</h2>
 <p>Give each part of the app its own router, and add it under a path:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">

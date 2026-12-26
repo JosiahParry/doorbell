@@ -214,9 +214,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Accept WebSocket connections</h1>
-  <p>doorbell calls <code>handler</code> once per connection, with the arguments it names:
-<code>ws</code>, a <a href="WebSocket.html">WebSocket</a>, and those a <code><a href="route.html">route()</a></code> handler can name. <code>layers</code> run
-before the connection opens, and can refuse it.
+  <p>doorbell calls <code>handler</code> once per connection, with any of the arguments <code>ws</code>, a
+<a href="WebSocket.html">WebSocket</a>, and those of a <code><a href="route.html">route()</a></code> handler. <code>layers</code> run before the
+connection opens, and can reject it.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -257,8 +257,8 @@ response, and always accepts clients that aren't browsers.</p>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>Browsers let any site open a WebSocket to your server and send your cookies
-with it. Set <code>origins</code> if a handler trusts a cookie.
+<p>A page on any site can open a WebSocket to your server, and the browser sends
+your cookies with it. Set <code>origins</code> if you read a cookie in the handler.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the route added.

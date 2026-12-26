@@ -18,7 +18,7 @@ Predictions from a model as a JSON API. R fits the model once, when the app star
 
 library(doorbell)
 
-# doorbell refuses a larger body before R sees it.
+# doorbell rejects a larger body without calling R.
 options(doorbell.max_body_bytes = 1e6)
 
 model <- lm(mpg ~ wt + hp, data = mtcars)

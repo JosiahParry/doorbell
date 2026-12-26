@@ -1,6 +1,6 @@
 # Answer 'plumber2' routes from 'Rust'
 
-These answer a path before 'plumber2' sees the request. Call
+With these, 'Rust' can send a response without running 'plumber2'. Call
 [`mask_plumber2()`](mask_fiery.md) first, and add them before you start the API.
 
 ## Usage
@@ -26,7 +26,7 @@ api_channel(api, path, channel)
 
 ## Details
 
-- `api_cache()` keeps successful `GET` responses in memory, with the rules
+- `api_cache()` caches successful `GET` responses in memory, with the rules
   in [`route()`](route.md). In an annotated file, `⁠#* @cache 60⁠` does the same for the
   route below it.
 

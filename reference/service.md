@@ -1,6 +1,6 @@
 # Process requests
 
-`service()` answers waiting requests, delivers WebSocket messages and runs
+`service()` processes waiting requests and WebSocket messages, and runs
 [`later::later()`](https://rdrr.io/pkg/later/man/later.html) callbacks. R does this by itself when the console is idle.
 Call `service()` when R is busy running your code.
 

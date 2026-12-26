@@ -175,9 +175,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>plot.R</h1>
-  <p class="lead">A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers from memory for the next five minutes.</p>
+  <p class="lead">A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it from memory for the next five minutes.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers</span></span>
+<code class="sourceCode R"><span><span class="co"># A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it</span></span>
 <span><span class="co"># from memory for the next five minutes.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/plot.R", package = "doorbell"))'</span></span>
@@ -206,7 +206,7 @@
 <span>  <span class="va">cut</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># The device writes to a file, and the response needs its bytes.</span></span>
+<span><span class="co"># The plot is written to a file, so read the bytes back for the response.</span></span>
 <span><span class="va">draw_plot</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">device</span>, <span class="va">content_type</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">cut</span> <span class="op">&lt;-</span> <span class="fu">read_cut</span><span class="op">(</span><span class="va">req</span><span class="op">)</span></span>
 <span>  <span class="va">plot</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggplot.html">ggplot</a></span><span class="op">(</span><span class="va">diamonds</span><span class="op">[</span><span class="va">diamonds</span><span class="op">$</span><span class="va">cut</span> <span class="op">==</span> <span class="va">cut</span>, <span class="op">]</span>, <span class="fu"><a href="https://ggplot2.tidyverse.org/reference/aes.html">aes</a></span><span class="op">(</span><span class="va">price</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>

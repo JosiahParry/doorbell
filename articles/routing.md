@@ -38,11 +38,11 @@ curl localhost:8080/files/2026/notes.txt
 
 ## Paths
 
-`{name}` matches one part of a path, and `{*name}` matches the rest of it.
-If an exact path and one with a parameter both match, doorbell uses the exact one, even if you added it last.
+Write `{name}` for one part of a path, and `{*name}` for the rest of it.
+If a request fits both an exact path and one with a parameter, doorbell uses the exact path, even if you added it last.
 
-An unknown path gets a 404 response, and a known path with another method gets a 405, both without calling R.
-A slash at the end counts, so `/books/` and `/books` are different paths.
+For an unknown path, doorbell sends a 404 response, and for a known path with another method a 405, both without calling R.
+`/books/` and `/books` are different paths.
 
 Use `route_fallback()` to write your own page for unknown paths.
 
@@ -68,11 +68,11 @@ read_count <- function(req) {
 ```
 
 If the client didn't send a value, you get `NULL`.
-If it repeats a key, as in `?tag=a&tag=b`, you get a vector of all the values.
+For a repeated key, as in `?tag=a&tag=b`, you get a vector of all the values.
 
 ## Bodies
 
-The `Content-Type` of the request decides what `req$body` is:
+The type of `req$body` depends on the `Content-Type` of the request:
 
 | Content type | `req$body` |
 | --- | --- |
@@ -81,8 +81,8 @@ The `Content-Type` of the request decides what `req$body` is:
 | `text/*` | a string |
 | anything else | a raw vector |
 
-If the body doesn't match its type, such as broken JSON, the client gets a 400 response when your code reads it.
-doorbell doesn't check which fields a client sends, so check the ones you need:
+For a body that isn't valid, such as broken JSON, doorbell sends a 400 response when you read `req$body`.
+You still have to check the fields yourself:
 
 ```r
 check_book <- function(body) {
@@ -94,7 +94,8 @@ check_book <- function(body) {
 is_string <- function(x) is.character(x) && length(x) == 1
 ```
 
-A JSON array of numbers or strings arrives as a vector, and `$` fails on a vector, so check `is.list()` first.
+For a JSON array of numbers or strings, the body is a vector.
+`$` fails on a vector, so check `is.list()` first.
 
 A file in a form is a list of `name`, `type`, and `content`:
 
@@ -123,7 +124,7 @@ To read another format, such as CSV sent as the whole body, use `register_conten
 ## Headers, cookies, and the rest
 
 `req$header("user-agent")` is one header, and `req$cookies()` is a list of cookies.
-[request](../reference/request.md) lists everything else.
+See [request](../reference/request.md) for everything else.
 
 ## Split a large app
 

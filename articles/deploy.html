@@ -135,12 +135,13 @@
 <span>  host <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html">Sys.getenv</a></span><span class="op">(</span><span class="st">"HOST"</span>, <span class="st">"127.0.0.1"</span><span class="op">)</span>,</span>
 <span>  port <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html">Sys.getenv</a></span><span class="op">(</span><span class="st">"PORT"</span>, <span class="st">"8080"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-<p>This <code>app.R</code> listens where the platform tells it to, and on port 8080 on your computer.</p>
+<p>Set the address with the environment variables <code>HOST</code> and <code>PORT</code>.
+Without them, the app runs on port 8080 of your own computer.</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="ex">curl</span> localhost:8080/health</span>
 <span id="cb2-2"><span class="co">#&gt; ok</span></span></code></pre></div>
 <h2 id="ricochet">ricochet</h2>
 <p><a href="https://ricochet.rs">ricochet</a> runs R apps, restarts them after a crash, and starts more copies when many people visit.
-It gives an app its address in the <code>HOST</code> and <code>PORT</code> environment variables.</p>
+It sets the address of the app in the environment variables <code>HOST</code> and <code>PORT</code>.</p>
 <p>Next to <code>app.R</code>, write <code>_ricochet.toml</code>:</p>
 <div class="sourceCode" id="cb3"><pre class="sourceCode toml"><code class="sourceCode toml"><span id="cb3-1"><span class="kw">[content]</span></span>
 <span id="cb3-2"><span class="dt">name</span> <span class="op">=</span> <span class="st">"Hello"</span></span>
@@ -158,25 +159,25 @@ It gives an app its address in the <code>HOST</code> and <code>PORT</code> envir
 <div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><span class="ex">Rscript</span> <span class="at">-e</span> <span class="st">'renv::snapshot()'</span></span>
 <span id="cb4-2"><span class="ex">ricochet</span> login <span class="at">-S</span> https://try.ricochet.rs</span>
 <span id="cb4-3"><span class="ex">ricochet</span> deploy</span></code></pre></div>
-<p>The ricochet docs explain the <a href="https://docs.ricochet.rs/latest/user/deployment/1-ricochet-cli/">command line tool</a> and <a href="https://docs.ricochet.rs/latest/user/deployment/2-ricochet-toml/">every setting</a>.
-doorbell contains Rust code, so a server that installs it from source needs Rust 1.85 or later.</p>
-<p>Set <code>max_instances = 1</code> if clients need the same R process, for example to share an <a href="streams.html">event channel</a>.
-Each copy of an app has its own variables, cache, and channels.</p>
+<p>See the ricochet docs for the <a href="https://docs.ricochet.rs/latest/user/deployment/1-ricochet-cli/">command line tool</a> and <a href="https://docs.ricochet.rs/latest/user/deployment/2-ricochet-toml/">every setting</a>.
+You need Rust 1.85 or later on a server that installs doorbell from source.</p>
+<p>Set <code>max_instances = 1</code> if all clients have to use the same R process, for example to share an <a href="streams.html">event channel</a>.
+Variables, cache, and channels are separate in each copy of an app.</p>
 <h2 id="set-the-session-key">Set the session key</h2>
-<p>If the app uses <code><a href="../reference/add_sessions.html">add_sessions()</a></code>, create a key once:</p>
+<p>If you use <code><a href="../reference/add_sessions.html">add_sessions()</a></code>, create a key once:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/add_sessions.html">create_session_key</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>Set it as the environment variable <code>DOORBELL_SESSION_KEY</code>.
 On ricochet, open the app and select the <strong>Environment Variables</strong> tab.
-Without it, a restart signs everybody out, and each copy of the app has its own key.</p>
+Without it, everybody is signed out when the app restarts, and the key is different in each copy of the app.</p>
 <h2 id="_serveryml">_server.yml</h2>
-<p>Platforms that support <a href="https://posit-dev.github.io/plumber2/articles/hosting.html"><code>_server.yml</code></a> can start the app from a file next to <code>app.R</code>:</p>
+<p>On a platform that supports <a href="https://posit-dev.github.io/plumber2/articles/hosting.html"><code>_server.yml</code></a>, you can start the app from a file next to <code>app.R</code>:</p>
 <div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><span class="fu">engine</span><span class="kw">:</span><span class="at"> doorbell</span></span>
 <span id="cb6-2"><span class="fu">constructor</span><span class="kw">:</span><span class="at"> app.R</span></span>
 <span id="cb6-3"><span class="fu">options</span><span class="kw">:</span></span>
 <span id="cb6-4"><span class="at">  </span><span class="fu">host</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.0.0.0</span></span>
 <span id="cb6-5"><span class="at">  </span><span class="fu">port</span><span class="kw">:</span><span class="at"> </span><span class="dv">8000</span></span></code></pre></div>
-<p><code>app.R</code> can end with <code>serve(app)</code> or with the router alone.
+<p>End <code>app.R</code> with <code>serve(app)</code> or with the router alone.
 To start the app the way a platform does, run:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">doorbell</span><span class="fu">::</span><span class="fu"><a href="../reference/launch_server.html">launch_server</a></span><span class="op">(</span><span class="st">"_server.yml"</span><span class="op">)</span></span></code></pre></div>
@@ -199,15 +200,15 @@ To start the app the way a platform does, run:</p>
 <div class="sourceCode" id="cb9"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb9-1"><span class="ex">docker</span> build <span class="at">-t</span> hello .</span>
 <span id="cb9-2"><span class="ex">docker</span> run <span class="at">--rm</span> <span class="at">-p</span> 8080:8080 <span class="at">-e</span> DOORBELL_SESSION_KEY hello</span></code></pre></div>
 <p>In a container, use <code>host = "0.0.0.0"</code>.
-With <code>"127.0.0.1"</code>, doorbell accepts only connections from inside the container.</p>
+With <code>"127.0.0.1"</code>, you can connect only from inside the container.</p>
 <h2 id="https">HTTPS</h2>
-<p>doorbell speaks only HTTP, so put a proxy in front of it for HTTPS.
-ricochet already has one.</p>
-<p><a href="https://caddyserver.com">Caddy</a> needs three lines, and gets the certificate for you:</p>
+<p>doorbell has no HTTPS, so put a proxy in front of it.
+On ricochet, that is already done.</p>
+<p>With <a href="https://caddyserver.com">Caddy</a>, you write three lines, and the certificate is automatic:</p>
 <pre class="text"><code>example.com {
   reverse_proxy 127.0.0.1:8080
 }</code></pre>
-<p>With nginx, pass WebSockets on, turn off buffering so that events arrive at once, and name the scheme:</p>
+<p>With nginx, pass WebSockets on, turn off buffering so that events aren't delayed, and set the scheme:</p>
 <pre class="nginx"><code>location / {
   proxy_pass http://127.0.0.1:8080;
   proxy_http_version 1.1;
@@ -217,7 +218,7 @@ ricochet already has one.</p>
   proxy_set_header Connection "upgrade";
   proxy_buffering off;
 }</code></pre>
-<p>doorbell reads <code>X-Forwarded-Proto</code> to mark the session cookie as HTTPS only.
+<p>doorbell marks the session cookie as HTTPS only if <code>X-Forwarded-Proto</code> is <code>https</code>.
 Keep <code>host = "127.0.0.1"</code> behind a proxy on the same computer, so that nobody can go around it.</p>
 <p>Behind a proxy, <code>req$remote_addr()</code> is the address of the proxy.</p>
 <h2 id="before-you-go-live">Before you go live</h2>

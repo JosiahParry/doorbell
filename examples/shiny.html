@@ -175,10 +175,10 @@
     </ul>
   </nav>
   <main class="site-main"><h1>shiny.R</h1>
-  <p class="lead">An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so only the first visitor waits for R to render it.</p>
+  <p class="lead">An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so</span></span>
-<span><span class="co"># only the first visitor waits for R to render it.</span></span>
+<code class="sourceCode R"><span><span class="co"># An ordinary Shiny app on doorbell. The page is cached for a minute, so R</span></span>
+<span><span class="co"># doesn't render it for every visitor.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/shiny.R", package = "doorbell"))'</span></span>
 <span></span>

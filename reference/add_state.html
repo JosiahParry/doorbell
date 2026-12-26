@@ -214,9 +214,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Share values with every handler</h1>
-  <p><code><a href="../reference/add_state.html">add_state()</a></code> stores values that the whole app shares, such as a database
-connection or a key. A handler or layer that names a <code>state</code> argument
-receives them as a named list.
+  <p>Use <code><a href="../reference/add_state.html">add_state()</a></code> for values that the whole app shares, such as a database
+connection or a key. You get them as a named list in the <code>state</code> argument of
+handlers and layers.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -237,11 +237,11 @@ receives them as a named list.
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>Every request gets the same values. Read what differs between visitors, such
-as the user, from the <a href="request.html">request</a>.
+<p>The values are the same for every request. Read what differs between visitors,
+such as the user, from the <a href="request.html">request</a>.
 </p>
-<p>Routers you add with <code><a href="nest_router.html">nest_router()</a></code> get the values too. If one of them has
-its own value with the same name, its handlers get that one.
+<p>Handlers in routers you add with <code><a href="nest_router.html">nest_router()</a></code> get the values too. If such a
+router has its own value with the same name, they get that one.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the values added.

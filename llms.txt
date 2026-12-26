@@ -30,7 +30,7 @@ router() |>
   serve(port = 8080)
 ```
 
-A handler can name `req`, the request.
+Give the function an argument `req` to read the request.
 Its path parameters are in `req$params`, its query in `req$query`, and its decoded body in `req$body`.
 doorbell decodes JSON and form bodies, and turns the lists and data frames you return into JSON.
 
@@ -79,11 +79,13 @@ router() |>
   route_get("/report", \() summarise_sales(), cache = 60)
 ```
 
-R runs the handler at most once a minute, and Rust answers every other request from memory.
+With `cache = 60`, R runs the handler at most once a minute.
+In between, doorbell sends the saved response.
 
 ## Stream events
 
-An event channel sends each message to every connected browser, and R publishes it only once.
+Use an event channel to send the same message to every connected browser.
+You publish it once, and Rust sends the copies.
 
 ```r
 news <- event_channel()
@@ -98,13 +100,12 @@ news$publish(list(room = "kitchen", cups = 3), event = "order")
 
 doorbell sends text as it is, and lists and data frames as JSON.
 
-`stream_events()` sends events to one client, `stream_response()` sends a large response in chunks, and `route_websocket()` accepts WebSocket connections.
+Use `stream_events()` to send events to one client, `stream_response()` to send a large response in chunks, and `route_websocket()` for WebSocket connections.
 
 ## Check requests before a handler runs
 
 `layers` are functions that run in order before a route's handler.
-If a layer returns `NULL`, the request continues.
-If it returns a response, doorbell sends that and skips the handler.
+Return `NULL` from a layer to continue, or return a response to send that and skip the handler.
 
 ```r
 check_token <- function(req) {
@@ -123,8 +124,8 @@ Use `set_error_handler()` to choose what clients get when a handler fails.
 
 ## Sign people in
 
-`add_sessions()` remembers a visitor in an encrypted cookie.
-`add_state()` gives handlers and layers values such as a database connection, in `state`.
+Use `add_sessions()` to store data about a visitor in an encrypted cookie.
+Use `add_state()` to pass values such as a database connection to handlers and layers, in `state`.
 
 ```r
 members_only <- function(req) {
@@ -155,8 +156,8 @@ router() |>
 You write the page with the form at `/sign-in`, the connection `db`, and `check_password()`.
 `sign-in.R` in the examples is a complete app.
 
-This app looks the user up once, when they sign in, and keeps them in the session.
-You can't revoke a session, so where that matters, such as on admin pages, look the user up again in a layer.
+In this app, you look the user up once, when they sign in, and store them in the session.
+You can't revoke a session, so look the user up again on sensitive routes such as admin pages, in a layer.
 
 `add_oidc()` signs people in with Google, Okta, Keycloak, and other identity providers.
 
@@ -185,14 +186,14 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 | Fixed response, without R | | | 145,000 |
 
 `IMPLS='httpuv doorbell router' sh bench/run.sh` runs these measurements in two modes.
-The table shows the faster mode of each server.
+For each server, the table has the faster mode.
 
 The [comparison](https://github.com/JosiahParry/doorbell/blob/main/bench/README.md) runs the same app in plumber, plumber2, fiery, and ambiorix too.
-It also shows where doorbell is behind, such as memory.
+Read there too where doorbell is behind, such as memory.
 
 ## Learn more
 
-The [guides](https://josiahparry.github.io/doorbell/articles/index.html) explain each part, from [Get started](https://josiahparry.github.io/doorbell/articles/get-started.html) to [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.html).
+Read the [guides](https://josiahparry.github.io/doorbell/articles/index.html), from [Get started](https://josiahparry.github.io/doorbell/articles/get-started.html) to [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.html).
 
 ## Examples
 
@@ -207,14 +208,14 @@ source(system.file("examples/chat.R", package = "doorbell"))
 
 - [Get started](https://josiahparry.github.io/doorbell/articles/get-started.md): Write an app, run it, and send it requests.
 - [Routing and requests](https://josiahparry.github.io/doorbell/articles/routing.md): Match paths and read what the client sent.
-- [Responses and errors](https://josiahparry.github.io/doorbell/articles/responses.md): Set the status, the headers, and the format, and answer when something fails.
-- [Layers and state](https://josiahparry.github.io/doorbell/articles/layers-and-state.md): Check requests before a handler runs, and give handlers a database connection.
+- [Responses and errors](https://josiahparry.github.io/doorbell/articles/responses.md): Set the status, the headers, and the format, and send your own error responses.
+- [Layers and state](https://josiahparry.github.io/doorbell/articles/layers-and-state.md): Check requests before a handler runs, and pass a database connection to handlers.
 - [Sessions and sign-in](https://josiahparry.github.io/doorbell/articles/sessions.md): Remember visitors in an encrypted cookie, with your own accounts or an identity provider.
 - [Static files](https://josiahparry.github.io/doorbell/articles/static-files.md): Serve a website, images, and downloads without using R.
 - [API documentation](https://josiahparry.github.io/doorbell/articles/api-documentation.md): Publish a page and an OpenAPI document that describe your routes.
 - [Streams and event channels](https://josiahparry.github.io/doorbell/articles/streams.md): Send events to browsers as they happen, and large responses in parts.
 - [WebSockets](https://josiahparry.github.io/doorbell/articles/websockets.md): Keep a connection open and send messages both ways.
-- [Async work](https://josiahparry.github.io/doorbell/articles/async.md): Keep answering while a model fits, a query runs, or another API responds.
+- [Async work](https://josiahparry.github.io/doorbell/articles/async.md): Respond to other requests while you fit a model, query a database, or call another API.
 - [Caching and speed](https://josiahparry.github.io/doorbell/articles/caching.md): Answer without R where you can, and measure before you change more.
 - [Test an app](https://josiahparry.github.io/doorbell/articles/testing.md): Test handlers as functions, then test the whole app with real requests.
 - [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.md): Run an app on ricochet, from a _server.yml file, in Docker, or behind a proxy.
@@ -272,30 +273,30 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [api.R](https://josiahparry.github.io/doorbell/examples/api.md): A JSON API for a list of tasks.
 - [predict.R](https://josiahparry.github.io/doorbell/examples/predict.md): Predictions from a model as a JSON API. R fits the model once, when the app starts, and checks every request before it predicts.
 - [duckdb.R](https://josiahparry.github.io/doorbell/examples/duckdb.md): Query a Parquet file with DuckDB, and send the rows as JSON, CSV, or Arrow.
-- [proxy.R](https://josiahparry.github.io/doorbell/examples/proxy.md): Call another API without blocking R. The page or program that uses this API never sees the other one, and doorbell remembers each answer for ten minutes.
-- [webhook.R](https://josiahparry.github.io/doorbell/examples/webhook.md): Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer refuses a body with a wrong signature.
+- [proxy.R](https://josiahparry.github.io/doorbell/examples/proxy.md): Call another API without blocking R. Clients use only this API, and doorbell caches each answer for ten minutes.
+- [webhook.R](https://josiahparry.github.io/doorbell/examples/webhook.md): Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer rejects a body with a wrong signature.
 - [crud.R](https://josiahparry.github.io/doorbell/examples/crud.md): List, add, edit, and delete rows of a SQLite table, with a page and a form.
 - [upload.R](https://josiahparry.github.io/doorbell/examples/upload.md): Upload a CSV file and see what is in it, and download a data frame as CSV.
-- [plot.R](https://josiahparry.github.io/doorbell/examples/plot.md): A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers from memory for the next five minutes.
-- [htmx.R](https://josiahparry.github.io/doorbell/examples/htmx.md): Search as you type and change one row, without writing JavaScript. htmx sends the requests, and R answers with the piece of HTML that changes.
-- [errors.R](https://josiahparry.github.io/doorbell/examples/errors.md): Error pages for people and JSON errors for programs. The visitor gets a number to report, and the log has the message.
+- [plot.R](https://josiahparry.github.io/doorbell/examples/plot.md): A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it from memory for the next five minutes.
+- [htmx.R](https://josiahparry.github.io/doorbell/examples/htmx.md): Search as you type and change one row, without writing JavaScript. htmx sends the requests, and you send back the piece of HTML that changes.
+- [errors.R](https://josiahparry.github.io/doorbell/examples/errors.md): Error pages for people and JSON errors for programs. Visitors get a number to report, and you find the message under that number in the log.
 - [dashboard.R](https://josiahparry.github.io/doorbell/examples/dashboard.md): A dashboard that updates itself. R measures once a second, and an event channel sends the numbers to every open page.
 - [chat.R](https://josiahparry.github.io/doorbell/examples/chat.md): A chat page. The browser sends messages with ordinary POST requests, and an event channel broadcasts each one to every open page.
 - [websocket.R](https://josiahparry.github.io/doorbell/examples/websocket.md): Rooms over WebSockets. A message goes to everyone in the same room.
 - [whiteboard.R](https://josiahparry.github.io/doorbell/examples/whiteboard.md): A shared whiteboard. Every line you draw goes over a WebSocket to R, which sends it to the other people on the board.
 - [stream.R](https://josiahparry.github.io/doorbell/examples/stream.md): Two streams: a large export in chunks, and a clock with server-sent events.
-- [mirai.R](https://josiahparry.github.io/doorbell/examples/mirai.md): Slow work in other R processes. R answers other requests while they compute.
+- [mirai.R](https://josiahparry.github.io/doorbell/examples/mirai.md): Slow work in other R processes, without blocking other requests.
 - [jobs.R](https://josiahparry.github.io/doorbell/examples/jobs.md): Start long jobs from a page, and watch their progress. Two R processes do the work in batches, and an event channel sends every change to every open page.
-- [sign-in.R](https://josiahparry.github.io/doorbell/examples/sign-in.md): Accounts in a database. The app reads the user once, when they sign in, and keeps them in the session.
-- [oidc](https://josiahparry.github.io/doorbell/examples/oidc.md): Sign in with OpenID Connect. add_oidc() does the work.
-- [api-keys.R](https://josiahparry.github.io/doorbell/examples/api-keys.md): API keys. The app shows a key once and stores only its hash, so nobody can read the keys from the database.
+- [sign-in.R](https://josiahparry.github.io/doorbell/examples/sign-in.md): Accounts in a database. You look the user up once, when they sign in, and store them in the session.
+- [oidc](https://josiahparry.github.io/doorbell/examples/oidc.md): Sign in with OpenID Connect, with add_oidc().
+- [api-keys.R](https://josiahparry.github.io/doorbell/examples/api-keys.md): API keys. You see a key once, and only its hash is stored, so nobody can read the keys from the database.
 - [rate-limit.R](https://josiahparry.github.io/doorbell/examples/rate-limit.md): Limit how often each client can call a slow route: ten requests a minute.
 - [layers.R](https://josiahparry.github.io/doorbell/examples/layers.md): Layers that log requests and check a token, and CORS for a browser app on another site.
 - [project](https://josiahparry.github.io/doorbell/examples/project.md): An app in several files, with tests and a file for deployment.
 - [llm-chat.R](https://josiahparry.github.io/doorbell/examples/llm-chat.md): A chat with a language model. The answer streams to the browser as the model writes it, each visitor has a conversation, and the key stays on the server.
 - [llm-extract.R](https://josiahparry.github.io/doorbell/examples/llm-extract.md): An API that turns text into data with a language model.
 - [llm-fake-model.R](https://josiahparry.github.io/doorbell/examples/llm-fake-model.md): A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.
-- [mcp.R](https://josiahparry.github.io/doorbell/examples/mcp.md): Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.
-- [mcp-mcptools.R](https://josiahparry.github.io/doorbell/examples/mcp-mcptools.md): The MCP server from the mcptools package, on doorbell. mcptools handles the protocol, and doorbell takes the place of httpuv.
-- [shiny.R](https://josiahparry.github.io/doorbell/examples/shiny.md): An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so only the first visitor waits for R to render it.
+- [mcp.R](https://josiahparry.github.io/doorbell/examples/mcp.md): Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.
+- [mcp-mcptools.R](https://josiahparry.github.io/doorbell/examples/mcp-mcptools.md): The MCP server from the mcptools package, on doorbell instead of httpuv.
+- [shiny.R](https://josiahparry.github.io/doorbell/examples/shiny.md): An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.
 - [plumber2.R](https://josiahparry.github.io/doorbell/examples/plumber2.md): An ordinary plumber2 API on doorbell, with a cached route and a stream.

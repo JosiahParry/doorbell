@@ -5,16 +5,16 @@
 - [api.R](api.md): A JSON API for a list of tasks.
 - [predict.R](predict.md): Predictions from a model as a JSON API. R fits the model once, when the app starts, and checks every request before it predicts.
 - [duckdb.R](duckdb.md): Query a Parquet file with DuckDB, and send the rows as JSON, CSV, or Arrow.
-- [proxy.R](proxy.md): Call another API without blocking R. The page or program that uses this API never sees the other one, and doorbell remembers each answer for ten minutes.
-- [webhook.R](webhook.md): Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer refuses a body with a wrong signature.
+- [proxy.R](proxy.md): Call another API without blocking R. Clients use only this API, and doorbell caches each answer for ten minutes.
+- [webhook.R](webhook.md): Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer rejects a body with a wrong signature.
 
 ## Build a web page
 
 - [crud.R](crud.md): List, add, edit, and delete rows of a SQLite table, with a page and a form.
 - [upload.R](upload.md): Upload a CSV file and see what is in it, and download a data frame as CSV.
-- [plot.R](plot.md): A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers from memory for the next five minutes.
-- [htmx.R](htmx.md): Search as you type and change one row, without writing JavaScript. htmx sends the requests, and R answers with the piece of HTML that changes.
-- [errors.R](errors.md): Error pages for people and JSON errors for programs. The visitor gets a number to report, and the log has the message.
+- [plot.R](plot.md): A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it from memory for the next five minutes.
+- [htmx.R](htmx.md): Search as you type and change one row, without writing JavaScript. htmx sends the requests, and you send back the piece of HTML that changes.
+- [errors.R](errors.md): Error pages for people and JSON errors for programs. Visitors get a number to report, and you find the message under that number in the log.
 
 ## Send live updates
 
@@ -26,14 +26,14 @@
 
 ## Run slow work
 
-- [mirai.R](mirai.md): Slow work in other R processes. R answers other requests while they compute.
+- [mirai.R](mirai.md): Slow work in other R processes, without blocking other requests.
 - [jobs.R](jobs.md): Start long jobs from a page, and watch their progress. Two R processes do the work in batches, and an event channel sends every change to every open page.
 
 ## Control who gets in
 
-- [sign-in.R](sign-in.md): Accounts in a database. The app reads the user once, when they sign in, and keeps them in the session.
-- [oidc](oidc.md): Sign in with OpenID Connect. add_oidc() does the work.
-- [api-keys.R](api-keys.md): API keys. The app shows a key once and stores only its hash, so nobody can read the keys from the database.
+- [sign-in.R](sign-in.md): Accounts in a database. You look the user up once, when they sign in, and store them in the session.
+- [oidc](oidc.md): Sign in with OpenID Connect, with add_oidc().
+- [api-keys.R](api-keys.md): API keys. You see a key once, and only its hash is stored, so nobody can read the keys from the database.
 - [rate-limit.R](rate-limit.md): Limit how often each client can call a slow route: ten requests a minute.
 - [layers.R](layers.md): Layers that log requests and check a token, and CORS for a browser app on another site.
 
@@ -46,10 +46,10 @@
 - [llm-chat.R](llm-chat.md): A chat with a language model. The answer streams to the browser as the model writes it, each visitor has a conversation, and the key stays on the server.
 - [llm-extract.R](llm-extract.md): An API that turns text into data with a language model.
 - [llm-fake-model.R](llm-fake-model.md): A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.
-- [mcp.R](mcp.md): Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.
-- [mcp-mcptools.R](mcp-mcptools.md): The MCP server from the mcptools package, on doorbell. mcptools handles the protocol, and doorbell takes the place of httpuv.
+- [mcp.R](mcp.md): Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.
+- [mcp-mcptools.R](mcp-mcptools.md): The MCP server from the mcptools package, on doorbell instead of httpuv.
 
 ## Run an app you already have
 
-- [shiny.R](shiny.md): An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so only the first visitor waits for R to render it.
+- [shiny.R](shiny.md): An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.
 - [plumber2.R](plumber2.md): An ordinary plumber2 API on doorbell, with a cached route and a stream.

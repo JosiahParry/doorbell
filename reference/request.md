@@ -1,25 +1,25 @@
 # Requests
 
-A [`route()`](route.md) handler or layer that names a `req` argument receives the
-request. doorbell reads each part only when you ask for it.
+Write a [`route()`](route.md) handler or layer with the argument `req` to read the request.
+doorbell decodes each part only when you read it.
 
 ## Details
 
 - `req$params`: the path parameters, as a named list of strings
 
-- `req$query`: the decoded query string, as a named list. A repeated key gives
-  a longer vector.
+- `req$query`: the decoded query string, as a named list. For a repeated key,
+  the value is a longer vector.
 
 - `req$body`: the decoded body. See below.
 
-- `req$session`: what [`set_session()`](add_sessions.md) stored about the visitor, as a named
-  list. It needs [`add_sessions()`](add_sessions.md).
+- `req$session`: the values from [`set_session()`](add_sessions.md), as a named list. Call
+  [`add_sessions()`](add_sessions.md) first.
 
 - `req$method()`: the HTTP method, such as `"GET"`
 
 - `req$path()`: the path, still percent-encoded
 
-- `req$header(name)`: one header, or `NULL`. Case doesn't matter.
+- `req$header(name)`: one header, or `NULL`. Names aren't case-sensitive.
 
 - `req$headers()`: every header, as a named character vector
 
@@ -37,7 +37,7 @@ request. doorbell reads each part only when you ask for it.
 
 ## The body
 
-The `Content-Type` decides what `req$body` is:
+The type of `req$body` depends on the `Content-Type`:
 
 - JSON: the R object from [`yyjsonr::read_json_raw()`](https://rdrr.io/pkg/yyjsonr/man/read_json_raw.html). An object is a named
   list, an array of numbers or strings is a vector, and an array of objects is
@@ -53,8 +53,9 @@ The `Content-Type` decides what `req$body` is:
 
 - anything else: a raw vector
 
-An empty body gives `NULL`. A body that doesn't match its `Content-Type` stops
-the request with status 400, and so does JSON with more than 500 levels.
+For an empty body, `req$body` is `NULL`. For a body that isn't valid for its
+`Content-Type`, and for JSON with more than 500 levels, doorbell sends a 400
+response.
 
 ## Examples
 

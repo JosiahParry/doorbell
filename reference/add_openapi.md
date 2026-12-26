@@ -34,8 +34,8 @@ add_openapi(
 
 ## Details
 
-The document has the method, the path and the path parameters of every
-[`route()`](route.md). The name of a handler becomes its summary: `list_tasks` is "List
+The document contains the method, the path and the path parameters of every
+[`route()`](route.md). The summary is the name of the handler: `list_tasks` is "List
 tasks". Add the rest with [`describe_route()`](describe_route.md). Files, WebSockets and
 [`route_fallback()`](route_fallback.md) aren't in it. Use `docs = FALSE` to leave out a route.
 

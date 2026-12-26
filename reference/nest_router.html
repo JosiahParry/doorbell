@@ -74,7 +74,7 @@ front.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">nest_router</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">other</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">nest_router</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">other</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -91,6 +91,12 @@ front.</p>
 
 <dt id="arg-other">other<a class="anchor" aria-label="anchor" href="#arg-other"></a></dt>
 <dd><p>A <code><a href="router.html">router()</a></code>.</p></dd>
+
+
+<dt id="arg-layers">layers<a class="anchor" aria-label="anchor" href="#arg-layers"></a></dt>
+<dd><p>List of functions that run before every route in <code>other</code>, and
+before the route's own layers. A route with a <code>cache</code> and a directory of
+files can't have layers, so add those to <code>router</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -115,6 +121,15 @@ the routes see the one from <code>other</code>.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &lt;router&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GET    /users</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   GET    /users/{id}</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Every route in `users` needs the token</span></span></span>
+<span class="r-in"><span><span class="va">check_token</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"x-token"</span><span class="op">)</span>, <span class="st">"secret"</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">401</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu">nest_router</span><span class="op">(</span><span class="st">"/users"</span>, <span class="va">users</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">check_token</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &lt;router&gt;</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GET    /users  # 1 layer</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   GET    /users/{id}  # 1 layer</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

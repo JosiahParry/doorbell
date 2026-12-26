@@ -157,9 +157,12 @@ calls R for that route.</p>
     <p><code>layers</code> run before the handler, in order, and can name the same arguments.
 Use them for what several routes need, such as a check that somebody is
 signed in.</p>
-<p>A layer stops the request if it returns a <code><a href="response.html">response()</a></code> or calls
-<code><a href="abort_request.html">abort_request()</a></code>. doorbell ignores any other value and goes on. If a layer
-returns a promise, doorbell waits for it.</p>
+<p>A layer that returns <code>NULL</code> lets the request go on. One that returns a
+<code><a href="response.html">response()</a></code> or calls <code><a href="abort_request.html">abort_request()</a></code> stops it. Any other value is an error.
+If a layer returns a promise, doorbell waits for it.</p>
+<p>A layer can store a value for the next layers and the handler, as in
+<code>req$user &lt;- find_user(req)</code>. In R an assignment returns its value, so end that
+layer with <code>NULL</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="caching">Caching<a class="anchor" aria-label="anchor" href="#caching"></a></h2>

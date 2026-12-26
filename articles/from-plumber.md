@@ -117,9 +117,11 @@ doorbell.
 - **Data frames lose their row names.** plumber adds them as `_row`. Add
   a column if clients need them.
 - **Filters are layers.** A plumber filter runs for every request and
-  calls `forward()`. A layer runs for the routes that name it, and goes
-  on unless it returns a response. No setting adds a layer to every
-  route, so name it on each one that needs it.
+  calls `forward()`. A layer returns `NULL` to go on, or a
+  [`response()`](https://josiahparry.github.io/doorbell/reference/response.md)
+  to stop the request. To cover several routes, put them in a router and
+  give the layers to
+  [`nest_router()`](https://josiahparry.github.io/doorbell/reference/nest_router.md).
 - **Errors hide the message.** Clients get a plain 500 response, and the
   message appears in the R console.
 

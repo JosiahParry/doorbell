@@ -39,13 +39,31 @@ curl localhost:8080/cars -H 'authorization: Bearer secret'
 ## Layers
 
 `layers` are functions that run in order before the handler. A layer
-that returns a
+that returns `NULL` lets the request go on. One that returns a
 [`response()`](https://josiahparry.github.io/doorbell/reference/response.md),
 or calls
 [`abort_request()`](https://josiahparry.github.io/doorbell/reference/abort_request.md),
-stops the request there. doorbell ignores any other value, so a layer
-that only logs needs no
-[`return()`](https://rdrr.io/r/base/function.html).
+stops the request there. Any other value is an error, so a mistake in a
+check can’t let a request through.
+
+A layer can store a value in `req` for the next layers and the handler:
+
+``` r
+
+add_user <- function(req) {
+  req$user <- find_user(req$header("authorization"))
+  NULL
+}
+
+admins_only <- function(req) {
+  if (!isTRUE(req$user$admin)) {
+    response("Admins only", status = 403L)
+  }
+}
+```
+
+The `NULL` at the end matters, because an assignment in R returns its
+value. `find_user()` is your own function.
 
 Layers also guard WebSockets and [event
 channels](https://josiahparry.github.io/doorbell/articles/streams.md).
@@ -59,6 +77,20 @@ members <- list(log_request, check_token)
 router() |>
   route_get("/cars", count_cars, layers = members) |>
   route_delete("/cars", \() NULL, layers = members)
+```
+
+To protect a whole router, give the layers to
+[`nest_router()`](https://josiahparry.github.io/doorbell/reference/nest_router.md).
+They run before each route’s own layers:
+
+``` r
+
+admin <- router() |>
+  route_get("/users", list_users) |>
+  route_delete("/users/{id}", delete_user, layers = list(admins_only))
+
+router() |>
+  nest_router("/admin", admin, layers = list(log_request, add_user))
 ```
 
 A route can’t have both `layers` and `cache`, because doorbell sends a

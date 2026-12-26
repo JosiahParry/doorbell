@@ -121,7 +121,8 @@ accepts WebSocket connections.
 ## Check requests before a handler runs
 
 `layers` are functions that run in order before a route’s handler. A
-layer that returns a response stops the request there.
+layer that returns `NULL` lets the request go on, and one that returns a
+response stops it there.
 
 ``` r
 

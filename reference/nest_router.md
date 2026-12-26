@@ -6,7 +6,7 @@ front.
 ## Usage
 
 ``` r
-nest_router(router, path, other)
+nest_router(router, path, other, layers = list())
 ```
 
 ## Arguments
@@ -24,6 +24,12 @@ nest_router(router, path, other)
 
   A
   [`router()`](https://josiahparry.github.io/doorbell/reference/router.md).
+
+- layers:
+
+  List of functions that run before every route in `other`, and before
+  the route's own layers. A route with a `cache` and a directory of
+  files can't have layers, so add those to `router`.
 
 ## Value
 
@@ -47,4 +53,13 @@ router() |> nest_router("/users", users)
 #> <router>
 #>   GET    /users
 #>   GET    /users/{id}
+
+# Every route in `users` needs the token
+check_token <- function(req) {
+  if (!identical(req$header("x-token"), "secret")) abort_request(401)
+}
+router() |> nest_router("/users", users, layers = list(check_token))
+#> <router>
+#>   GET    /users  # 1 layer
+#>   GET    /users/{id}  # 1 layer
 ```

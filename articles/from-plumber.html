@@ -294,9 +294,10 @@ Use <code>1L</code> for a whole number.</li>
 as <code>_row</code>. Add a column if clients need them.</li>
 <li>
 <strong>Filters are layers.</strong> A plumber filter runs for every
-request and calls <code>forward()</code>. A layer runs for the routes
-that name it, and goes on unless it returns a response. No setting adds
-a layer to every route, so name it on each one that needs it.</li>
+request and calls <code>forward()</code>. A layer returns
+<code>NULL</code> to go on, or a <code><a href="../reference/response.html">response()</a></code> to stop the
+request. To cover several routes, put them in a router and give the
+layers to <code><a href="../reference/nest_router.html">nest_router()</a></code>.</li>
 <li>
 <strong>Errors hide the message.</strong> Clients get a plain 500
 response, and the message appears in the R console.</li>

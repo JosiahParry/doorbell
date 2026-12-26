@@ -138,19 +138,43 @@
 <h2 id="layers">Layers<a class="anchor" aria-label="anchor" href="#layers"></a>
 </h2>
 <p><code>layers</code> are functions that run in order before the
-handler. A layer that returns a <code><a href="../reference/response.html">response()</a></code>, or calls
-<code><a href="../reference/abort_request.html">abort_request()</a></code>, stops the request there. doorbell ignores
-any other value, so a layer that only logs needs no
-<code><a href="https://rdrr.io/r/base/function.html" class="external-link">return()</a></code>.</p>
+handler. A layer that returns <code>NULL</code> lets the request go on.
+One that returns a <code><a href="../reference/response.html">response()</a></code>, or calls
+<code><a href="../reference/abort_request.html">abort_request()</a></code>, stops the request there. Any other value
+is an error, so a mistake in a check can’t let a request through.</p>
+<p>A layer can store a value in <code>req</code> for the next layers and
+the handler:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">add_user</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">req</span><span class="op">$</span><span class="va">user</span> <span class="op">&lt;-</span> <span class="fu">find_user</span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="cn">NULL</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">admins_only</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">user</span><span class="op">$</span><span class="va">admin</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="st">"Admins only"</span>, status <span class="op">=</span> <span class="fl">403L</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>The <code>NULL</code> at the end matters, because an assignment in R
+returns its value. <code>find_user()</code> is your own function.</p>
 <p>Layers also guard WebSockets and <a href="streams.html">event
 channels</a>.</p>
 <p>To use the same layers on several routes, keep them in a list:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">members</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">log_request</span>, <span class="va">check_token</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">count_cars</span>, layers <span class="op">=</span> <span class="va">members</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="cn">NULL</span>, layers <span class="op">=</span> <span class="va">members</span><span class="op">)</span></span></code></pre></div>
+<p>To protect a whole router, give the layers to
+<code><a href="../reference/nest_router.html">nest_router()</a></code>. They run before each route’s own layers:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">admin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/users"</span>, <span class="va">list_users</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="st">"/users/{id}"</span>, <span class="va">delete_user</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">admins_only</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/nest_router.html">nest_router</a></span><span class="op">(</span><span class="st">"/admin"</span>, <span class="va">admin</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">log_request</span>, <span class="va">add_user</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 <p>A route can’t have both <code>layers</code> and <code>cache</code>,
 because doorbell sends a cached response without calling R. Files from
 <code><a href="../reference/route_static.html">route_static()</a></code> don’t use layers either.</p>
@@ -166,7 +190,7 @@ in the <a href="sessions.html">session</a>.</p>
 <p>A handler can also read a variable from the script, and in a small
 app that is fine. Use state when handlers are in other files, or when
 tests need another database:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">app_with</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/add_state.html">add_state</a></span><span class="op">(</span>db <span class="op">=</span> <span class="va">db</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -174,7 +198,7 @@ tests need another database:</p>
 <span><span class="op">}</span></span></code></pre></div>
 <p>State doesn’t change while the app runs. For a value that changes,
 such as a counter, store an environment:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">counter</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html" class="external-link">new.env</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">counter</span><span class="op">$</span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">0L</span></span>
 <span></span>
@@ -187,10 +211,10 @@ such as a counter, store an environment:</p>
 <span>  <span class="fu"><a href="../reference/add_state.html">add_state</a></span><span class="op">(</span>counter <span class="op">=</span> <span class="va">counter</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/visits"</span>, <span class="va">count_visit</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb6"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="ex">curl</span> localhost:8080/visits</span>
-<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; {"visits":1}</span></span>
-<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a><span class="ex">curl</span> localhost:8080/visits</span>
-<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a><span class="co">#&gt; {"visits":2}</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="ex">curl</span> localhost:8080/visits</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a><span class="co">#&gt; {"visits":1}</span></span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a><span class="ex">curl</span> localhost:8080/visits</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co">#&gt; {"visits":2}</span></span></code></pre></div>
 <p>R loses the counter when it stops, and each copy of the app has its
 own. Keep what matters in a database.</p>
 </div>

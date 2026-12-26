@@ -176,7 +176,7 @@
 <div class="section level2">
 <h2 id="check-requests-before-a-handler-runs">Check requests before a handler runs<a class="anchor" aria-label="anchor" href="#check-requests-before-a-handler-runs"></a>
 </h2>
-<p><code>layers</code> are functions that run in order before a route’s handler. A layer that returns a response stops the request there.</p>
+<p><code>layers</code> are functions that run in order before a route’s handler. A layer that returns <code>NULL</code> lets the request go on, and one that returns a response stops it there.</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_token</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span>, <span class="st">"Bearer secret"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>

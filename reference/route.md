@@ -107,12 +107,16 @@ never calls R for that route.
 arguments. Use them for what several routes need, such as a check that
 somebody is signed in.
 
-A layer stops the request if it returns a
+A layer that returns `NULL` lets the request go on. One that returns a
 [`response()`](https://josiahparry.github.io/doorbell/reference/response.md)
 or calls
-[`abort_request()`](https://josiahparry.github.io/doorbell/reference/abort_request.md).
-doorbell ignores any other value and goes on. If a layer returns a
-promise, doorbell waits for it.
+[`abort_request()`](https://josiahparry.github.io/doorbell/reference/abort_request.md)
+stops it. Any other value is an error. If a layer returns a promise,
+doorbell waits for it.
+
+A layer can store a value for the next layers and the handler, as in
+`req$user <- find_user(req)`. In R an assignment returns its value, so
+end that layer with `NULL`.
 
 ## Caching
 

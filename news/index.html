@@ -68,14 +68,16 @@
 <h2 class="pkg-version" data-toc-text="development version" id="doorbell-development-version">doorbell (development version)<a class="anchor" aria-label="anchor" href="#doorbell-development-version"></a></h2>
 <div class="section level3">
 <h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
-<ul><li>Pass req and state to handlers, and add layers.</li>
+<ul><li>Make any layer value but NULL or a response an error.</li>
+<li>Pass req and state to handlers, and add layers.</li>
 <li>Rename provide() to add_context() and let packages serve pages.</li>
 <li>Replace middleware with hooks, provided values and sessions.</li>
 <li>Rework the router API and prepare for release.</li>
 </ul></div>
 <div class="section level3">
 <h3 id="new-features-development-version">New features<a class="anchor" aria-label="anchor" href="#new-features-development-version"></a></h3>
-<ul><li>Print the layers and settings of a router.</li>
+<ul><li>Protect a whole router with layers in nest_router().</li>
+<li>Print the layers and settings of a router.</li>
 <li>Document an API with add_openapi().</li>
 <li>Start apps from a _server.yml file.</li>
 <li>Print the URL and open the browser from serve().</li>

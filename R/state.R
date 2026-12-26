@@ -39,7 +39,8 @@ add_state <- function(router, ...) {
 #' [abort_request()], or for a path that matches no route, which
 #' [route_fallback()] answers.
 #'
-#' If the function fails, doorbell logs both errors and sends the plain 500.
+#' If the function fails, doorbell logs both errors.
+#' The client gets the plain 500.
 #'
 #' @inheritParams route
 #' @param handler Function. It can name `req`, `state` and `error`, the R

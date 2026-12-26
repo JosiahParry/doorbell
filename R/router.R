@@ -51,7 +51,7 @@ router <- function() {
 #'
 #' [as_response()] converts the return value: text stays text, a data frame or
 #' list becomes JSON, and 'htmltools' tags become HTML.
-#' Use [response()] to set the status, the headers or the format. A handler can also return a
+#' Use [response()] to set the status, the headers, or the format. A handler can also return a
 #' promise, a [stream_response()] or a [stream_events()].
 #'
 #' Any other handler is a fixed response. doorbell converts it once and never
@@ -332,7 +332,7 @@ route_fallback <- function(router, handler) {
 #' @return The router, with the routes added.
 #' @examples
 #' users <- router() |>
-#'   route_get("/", \() list("ann", "bo")) |>
+#'   route_get("/", \() list("ann", "ben")) |>
 #'   route_get("/{id}", \(id) list(id = id))
 #'
 #' # Answers /users and /users/7
@@ -434,7 +434,13 @@ print.doorbell_router <- function(x, ...) {
         r$type,
         fixed = "fixed response",
         channel = "event channel",
-        handler = if (!is.null(r$cache)) format_cache(r$cache)
+        handler = if (is.null(r$cache)) {
+          NULL
+        } else if (is.infinite(r$cache)) {
+          "cached"
+        } else {
+          paste0("cached for ", r$cache, "s")
+        }
       )
       paste0(
         formatC(r$method, width = -7),
@@ -465,10 +471,6 @@ check_path <- function(x, arg = caller_arg(x), call = caller_env()) {
   if (!startsWith(x, "/")) {
     cli::cli_abort("{.arg {arg}} must start with {.val /}.", call = call)
   }
-}
-
-format_cache <- function(seconds) {
-  if (is.infinite(seconds)) "cached" else paste0("cached for ", seconds, "s")
 }
 
 # Other frameworks write `:id` and `*`, which are ordinary text here.
@@ -532,7 +534,8 @@ compile_router <- function(router, call = caller_env()) {
     if (r$type == "fixed") {
       if (checked) {
         r$type <- "handler"
-        r$handler <- constant(r$handler)
+        value <- r$handler
+        r$handler <- structure(\() value, class = "doorbell_constant")
       } else {
         types <- merge_types(router$content_types, r$content_types)
         r$handler <- encode_response(r$handler, types)
@@ -575,9 +578,4 @@ compile_router <- function(router, call = caller_env()) {
     table$fallback(add_handler(fallback, router))
   }
   list(table = table, handlers = handlers)
-}
-
-constant <- function(value) {
-  force(value)
-  structure(function() value, class = "doorbell_constant")
 }

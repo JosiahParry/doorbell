@@ -23,8 +23,8 @@ A UTF-8 character vector.
 }
 \description{
 These match the JavaScript functions with the same names. \code{encodeURI()}
-doesn't encode the reserved characters \verb{;,/?:@&=+$#}, and \code{decodeURI()}
-doesn't decode them.
+doesn't encode the characters that separate the parts of a URL, such as \code{/},
+\verb{?}, \code{&}, and \verb{#}, and \code{decodeURI()} doesn't decode them.
 }
 \examples{
 encodeURI("/caf\u00e9?x=a b")

@@ -49,12 +49,6 @@ pub fn http_date(time: SystemTime) -> Option<HeaderValue> {
     HeaderValue::from_str(&httpdate::fmt_http_date(time)).ok()
 }
 
-/// Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
-fn is_alias(name: &OsStr) -> bool {
-    let name = name.to_string_lossy();
-    cfg!(windows) && (name.ends_with(['.', ' ']) || name.contains(':'))
-}
-
 /// Where a request's file lives, and its contents if they are cached.
 pub enum Found {
     Cached(Arc<CachedFile>),
@@ -89,6 +83,11 @@ fn cache() -> &'static Cache {
 /// Find the file for `dir/rest` (or its `index.html` when `indexhtml`).
 /// `None` means there is no such file.
 pub async fn find(dir: &Path, rest: &str, indexhtml: bool) -> Option<Found> {
+    // Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
+    let is_alias = |name: &OsStr| {
+        let name = name.to_string_lossy();
+        cfg!(windows) && (name.ends_with(['.', ' ']) || name.contains(':'))
+    };
     // Pushing an absolute path would replace `dir`.
     let inside = Path::new(rest)
         .components()
@@ -119,7 +118,12 @@ pub async fn find(dir: &Path, rest: &str, indexhtml: bool) -> Option<Found> {
     }
 
     let Some((path, meta)) = resolve(&key.path, indexhtml).await else {
-        if let Some(old) = c.write_remove(&key) {
+        let old = c
+            .entries
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(&key);
+        if let Some(old) = old {
             c.release(&old);
         }
         return None;
@@ -181,13 +185,6 @@ impl Cache {
             mtime,
             gzipped: Gzipped::default(),
         }))
-    }
-
-    fn write_remove(&self, key: &Key) -> Option<Arc<Entry>> {
-        self.entries
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(key)
     }
 
     fn release(&self, e: &Entry) {

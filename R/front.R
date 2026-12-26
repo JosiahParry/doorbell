@@ -2,7 +2,7 @@
 # the app's `doorbellRoutes` element, which mask_shiny() sets, and from
 # api_cache() and friends. The app gets every other request.
 
-front_routes <- function(app) {
+build_front_router <- function(app) {
   routes <- app_member(app, "doorbellRoutes")
   fire <- tryCatch(
     environment(app_member(app, "call"))$self,
@@ -11,10 +11,6 @@ front_routes <- function(app) {
   if (inherits(fire, "Fire")) {
     routes <- c(routes, fire$get_data("doorbell_routes"))
   }
-  routes
-}
-
-build_front_router <- function(routes) {
   if (length(routes) == 0) {
     return(NULL)
   }

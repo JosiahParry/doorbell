@@ -6,7 +6,7 @@
 #' 'Rust' serves the files, so they load while R is busy.
 #' `excludeStaticPath()` sends a path inside a served directory to R instead.
 #'
-#' An option that is `NULL` takes its value from [staticPathOptions()].
+#' An option that is `NULL` has the value in [staticPathOptions()].
 #'
 #' @param path String. The directory.
 #' @inheritParams staticPathOptions

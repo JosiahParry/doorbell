@@ -115,11 +115,13 @@ Server <- R6Class(
     },
 
     # Register `handlers` and start serving via `start()`, which receives
-    # the server id, handlers, static paths and static options.
+    # the server id, handlers, static paths, and static options.
     launch_handlers = function(handlers, static_paths, static_options, start) {
       private$static_paths <- static_paths
       private$static_options <- static_options
-      private$id <- register_server(handlers)
+      .doorbell$next_id <- .doorbell$next_id + 1L
+      private$id <- .doorbell$next_id
+      .doorbell$servers[[as.character(private$id)]] <- handlers
       private$handle <- tryCatch(
         start(
           private$id,
@@ -162,7 +164,7 @@ WebServer <- R6Class(
           use_gzip(),
           paths,
           opts,
-          build_front_router(front_routes(app)),
+          build_front_router(app),
           TRUE,
           max_body_bytes(),
           NULL
@@ -205,7 +207,7 @@ PipeServer <- R6Class(
           use_gzip(),
           paths,
           opts,
-          build_front_router(front_routes(app)),
+          build_front_router(app),
           TRUE,
           max_body_bytes(),
           NULL

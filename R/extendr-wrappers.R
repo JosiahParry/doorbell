@@ -279,8 +279,6 @@ HttpServer$id <- function() .Call(wrap__HttpServer__id, self)
 
 HttpServer$port <- function() .Call(wrap__HttpServer__port, self)
 
-HttpServer$is_running <- function() .Call(wrap__HttpServer__is_running, self)
-
 HttpServer$stop <- function() .Call(wrap__HttpServer__stop, self)
 
 HttpServer$set_static_paths <- function(paths) .Call(wrap__HttpServer__set_static_paths, self, paths)

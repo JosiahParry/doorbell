@@ -83,7 +83,10 @@ impl Event {
             Event::Headers { req, .. }
             | Event::Request { req, .. }
             | Event::Full { req, .. }
-            | Event::Route { req, .. } => req.method.is_safe() && !req.is_awaited(),
+            | Event::Route { req, .. } => {
+                let waits = lock(&req.reply).as_ref().is_some_and(|tx| !tx.is_closed());
+                req.method.is_safe() && !waits
+            }
             _ => false,
         }
     }
@@ -181,8 +184,18 @@ pub fn send(ev: Event) -> bool {
 
 /// Under load the next event usually arrives within microseconds; catching
 /// it here is far cheaper than parking the thread and being woken.
+///
+/// `DOORBELL_SPIN_US` sets for how many microseconds. The default is long
+/// enough to catch the next message of a WebSocket conversation.
 fn spin_recv(rx: &mut mpsc::UnboundedReceiver<Event>) -> Option<Event> {
-    let spin_for = spin_duration();
+    static SPIN: OnceLock<Duration> = OnceLock::new();
+    let spin_for = *SPIN.get_or_init(|| {
+        let us = std::env::var("DOORBELL_SPIN_US")
+            .ok()
+            .and_then(|s| s.parse::<u64>().ok())
+            .unwrap_or(200);
+        Duration::from_micros(us)
+    });
     if spin_for.is_zero() {
         return None;
     }
@@ -196,24 +209,14 @@ fn spin_recv(rx: &mut mpsc::UnboundedReceiver<Event>) -> Option<Event> {
     None
 }
 
-/// `DOORBELL_SPIN_US` microseconds, default 200: long enough to catch the next
-/// message of a WebSocket conversation without parking.
-fn spin_duration() -> Duration {
-    static SPIN: OnceLock<Duration> = OnceLock::new();
-    *SPIN.get_or_init(|| {
-        let us = std::env::var("DOORBELL_SPIN_US")
-            .ok()
-            .and_then(|s| s.parse::<u64>().ok())
-            .unwrap_or(200);
-        Duration::from_micros(us)
-    })
-}
-
 impl Events {
     /// Take up to `max` events, waiting up to `timeout` for the first one.
     /// Runs on R's main thread.
     pub fn take(&self, timeout: Duration, max: usize) -> Vec<Event> {
-        self.drain_bell();
+        if self.rung.swap(false, Ordering::AcqRel) {
+            let mut buf = [0u8; 256];
+            while self.bell.try_read(&mut buf).is_ok_and(|n| n > 0) {}
+        }
         let mut rx = lock(&self.rx);
         let mut out = Vec::new();
         let first = match rx.try_recv() {
@@ -248,18 +251,6 @@ impl Events {
             self.notify.notify_one();
         }
         out
-    }
-
-    fn drain_bell(&self) {
-        if !self.rung.swap(false, Ordering::AcqRel) {
-            return;
-        }
-        let mut buf = [0u8; 256];
-        while let Ok(n) = self.bell.try_read(&mut buf) {
-            if n == 0 {
-                break;
-            }
-        }
     }
 
     #[cfg(unix)]

@@ -140,13 +140,14 @@ fn normalize_escapes(path: &str) -> Cow<'_, str> {
 }
 
 fn encode_path(path: &str) -> String {
-    let segments: Vec<String> = path.split('/').map(encode_segment).collect();
+    let segments: Vec<String> = path
+        .split('/')
+        .map(|segment| {
+            let bytes: Vec<u8> = percent_decode_str(segment).collect();
+            percent_encode(&bytes, ESCAPED).to_string()
+        })
+        .collect();
     segments.join("/")
-}
-
-fn encode_segment(segment: &str) -> String {
-    let bytes: Vec<u8> = percent_decode_str(segment).collect();
-    percent_encode(&bytes, ESCAPED).to_string()
 }
 
 /// A route's path in the form requests have, with its `{parameters}` kept.

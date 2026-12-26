@@ -62,7 +62,7 @@ merge_types <- function(outer, inner) {
   outer
 }
 
-# `Text/HTML; charset=UTF-8` to `text/html`. Matching text costs more than
+# The lowercase type without its charset. Matching text costs more than
 # writing a small JSON body, so the usual types skip it.
 media_type <- function(x) {
   if (identical(x, "application/json")) {
@@ -202,7 +202,27 @@ decode_body <- function(ptr, types) {
       parse_multipart(bytes, content_type),
       error = \(e) refuse("is not a valid form")
     )
-    collect_parts(parts)
+    values <- lapply(parts, function(part) {
+      if (is.null(part$filename)) {
+        return(decode_text(part$content))
+      }
+      list(
+        name = part$filename,
+        type = part$media_type %||% "application/octet-stream",
+        content = part$content
+      )
+    })
+    fields <- vapply(parts, `[[`, "", "field")
+    groups <- split(values, factor(fields, unique(fields)))
+    lapply(groups, function(group) {
+      if (all(vapply(group, is.character, NA))) {
+        unlist(group)
+      } else if (length(group) == 1) {
+        group[[1]]
+      } else {
+        group
+      }
+    })
   } else if (startsWith(type, "text/")) {
     decode_text(bytes)
   } else {
@@ -217,29 +237,4 @@ decode_text <- function(bytes) {
   }
   Encoding(text) <- "UTF-8"
   text
-}
-
-# Group the parts of a form by field.
-collect_parts <- function(parts) {
-  values <- lapply(parts, function(part) {
-    if (is.null(part$filename)) {
-      return(decode_text(part$content))
-    }
-    list(
-      name = part$filename,
-      type = part$media_type %||% "application/octet-stream",
-      content = part$content
-    )
-  })
-  fields <- vapply(parts, `[[`, "", "field")
-  groups <- split(values, factor(fields, unique(fields)))
-  lapply(groups, function(group) {
-    if (all(vapply(group, is.character, NA))) {
-      unlist(group)
-    } else if (length(group) == 1) {
-      group[[1]]
-    } else {
-      group
-    }
-  })
 }

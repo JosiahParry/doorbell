@@ -76,7 +76,8 @@ struct ConnCtx {
 
 /// Hand an event to R and wait for its reply.
 async fn ask(ev: Event, req: &RequestInner) -> Option<Reply> {
-    let rx = req.expect_reply();
+    let (tx, rx) = oneshot::channel();
+    *lock(&req.reply) = Some(tx);
     if !queue::send(ev) {
         return None;
     }
@@ -232,7 +233,12 @@ async fn routed(
         wants_socket = true;
     }
     let (id, cache, params) = match router.lookup(&parts.method, parts.uri.path()) {
-        Match::NotFound if wants_socket => return upgrade_required(),
+        Match::NotFound if wants_socket => {
+            let mut resp = status_response(426);
+            resp.headers_mut()
+                .insert(UPGRADE, HeaderValue::from_static("websocket"));
+            return resp;
+        }
         Match::NotFound => return status_response(404),
         Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
         Match::Found(Target::Fixed(fixed), _) => {
@@ -290,13 +296,6 @@ async fn routed(
 }
 
 /// A plain request to a path that only takes WebSocket connections.
-fn upgrade_required() -> Response<Body> {
-    let mut resp = status_response(426);
-    resp.headers_mut()
-        .insert(UPGRADE, HeaderValue::from_static("websocket"));
-    resp
-}
-
 /// Run an httpuv-style app on a bodyless request and wait for its response.
 async fn ask_app(inner: Arc<RequestInner>, server: Arc<ServerShared>) -> Option<ResponseSpec> {
     let ev = if server.on_headers {
@@ -636,10 +635,6 @@ impl HttpServer {
     /// The bound port (useful when started on port 0).
     fn port(&self) -> i32 {
         self.port
-    }
-
-    fn is_running(&self) -> bool {
-        !self.shared.shutdown.is_cancelled()
     }
 
     /// Stop accepting, close every connection, and wait until the

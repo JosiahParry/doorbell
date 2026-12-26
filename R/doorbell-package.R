@@ -34,10 +34,3 @@
 .doorbell$all <- list()
 .doorbell$masked <- list()
 .doorbell$pages <- NULL
-
-doorbell_version <- function() {
-  if (is.null(.doorbell$version)) {
-    .doorbell$version <- utils::packageVersion("doorbell")
-  }
-  .doorbell$version
-}

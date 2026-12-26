@@ -40,7 +40,7 @@ A response, for a \code{\link[=route]{route()}} handler to return.
 }
 \description{
 A handler can return a value, and doorbell converts it with \code{\link[=as_response]{as_response()}}.
-Use \code{response()} to choose the status, the headers or the format.
+Use \code{response()} to choose the status, the headers, or the format.
 }
 \details{
 \itemize{

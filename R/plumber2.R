@@ -98,24 +98,16 @@ register_plumber2_tag <- function(...) {
   registerS3method(
     "apply_plumber2_block",
     "doorbell_cached_block",
-    apply_cached_block,
+    function(block, api, route_name, root, ...) {
+      api <- NextMethod()
+      prefix <- if (is.null(root) || root == "/") "" else sub("/$", "", root)
+      for (endpoint in block$endpoints) {
+        for (path in paste0(prefix, endpoint$path, recycle0 = TRUE)) {
+          api_cache(api, endpoint$method, path, block$doorbell_cache)
+        }
+      }
+      api
+    },
     envir = asNamespace("plumber2")
   )
-}
-
-apply_cached_block <- function(block, api, route_name, root, ...) {
-  api <- NextMethod()
-  prefix <- if (is.null(root) || root == "/") "" else sub("/$", "", root)
-  add_cache <- function(endpoint) {
-    for (path in endpoint$path) {
-      api_cache(
-        api,
-        endpoint$method,
-        paste0(prefix, path),
-        block$doorbell_cache
-      )
-    }
-  }
-  lapply(block$endpoints, add_cache)
-  api
 }

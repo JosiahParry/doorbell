@@ -47,7 +47,7 @@ pub struct RequestInner {
     /// Released once the response is sent: R can keep the request object
     /// alive long after, and its GC cannot see how large the body is.
     body: Mutex<Bytes>,
-    reply: Mutex<Option<oneshot::Sender<Reply>>>,
+    pub reply: Mutex<Option<oneshot::Sender<Reply>>>,
 }
 
 impl RequestInner {
@@ -77,13 +77,6 @@ impl RequestInner {
         }
     }
 
-    /// Arm the reply slot; the returned receiver resolves when R replies.
-    pub fn expect_reply(&self) -> oneshot::Receiver<Reply> {
-        let (tx, rx) = oneshot::channel();
-        *lock(&self.reply) = Some(tx);
-        rx
-    }
-
     fn reply(&self, r: Reply) -> bool {
         // A stream's setup function runs after this and may still read the body.
         if let Reply::Respond(spec) = &r {
@@ -95,11 +88,6 @@ impl RequestInner {
             Some(tx) => tx.send(r).is_ok(),
             None => false,
         }
-    }
-
-    /// Is the client still waiting for an answer?
-    pub fn is_awaited(&self) -> bool {
-        lock(&self.reply).as_ref().is_some_and(|tx| !tx.is_closed())
     }
 
     /// Request headers with duplicates folded, sorted by lowercase name.

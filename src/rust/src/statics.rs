@@ -5,7 +5,7 @@ use std::{
     collections::HashMap,
     path::{Path, PathBuf},
     sync::{Arc, RwLock},
-    time::{Duration, SystemTime},
+    time::Duration,
 };
 
 use extendr_api::prelude::*;
@@ -318,7 +318,11 @@ fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool)
         .get(IF_MODIFIED_SINCE)
         .and_then(|v| v.to_str().ok())
         .and_then(|s| httpdate::parse_http_date(s).ok())
-        .is_some_and(|since| truncate(f.mtime) <= since);
+        // HTTP dates have whole-second precision.
+        .is_some_and(|since| match f.mtime.duration_since(since) {
+            Ok(newer) => newer < Duration::from_secs(1),
+            Err(_) => true,
+        });
 
     let mut resp = Response::new(empty());
     let h = resp.headers_mut();
@@ -345,14 +349,6 @@ fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool)
         }
     }
     decorate(resp, o)
-}
-
-/// HTTP dates have whole-second precision.
-fn truncate(t: SystemTime) -> SystemTime {
-    let secs = t
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs());
-    SystemTime::UNIX_EPOCH + Duration::from_secs(secs)
 }
 
 async fn serve_file(path: &Path, o: &StaticOptions, parts: &Parts) -> Response<Body> {

@@ -79,7 +79,9 @@ rook_env <- function(req) {
   env$HEADERS <- r$headers
   env$rook.input <- if (r$has_body) body_stream(req) else null_stream
   env$rook.errors <- error_stream
-  env$httpuv.version <- doorbell_version()
+  # Reading the version is slow, so do it once.
+  .doorbell$version <- .doorbell$version %||% utils::packageVersion("doorbell")
+  env$httpuv.version <- .doorbell$version
   # For send_stream().
   env$doorbell.request <- req
   env
@@ -102,7 +104,7 @@ not_found <- list(
 
 empty_response <- list(status = 500L, body = "Application returned no response")
 
-# Send `resp`; errors (e.g. a malformed response list) propagate.
+# Send `resp`. A malformed one is an error.
 respond_now <- function(req, resp) {
   if (length(resp) == 0) {
     resp <- empty_response

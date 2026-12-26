@@ -118,13 +118,18 @@ open_session <- function(ptr, sessions) {
 # Turn what set_session() and clear_session() left in a response into a cookie.
 seal_session <- function(response, ptr, sessions) {
   if (is.null(sessions)) {
-    stop_without_sessions()
+    cli::cli_abort(
+      "Call {.fn add_sessions} on the router to use {.fn set_session}."
+    )
   }
-  changes <- session_changes(response)
+  is_stream <- inherits(response, c("doorbell_stream", "doorbell_events"))
+  changes <- if (is_stream) response$response$session else response$session
   old <- if (!changes$clear) open_session(ptr, sessions)
   values <- merge_values(old, changes$values)
   values <- values[!vapply(values, is.null, NA)]
-  secure <- sessions$secure %||% is_https(ptr)
+  scheme <- ptr$header("x-forwarded-proto") %||% ""
+  secure <- sessions$secure %||%
+    identical(trimws(sub(",.*", "", scheme)), "https")
   response <- change_response(response, function(x) {
     x$session <- NULL
     x
@@ -152,16 +157,4 @@ seal_session <- function(response, ptr, sessions) {
     max_age = sessions$max_age,
     secure = secure
   )
-}
-
-session_changes <- function(response) {
-  if (inherits(response, c("doorbell_stream", "doorbell_events"))) {
-    response <- response$response
-  }
-  .subset2(response, "session")
-}
-
-is_https <- function(ptr) {
-  scheme <- ptr$header("x-forwarded-proto") %||% ""
-  identical(trimws(sub(",.*", "", scheme)), "https")
 }

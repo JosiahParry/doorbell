@@ -1,6 +1,6 @@
 # How events get from 'Rust' to R
 #
-# Every server pushes its events onto one channel in 'Rust'. R takes them in
+# Every server pushes its events onto one channel in 'Rust'. R gets them in
 # batches in two ways:
 #
 # * Idle console: a socket becomes readable when events are waiting, and
@@ -9,17 +9,11 @@
 
 batch_size <- 256L
 
-register_server <- function(handlers) {
-  .doorbell$next_id <- .doorbell$next_id + 1L
-  id <- .doorbell$next_id
-  .doorbell$servers[[as.character(id)]] <- handlers
-  id
-}
-
 deregister_server <- function(id) {
   .doorbell$servers[[as.character(id)]] <- NULL
-  if (is_quiet()) {
-    disarm_doorbell()
+  if (is_quiet() && !is.null(.doorbell$cancel_doorbell)) {
+    .doorbell$cancel_doorbell()
+    .doorbell$cancel_doorbell <- NULL
   }
 }
 
@@ -35,6 +29,11 @@ arm_doorbell <- function() {
   if (!is.null(.doorbell$cancel_doorbell) || is_quiet()) {
     return(invisible())
   }
+  # A child of the global loop runs whenever the global loop does, but an idle
+  # server doesn't make later::loop_empty() FALSE.
+  if (is.null(.doorbell$loop)) {
+    .doorbell$loop <- later::create_loop(parent = later::global_loop())
+  }
   .doorbell$cancel_doorbell <- later::later_fd(
     function(ready) {
       .doorbell$cancel_doorbell <- NULL
@@ -43,48 +42,92 @@ arm_doorbell <- function() {
       later::with_loop(later::global_loop(), drain())
     },
     readfds = doorbell_fd(),
-    loop = doorbell_loop()
+    loop = .doorbell$loop
   )
   invisible()
-}
-
-# A child of the global loop runs whenever the global loop does, but an idle
-# server doesn't make later::loop_empty() FALSE.
-doorbell_loop <- function() {
-  if (is.null(.doorbell$loop)) {
-    .doorbell$loop <- later::create_loop(parent = later::global_loop())
-  }
-  .doorbell$loop
-}
-
-disarm_doorbell <- function() {
-  cancel <- .doorbell$cancel_doorbell
-  .doorbell$cancel_doorbell <- NULL
-  if (is.function(cancel)) {
-    cancel()
-  }
-  invisible()
-}
-
-drain <- function(timeout = 0) {
-  dispatch_events(poll_events(timeout, batch_size))
 }
 
 # These don't need the server, so they work after it stops.
 session_handlers <- list(
   dropped = function(ev) take_pending(ev$id),
-  ws_open = function(ev) open_websocket(ev),
-  ws_message = function(ev) receive_message(ev$conn, ev$binary, ev$data),
-  ws_close = function(ev) close_websocket(ev$conn),
-  stream_close = function(ev) close_stream(ev$stream)
+
+  ws_open = function(ev) {
+    server <- .doorbell$servers[[as.character(ev$server)]]
+    if (is.null(server)) {
+      ev$handle$close(1001L, "Server stopped")
+      return()
+    }
+    route <- if (ev$route > 0) server$routes[[ev$route]]
+    request <- if (is.null(route)) {
+      take_pending(ev$req$id()) %||% rook_env(ev$req)
+    } else {
+      route$request(ev$req, ev$params)
+    }
+    ws <- WebSocket$new(ev$handle, request)
+    assign(ev$conn, ws, envir = .doorbell$ws)
+    tryCatch(
+      if (is.null(route)) server$ws_open(ws) else route$open(ws),
+      error = function(e) {
+        message("doorbell: error in WebSocket handler: ", conditionMessage(e))
+        ws$close(1011L, "Error in onWSOpen")
+      }
+    )
+  },
+
+  ws_message = function(ev) {
+    ws <- .doorbell$ws[[ev$conn]]
+    tryCatch(
+      for (callback in ws$messageCallbacks) {
+        callback(ev$binary, ev$data)
+      },
+      error = function(e) {
+        message("Error in onWSMessage: ", conditionMessage(e))
+        ws$close(1011L, "Error executing onWSMessage")
+      }
+    )
+  },
+
+  ws_close = function(ev) {
+    ws <- .doorbell$ws[[ev$conn]]
+    if (is.null(ws)) {
+      return()
+    }
+    rm(list = ev$conn, envir = .doorbell$ws)
+    ws$handle <- NULL
+    for (callback in ws$closeCallbacks) {
+      try(callback())
+    }
+  },
+
+  stream_close = function(ev) {
+    stream <- .doorbell$streams[[ev$stream]]
+    if (is.null(stream)) {
+      return()
+    }
+    rm(list = ev$stream, envir = .doorbell$streams)
+    for (callback in stream$close_callbacks()) {
+      try(callback())
+    }
+  }
 )
 
 # poll_events() groups a batch by type. Requests have one element per request in
 # each field, and other types are lists of events.
-dispatch_events <- function(batch) {
+drain <- function(timeout = 0) {
+  batch <- poll_events(timeout, batch_size)
   n <- 0L
-  # Without an interrupt this is empty when the function returns.
-  on.exit(abandon_events(batch))
+  # `batch` is empty at the end, unless someone interrupted R.
+  on.exit({
+    for (type in names(batch)) {
+      if (type %in% c("dropped", "ws_close", "stream_close")) {
+        each_event(batch[[type]], session_handlers[[type]])
+      } else if (type == "ws_open") {
+        each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))
+      } else if (type != "ws_message") {
+        abandon_requests(batch[[type]]$req)
+      }
+    }
+  })
   for (type in names(batch)) {
     events <- batch[[type]]
     batch[[type]] <- NULL
@@ -104,19 +147,6 @@ dispatch_events <- function(batch) {
     }
   }
   n
-}
-
-# Someone interrupted R, so nothing will handle these events.
-abandon_events <- function(batch) {
-  for (type in names(batch)) {
-    if (type %in% c("dropped", "ws_close", "stream_close")) {
-      each_event(batch[[type]], session_handlers[[type]])
-    } else if (type == "ws_open") {
-      each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))
-    } else if (type != "ws_message") {
-      abandon_requests(batch[[type]]$req)
-    }
-  }
 }
 
 abandon_requests <- function(reqs) {

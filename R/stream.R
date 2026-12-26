@@ -168,7 +168,14 @@ send_stream <- function(request, stream) {
   if (!inherits(stream, c("doorbell_stream", "doorbell_events"))) {
     stop_input_type(stream, "a stream")
   }
-  req <- find_request(request)
+  # The doorbell request is in a framework's request, or in its `origin`.
+  origin <- tryCatch(request$origin, error = \(e) NULL)
+  req <- if (is_request(request)) request$.ptr
+  for (place in list(request, origin)) {
+    if (is.environment(place) && env_has(place, "doorbell.request")) {
+      req <- req %||% place$doorbell.request
+    }
+  }
   if (is.null(req)) {
     cli::cli_abort(c(
       "This app is not running on doorbell.",
@@ -208,20 +215,6 @@ handle_events <- function(handler) {
   )
 }
 
-# The doorbell request behind a framework's request object.
-find_request <- function(x) {
-  if (is_request(x)) {
-    return(x$.ptr)
-  }
-  origin <- tryCatch(x$origin, error = \(e) NULL)
-  for (place in list(x, origin)) {
-    if (is.environment(place) && env_has(place, "doorbell.request")) {
-      return(place$doorbell.request)
-    }
-  }
-  NULL
-}
-
 start_stream <- function(req, stream) {
   response <- unclass(stream$response)
   if (inherits(stream, "doorbell_events")) {
@@ -251,7 +244,9 @@ run_stream <- function(stream, setup, source) {
   invisible()
 }
 
-# The text of an event. 'Rust' raises the condition this returns on failure.
+# The text of an event. Only 'Rust' calls this, in `data_text()` in sse.rs, for
+# `stream$send()` and `channel$publish()`. It raises the condition that this
+# returns on failure.
 event_text <- function(x) {
   tryCatch(
     {
@@ -274,16 +269,4 @@ event_text <- function(x) {
     },
     error = identity
   )
-}
-
-close_stream <- function(id) {
-  stream <- .doorbell$streams[[id]]
-  if (is.null(stream)) {
-    return(invisible())
-  }
-  rm(list = id, envir = .doorbell$streams)
-  for (callback in stream$close_callbacks()) {
-    try(callback())
-  }
-  invisible()
 }

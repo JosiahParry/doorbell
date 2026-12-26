@@ -156,8 +156,8 @@ runStaticServer <- function(
 #' Encode and decode URLs
 #'
 #' These match the JavaScript functions with the same names. `encodeURI()`
-#' doesn't encode the reserved characters `;,/?:@&=+$#`, and `decodeURI()`
-#' doesn't decode them.
+#' doesn't encode the characters that separate the parts of a URL, such as `/`,
+#' `?`, `&`, and `#`, and `decodeURI()` doesn't decode them.
 #'
 #' @param value Character vector.
 #' @return A UTF-8 character vector.

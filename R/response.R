@@ -1,7 +1,7 @@
 #' Build a response
 #'
 #' A handler can return a value, and doorbell converts it with [as_response()].
-#' Use `response()` to choose the status, the headers or the format.
+#' Use `response()` to choose the status, the headers, or the format.
 #'
 #' * `response()` sends any object
 #' * `response_file()` sends a file without reading it into R
@@ -50,7 +50,15 @@ response <- function(
   if (!is.null(content_type)) {
     check_string(content_type)
     headers <- headers[tolower(names(headers)) != "content-type"]
-    headers[["Content-Type"]] <- add_charset(content_type, body)
+    # R sends text as UTF-8.
+    needs_charset <- !is.null(body) &&
+      !is.raw(body) &&
+      startsWith(tolower(content_type), "text/") &&
+      !grepl("charset", content_type, ignore.case = TRUE)
+    if (needs_charset) {
+      content_type <- paste0(content_type, "; charset=UTF-8")
+    }
+    headers[["Content-Type"]] <- content_type
   }
   if (is.object(body)) {
     if (is_response(body) || is_promising(body)) {
@@ -94,8 +102,16 @@ build_response <- function(body, status = 200L, headers = list(), type = NULL) {
   } else if (is.raw(body)) {
     inferred <- "application/octet-stream"
   } else {
-    if (is.null(type)) {
-      check_object(body)
+    no_json <- is.function(body) || is.environment(body) || is.language(body)
+    if (is.null(type) && no_json) {
+      cli::cli_abort(
+        c(
+          "Can't convert {.obj_type_friendly {body}} to a response.",
+          i = "Return text, a data frame or a list, or set {.arg content_type}
+               in {.fn response}."
+        ),
+        call = NULL
+      )
     }
     inferred <- "application/json"
     # `structure()` costs more than the rest of the function.
@@ -115,29 +131,7 @@ is_text <- function(x) {
     !(is.object(x) && inherits(x, c("AsIs", "html")))
 }
 
-check_object <- function(x) {
-  if (is.function(x) || is.environment(x) || is.language(x)) {
-    cli::cli_abort(
-      c(
-        "Can't convert {.obj_type_friendly {x}} to a response.",
-        i = "Return text, a data frame or a list, or set {.arg content_type} in
-             {.fn response}."
-      ),
-      call = NULL
-    )
-  }
-}
-
 html_type <- "text/html; charset=UTF-8"
-
-# R sends text as UTF-8.
-add_charset <- function(type, body) {
-  needs_charset <- !is.null(body) &&
-    !is.raw(body) &&
-    startsWith(tolower(type), "text/") &&
-    !grepl("charset", type, ignore.case = TRUE)
-  if (needs_charset) paste0(type, "; charset=UTF-8") else type
-}
 
 check_status <- function(status, call = caller_env()) {
   check_number_whole(status, min = 200, max = 599, call = call)
@@ -327,7 +321,9 @@ set_cookie <- function(
   cookie <- paste(
     c(
       paste0(name, "=", encodeURIComponent(value)),
-      if (!is.null(max_age)) paste0("Max-Age=", format_whole(max_age)),
+      if (!is.null(max_age)) {
+        paste0("Max-Age=", format(round(max_age), scientific = FALSE))
+      },
       paste0("Path=", path),
       if (!is.null(domain)) paste0("Domain=", domain),
       if (secure) "Secure",
@@ -361,8 +357,6 @@ delete_cookie <- function(
     secure = secure
   )
 }
-
-format_whole <- function(x) format(round(x), scientific = FALSE)
 
 change_response <- function(response, change) {
   response <- as_response(response)

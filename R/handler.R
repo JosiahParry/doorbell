@@ -1,7 +1,7 @@
 # How a route runs
 #
-# compile_function() turns `\(req) ...` into a call that passes the arguments
-# the function names. compile_route() puts the layers in front of the handler.
+# compile_route() turns `\(req) ...` into a call that passes the arguments the
+# function names, and puts the layers in front of the handler.
 #
 # `ptr` is the request that 'Rust' made. Handlers get the `req` that
 # new_request() wraps around it.
@@ -22,65 +22,6 @@ check_path_params <- function(path, call = caller_env()) {
   }
 }
 
-# Building the call once keeps each request cheap and reports a misspelled
-# argument when the app starts. `extra` is the WebSocket or the error.
-compile_function <- function(f, known, what, route, call) {
-  args <- formals(args(f))
-  wanted <- intersect(names(args), known)
-  required <- names(args)[vapply(args, is_missing, NA)]
-  unknown <- setdiff(required, c(wanted, "..."))
-  if (length(unknown) > 0) {
-    cli::cli_abort(
-      c(
-        "{what} asks for {.arg {unknown}}, which doorbell doesn't pass.",
-        i = "It can name {.arg {known}}.",
-        i = suggest_place(unknown[[1]], route)
-      ),
-      call = call
-    )
-  }
-  values <- set_names(
-    lapply(wanted, \(x) {
-      if (x %in% c("req", "state")) as.name(x) else quote(extra)
-    }),
-    wanted
-  )
-  scope <- env(ns_env("doorbell"), f = f, state = route$state, route = route)
-  run <- new_function(
-    pairlist2(req = , extra = ),
-    call2(quote(f), !!!values),
-    scope
-  )
-  # The same call for a route without layers, where it is all that runs.
-  # A handler can read `req` long after it returns, so make it first.
-  direct <- new_function(
-    pairlist2(ptr = , params = ),
-    if ("req" %in% wanted) {
-      expr({
-        req <- new_request(ptr, params, route)
-        f(!!!values)
-      })
-    } else {
-      call2(quote(f), !!!values)
-    },
-    scope
-  )
-  list(run = run, direct = direct)
-}
-
-suggest_place <- function(name, route) {
-  if (name %in% path_params(route$path)) {
-    code <- paste0("req$params$", name)
-  } else if (name %in% c("params", "query", "body", "session")) {
-    code <- paste0("req$", name)
-  } else if (name %in% names(route$state)) {
-    code <- paste0("state$", name)
-  } else {
-    return(NULL)
-  }
-  cli::format_inline("Use {.code {code}}.")
-}
-
 is_promising <- function(x) is.object(x) && promises::is.promising(x)
 
 # Returns what the event loop needs for one route:
@@ -99,9 +40,53 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
     is_cached = !is.null(r$cache)
   )
   at <- cli::format_inline("{.val {r$path}}")
+  # Building the call once keeps each request cheap and reports a misspelled
+  # argument when the app starts. `extra` is the WebSocket or the error.
   compile <- function(f, what, extra = character()) {
     known <- c(extra, "req", "state")
-    compile_function(f, known, paste(what, at), route, call)
+    args <- formals(args(f))
+    wanted <- intersect(names(args), known)
+    required <- names(args)[vapply(args, is_missing, NA)]
+    unknown <- setdiff(required, c(wanted, "..."))
+    if (length(unknown) > 0) {
+      name <- unknown[[1]]
+      code <- if (name %in% path_params(route$path)) {
+        paste0("req$params$", name)
+      } else if (name %in% c("params", "query", "body", "session")) {
+        paste0("req$", name)
+      } else if (name %in% names(route$state)) {
+        paste0("state$", name)
+      }
+      cli::cli_abort(
+        c(
+          "{what} {at} asks for {.arg {unknown}}, which doorbell doesn't pass.",
+          i = "It can name {.arg {known}}.",
+          i = if (!is.null(code)) "Use {.code {code}}."
+        ),
+        call = call
+      )
+    }
+    values <- set_names(
+      lapply(wanted, \(x) {
+        if (x %in% c("req", "state")) as.name(x) else quote(extra)
+      }),
+      wanted
+    )
+    scope <- env(ns_env("doorbell"), f = f, state = route$state, route = route)
+    run <- new_function(
+      pairlist2(req = , extra = ),
+      call2(quote(f), !!!values),
+      scope
+    )
+    # The same call for a route without layers, where it is all that runs.
+    # A handler can read `req` long after it returns, so make it first.
+    call_f <- call2(quote(f), !!!values)
+    if ("req" %in% wanted) {
+      make_req <- quote(req <- new_request(ptr, params, route))
+      call_f <- call2("{", make_req, call_f)
+    }
+    direct <- new_function(pairlist2(ptr = , params = ), call_f, scope)
+    list(run = run, direct = direct)
   }
   handler <- switch(
     r$type,
@@ -223,12 +208,6 @@ error_reply <- function(error) {
   }
   message("doorbell: error in handler: ", conditionMessage(error))
   response("500 Internal Server Error\n", status = 500L)
-}
-
-stop_without_sessions <- function() {
-  cli::cli_abort(
-    "Call {.fn add_sessions} on the router to use {.fn set_session}."
-  )
 }
 
 # Send whatever a handler returned.

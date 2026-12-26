@@ -82,7 +82,8 @@ fn format_comment(text: &str) -> Bytes {
 /// The text of `data`. `event_text()` in R/stream.R converts anything that
 /// isn't plain text, and returns the condition if it fails.
 fn data_text(data: &Robj) -> Result<String> {
-    let text = if is_plain_text(data) {
+    let is_plain = data.is_string() && data.names().is_none() && data.class().is_none();
+    let text = if is_plain {
         data.clone()
     } else {
         call!("doorbell:::event_text", data)?
@@ -95,10 +96,6 @@ fn data_text(data: &Robj) -> Result<String> {
         .as_str_vector()
         .map(|v| v.join("\n"))
         .ok_or_else(|| Error::Other("`data` must be text".into()))
-}
-
-fn is_plain_text(data: &Robj) -> bool {
-    data.is_string() && data.names().is_none() && data.class().is_none()
 }
 
 type Frames = std::result::Result<Frame<Bytes>, std::io::Error>;

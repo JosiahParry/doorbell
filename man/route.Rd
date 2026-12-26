@@ -60,7 +60,7 @@ A function handler receives the arguments it names, in any order:
 
 \code{\link[=as_response]{as_response()}} converts the return value: text stays text, a data frame or
 list becomes JSON, and 'htmltools' tags become HTML.
-Use \code{\link[=response]{response()}} to set the status, the headers or the format. A handler can also return a
+Use \code{\link[=response]{response()}} to set the status, the headers, or the format. A handler can also return a
 promise, a \code{\link[=stream_response]{stream_response()}} or a \code{\link[=stream_events]{stream_events()}}.
 
 Any other handler is a fixed response. doorbell converts it once and never

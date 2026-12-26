@@ -66,3 +66,13 @@
       The path "/users/<id>" matches only that exact text.
       i Write "{id}" for a parameter and "{*rest}" for the rest of the path.
 
+# serve() says what to do about a port in use
+
+    Code
+      serve(router(), port = port, block = FALSE)
+    Condition
+      Error in `serve()`:
+      ! Can't listen on "127.0.0.1", port <port>.
+      x <reason>
+      i This R session has a server there. Stop it with `doorbell::stopAllServers()`.
+

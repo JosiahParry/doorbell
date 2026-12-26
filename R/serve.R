@@ -61,26 +61,29 @@ RouterServer <- R6Class(
     initialize = function(router, host, port, call) {
       private$host <- host
       compiled <- compile_router(router, call = call)
-      private$launch_handlers(
-        list(routes = compiled$handlers),
-        normalizeStaticPaths(router$static),
-        staticPathOptions(),
-        function(id, handlers, paths, opts) {
-          HttpServer$start_tcp(
-            id,
-            host,
-            as.integer(port),
-            FALSE,
-            TRUE,
-            use_gzip(),
-            paths,
-            opts,
-            compiled$table,
-            FALSE,
-            max_body_bytes(),
-            router$cors
-          )
-        }
+      withCallingHandlers(
+        private$launch_handlers(
+          list(routes = compiled$handlers),
+          normalizeStaticPaths(router$static),
+          staticPathOptions(),
+          function(id, handlers, paths, opts) {
+            HttpServer$start_tcp(
+              id,
+              host,
+              as.integer(port),
+              FALSE,
+              TRUE,
+              use_gzip(),
+              paths,
+              opts,
+              compiled$table,
+              FALSE,
+              max_body_bytes(),
+              router$cors
+            )
+          }
+        ),
+        simpleError = \(e) stop_listening(e, host, port, call)
       )
       private$port <- private$handle$port()
     },
@@ -106,3 +109,29 @@ RouterServer <- R6Class(
   ),
   private = list(host = NULL, port = NULL)
 )
+
+# Say what to do when the address isn't free.
+stop_listening <- function(error, host, port, call) {
+  why <- conditionMessage(error)
+  prefix <- "Failed to create server: "
+  if (!startsWith(why, prefix)) {
+    return()
+  }
+  is_ours <- function(server) {
+    inherits(server, c("RouterServer", "WebServer")) &&
+      server$getPort() == port
+  }
+  cli::cli_abort(
+    c(
+      "Can't listen on {.val {host}}, port {.val {port}}.",
+      x = sub(prefix, "", why, fixed = TRUE),
+      i = if (any(vapply(listServers(), is_ours, NA))) {
+        "This R session has a server there. Stop it with
+         {.run doorbell::stopAllServers()}."
+      } else if (port > 0) {
+        "Try another {.arg port}, or {.code port = 0} for any free one."
+      }
+    ),
+    call = call
+  )
+}

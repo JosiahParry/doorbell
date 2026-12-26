@@ -340,3 +340,16 @@ test_that("a route that can't be added says why", {
   )
   expect_snapshot(. <- route_get(router(), "/users/<id>", "a"))
 })
+
+test_that("serve() says what to do about a port in use", {
+  s <- local_app(router())
+  port <- s$getPort()
+  expect_snapshot(
+    error = TRUE,
+    serve(router(), port = port, block = FALSE),
+    transform = \(x) {
+      x <- gsub(port, "<port>", x, fixed = TRUE)
+      sub("(x|\u2716) .*in use.*|(x|\u2716) Only one usage.*", "x <reason>", x)
+    }
+  )
+})

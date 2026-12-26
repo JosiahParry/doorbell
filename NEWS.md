@@ -2,6 +2,7 @@
 
 ## Breaking changes
 
+* Make any layer value but NULL or a response an error.
 * Pass req and state to handlers, and add layers.
 * Rename provide() to add_context() and let packages serve pages.
 * Replace middleware with hooks, provided values and sessions.
@@ -9,6 +10,7 @@
 
 ## New features
 
+* Protect a whole router with layers in nest_router().
 * Print the layers and settings of a router.
 * Document an API with add_openapi().
 * Start apps from a _server.yml file.

@@ -224,6 +224,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 
 - [`router()`](https://josiahparry.github.io/doorbell/reference/router.md)
   : Create a router
+
 - [`route()`](https://josiahparry.github.io/doorbell/reference/route.md)
   [`route_get()`](https://josiahparry.github.io/doorbell/reference/route.md)
   [`route_post()`](https://josiahparry.github.io/doorbell/reference/route.md)
@@ -231,31 +232,47 @@ source(system.file("examples/chat.R", package = "doorbell"))
   [`route_patch()`](https://josiahparry.github.io/doorbell/reference/route.md)
   [`route_delete()`](https://josiahparry.github.io/doorbell/reference/route.md)
   : Add a route
+
 - [`route_static()`](https://josiahparry.github.io/doorbell/reference/route_static.md)
   : Serve a directory of files
+
 - [`route_websocket()`](https://josiahparry.github.io/doorbell/reference/route_websocket.md)
   : Accept WebSocket connections
+
 - [`route_fallback()`](https://josiahparry.github.io/doorbell/reference/route_fallback.md)
   : Answer requests that match no route
+
 - [`nest_router()`](https://josiahparry.github.io/doorbell/reference/nest_router.md)
   : Put a router under a path
+
 - [`add_state()`](https://josiahparry.github.io/doorbell/reference/add_state.md)
   : Share values with every handler
+
 - [`set_error_handler()`](https://josiahparry.github.io/doorbell/reference/set_error_handler.md)
   : Answer when a handler fails
+
 - [`register_content_type()`](https://josiahparry.github.io/doorbell/reference/register_content_type.md)
   : Read and write other formats
+
 - [`add_sessions()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
   [`create_session_key()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
   [`set_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
   [`clear_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
   : Remember a visitor
+
 - [`add_oidc()`](https://josiahparry.github.io/doorbell/reference/add_oidc.md)
   : Sign people in with OpenID Connect
+
 - [`allow_cors()`](https://josiahparry.github.io/doorbell/reference/allow_cors.md)
   : Allow requests from other sites
+
 - [`serve()`](https://josiahparry.github.io/doorbell/reference/serve.md)
   : Start a server
+
+- [`launch_server()`](https://josiahparry.github.io/doorbell/reference/launch_server.md)
+  :
+
+  Start the app that a `_server.yml` file describes
 
 ## Read requests
 

@@ -5,7 +5,13 @@ Start a server
 ## Usage
 
 ``` r
-serve(router, host = "127.0.0.1", port = 8080L, block = !interactive())
+serve(
+  router,
+  host = "127.0.0.1",
+  port = 8080L,
+  block = !interactive(),
+  open = interactive()
+)
 ```
 
 ## Arguments
@@ -29,6 +35,10 @@ serve(router, host = "127.0.0.1", port = 8080L, block = !interactive())
   Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
   returns and the server answers requests whenever R is idle.
 
+- open:
+
+  Bool. Open the app in a browser?
+
 ## Value
 
 The server, invisibly. It has these methods:
@@ -51,6 +61,7 @@ The server, invisibly. It has these methods:
 server <- router() |>
   route_get("/health", "ok") |>
   serve(port = 0, block = FALSE)
+#> Serving on <http://127.0.0.1:37061>
 
 response <- curl::curl_fetch_memory(paste0(server$url(), "/health"))
 rawToChar(response$content)

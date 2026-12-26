@@ -47,8 +47,8 @@ Suggests:
     websocket,
     withr,
     yaml
-Config/Needs/check: DBI, duckdb, ggplot2, mirai, RSQLite, svglite,
-    ricochet-rs/basecoat
+Config/Needs/check: DBI, duckdb, ellmer, ggplot2, mcptools, mirai,
+    RSQLite, svglite, ricochet-rs/basecoat
 Config/Needs/website: pkgdown
 Config/rextendr/version: 0.5.0
 Config/roxygen2/version: 8.1.0

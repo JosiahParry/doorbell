@@ -1,7 +1,6 @@
-# Find a free TCP port
+# Find a free port
 
-Tries random ports in `[min, max]`, skipping ports that browsers refuse
-to connect to.
+Tries random ports, except those that browsers refuse to open.
 
 ## Usage
 
@@ -13,16 +12,23 @@ randomPort(min = 1024L, max = 49151L, host = "127.0.0.1", n = 20)
 
 - min, max:
 
-  Port range.
+  Integer. The lowest and highest port to try.
 
 - host:
 
-  Address to test.
+  String. Address to test.
 
 - n:
 
-  Number of ports to try.
+  Integer. How many ports to try.
 
 ## Value
 
-An available port.
+A port number. It is an error if none of the ports is free.
+
+## Examples
+
+``` r
+randomPort()
+#> [1] 40405
+```

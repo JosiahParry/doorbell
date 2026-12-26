@@ -1,12 +1,9 @@
-# Run a package that imports httpuv on doorbell
+# Run a package that uses 'httpuv' on doorbell
 
-`mask_httpuv()` rebinds the httpuv functions that `pkg` imports (such as
-[`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md)
-and
-[`service()`](https://josiahparry.github.io/doorbell/reference/service.md))
-to their doorbell equivalents, so the package's servers run on doorbell
-without code changes. `unmask_httpuv()` restores the originals. Servers
-already running are not affected.
+`mask_httpuv()` replaces the 'httpuv' functions that `pkg` imports with
+doorbell's versions, so its servers run on doorbell. `unmask_httpuv()`
+puts the originals back. Neither affects a server that you already
+started.
 
 ## Usage
 
@@ -20,27 +17,30 @@ unmask_httpuv(pkg)
 
 - pkg:
 
-  Name of a loaded package that imports from httpuv.
+  String. A package that imports from 'httpuv'.
 
 ## Value
 
-The names of the rebound functions, invisibly.
+The names of the replaced functions, invisibly.
 
 ## Details
 
-This is experimental and meant for trying doorbell with existing
-frameworks; it changes another package's namespace at runtime. It covers
-functions `pkg` imports. `mask_httpuv("httpuv")` instead rebinds inside
-httpuv itself, which also redirects `httpuv::fn()` calls, for every
-package in the session.
+This changes the namespace of a loaded package for the rest of the
+session. `mask_httpuv("httpuv")` changes 'httpuv' itself, which also
+redirects
+[`httpuv::startServer()`](https://rstudio.github.io/httpuv/reference/startServer.html)
+calls in every package.
+
+## See also
+
+[`mask_shiny()`](https://josiahparry.github.io/doorbell/reference/mask_fiery.md)
+and the other wrappers for tested frameworks.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-mask_httpuv("fiery")
-app <- fiery::Fire$new()
-app$ignite() # now served by doorbell
+print(mask_httpuv("fiery"))
+#> [1] "service"               "startDaemonizedServer" "startServer"          
+#> [4] "stopDaemonizedServer"  "stopServer"           
 unmask_httpuv("fiery")
-} # }
 ```

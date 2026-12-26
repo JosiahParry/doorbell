@@ -1,31 +1,47 @@
 # Process requests
 
-Handle pending HTTP requests, WebSocket messages, and
-[`later::later()`](https://later.r-lib.org/reference/later.html)
-callbacks. When the R console is idle this happens on its own; call
-`service()` when R is busy running code.
+`service()` answers waiting requests, delivers WebSocket messages and
+runs [`later::later()`](https://later.r-lib.org/reference/later.html)
+callbacks. R does this by itself when the console is idle. Call
+`service()` when R is busy running your code.
 
 ## Usage
 
 ``` r
 service(timeoutMs = ifelse(interactive(), 100, 1000))
+
+interrupt()
 ```
 
 ## Arguments
 
 - timeoutMs:
 
-  Approximate number of milliseconds to wait before returning. If 0 or
-  `Inf`, keep processing until
-  [`interrupt()`](https://josiahparry.github.io/doorbell/reference/interrupt.md)
-  is called. If `NA`, process whatever is pending without waiting.
+  Number. Milliseconds to wait for a request. `0` or `Inf` processes
+  requests until you call `interrupt()`, and `NA` doesn't wait.
 
 ## Value
 
-`TRUE`, invisibly.
+`service()` returns `TRUE`, invisibly. `interrupt()` returns `NULL`,
+invisibly.
 
 ## Details
 
-Unlike httpuv, `service()` waits on doorbell's event channel directly,
-so while it runs requests are handed to R without going through the
-later event loop.
+`interrupt()` makes `service(0)`,
+[`serve()`](https://josiahparry.github.io/doorbell/reference/serve.md)
+or
+[`runServer()`](https://josiahparry.github.io/doorbell/reference/runServer.md)
+return.
+
+## Examples
+
+``` r
+server <- router() |>
+  route_get("/", "Hello") |>
+  serve(port = 0, block = FALSE)
+for (i in 1:3) {
+  Sys.sleep(0.01)
+  service(NA)
+}
+server$stop()
+```

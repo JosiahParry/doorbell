@@ -1,6 +1,6 @@
-# Convert a raw vector to a base64 string
+# Encode a raw vector as base64
 
-Convert a raw vector to a base64 string
+Encode a raw vector as base64
 
 ## Usage
 
@@ -12,4 +12,15 @@ rawToBase64(x)
 
 - x:
 
-  A raw vector.
+  Raw vector.
+
+## Value
+
+A string.
+
+## Examples
+
+``` r
+rawToBase64(charToRaw("doorbell"))
+#> [1] "ZG9vcmJlbGw="
+```

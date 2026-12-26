@@ -1,9 +1,13 @@
-# Server class
+# Server classes
 
-Parent class of
-[WebServer](https://josiahparry.github.io/doorbell/reference/WebServer.md)
-and
-[PipeServer](https://josiahparry.github.io/doorbell/reference/PipeServer.md).
+[`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md)
+returns a `WebServer` and
+[`startPipeServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md)
+returns a `PipeServer`. Both inherit from `Server`.
+
+## Value
+
+A server object.
 
 ## Methods
 
@@ -37,7 +41,7 @@ Stop the server and close all its connections.
 
 ### `Server$isRunning()`
 
-Is the server running?
+Check whether the server is running.
 
 #### Usage
 
@@ -47,7 +51,7 @@ Is the server running?
 
 ### `Server$getStaticPaths()`
 
-Static paths served directly from Rust.
+List the static paths.
 
 #### Usage
 
@@ -94,7 +98,7 @@ Remove a static path.
 
 ### `Server$getStaticPathOptions()`
 
-Default options for static paths.
+Get the default options for static paths.
 
 #### Usage
 
@@ -114,9 +118,151 @@ Change default options for static paths.
 
 - `...`:
 
-  Named options; see
+  Named options. See
   [`staticPathOptions()`](https://josiahparry.github.io/doorbell/reference/staticPathOptions.md).
 
 - `.list`:
 
   A named list of the same.
+
+## Super class
+
+`Server` -\> `WebServer`
+
+## Methods
+
+### Public methods
+
+- [`WebServer$new()`](#method-WebServer-initialize)
+
+- [`WebServer$getHost()`](#method-WebServer-getHost)
+
+- [`WebServer$getPort()`](#method-WebServer-getPort)
+
+Inherited methods
+
+- [`Server$getStaticPathOptions()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-getStaticPathOptions)
+- [`Server$getStaticPaths()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-getStaticPaths)
+- [`Server$isRunning()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-isRunning)
+- [`Server$removeStaticPath()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-removeStaticPath)
+- [`Server$setStaticPath()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-setStaticPath)
+- [`Server$setStaticPathOption()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-setStaticPathOption)
+- [`Server$stop()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-stop)
+
+------------------------------------------------------------------------
+
+### `WebServer$new()`
+
+Start a server.
+
+#### Usage
+
+    WebServer$new(host, port, app, quiet = FALSE)
+
+#### Arguments
+
+- `host, port`:
+
+  Address to listen on.
+
+- `app`:
+
+  An app. See
+  [`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md).
+
+- `quiet`:
+
+  Not used.
+
+------------------------------------------------------------------------
+
+### `WebServer$getHost()`
+
+Get the address.
+
+#### Usage
+
+    WebServer$getHost()
+
+------------------------------------------------------------------------
+
+### `WebServer$getPort()`
+
+Get the port.
+
+#### Usage
+
+    WebServer$getPort()
+
+## Super class
+
+`Server` -\> `PipeServer`
+
+## Methods
+
+### Public methods
+
+- [`PipeServer$new()`](#method-PipeServer-initialize)
+
+- [`PipeServer$getName()`](#method-PipeServer-getName)
+
+- [`PipeServer$getMask()`](#method-PipeServer-getMask)
+
+Inherited methods
+
+- [`Server$getStaticPathOptions()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-getStaticPathOptions)
+- [`Server$getStaticPaths()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-getStaticPaths)
+- [`Server$isRunning()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-isRunning)
+- [`Server$removeStaticPath()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-removeStaticPath)
+- [`Server$setStaticPath()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-setStaticPath)
+- [`Server$setStaticPathOption()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-setStaticPathOption)
+- [`Server$stop()`](https://josiahparry.github.io/doorbell/reference/Server.html#method-stop)
+
+------------------------------------------------------------------------
+
+### `PipeServer$new()`
+
+Start a server.
+
+#### Usage
+
+    PipeServer$new(name, mask, app, quiet = FALSE)
+
+#### Arguments
+
+- `name`:
+
+  Path of the socket, or name of the named pipe.
+
+- `mask`:
+
+  The umask for creating the socket, or `NULL`.
+
+- `app`:
+
+  An app. See
+  [`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md).
+
+- `quiet`:
+
+  Not used.
+
+------------------------------------------------------------------------
+
+### `PipeServer$getName()`
+
+Get the socket path.
+
+#### Usage
+
+    PipeServer$getName()
+
+------------------------------------------------------------------------
+
+### `PipeServer$getMask()`
+
+Get the umask.
+
+#### Usage
+
+    PipeServer$getMask()

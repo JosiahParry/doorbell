@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">doorbell</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,15 +15,9 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/doorbell.html">Get started</a></li>
-    <li><a class="dropdown-item" href="../articles/frameworks.html">Existing frameworks</a></li>
-    <li><a class="dropdown-item" href="../articles/sse.html">Server-sent events</a></li>
-    <li><a class="dropdown-item" href="../articles/benchmarks.html">Benchmarks</a></li>
-    <li><a class="dropdown-item" href="../articles/architecture.html">How doorbell works</a></li>
-  </ul></li>
-<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/JosiahParry/doorbell/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -46,7 +40,7 @@
     <div class="section level2">
       <h2 id="build-an-app">Build an app<a class="anchor" aria-label="anchor" href="#build-an-app"></a></h2>
 
-      <div class="section-desc"><p>Routes are matched in Rust; R only runs the handlers that need it.</p></div>
+
 
       <dl></dl></div><div class="section level2">
 
@@ -55,42 +49,91 @@
 
       <dl><dt>
 
-          <code><a href="router.html">router()</a></code> <code><a href="router.html">route()</a></code> <code><a href="router.html">route_static()</a></code> <code><a href="router.html">route_fallback()</a></code>
+          <code><a href="router.html">router()</a></code>
 
         </dt>
-        <dd>Route requests to R functions</dd>
+        <dd>Create a router</dd>
+
+        <dt>
+
+          <code><a href="route.html">route()</a></code> <code><a href="route.html">route_get()</a></code> <code><a href="route.html">route_post()</a></code> <code><a href="route.html">route_put()</a></code> <code><a href="route.html">route_patch()</a></code> <code><a href="route.html">route_delete()</a></code>
+
+        </dt>
+        <dd>Add a route</dd>
+
+        <dt>
+
+          <code><a href="route_static.html">route_static()</a></code>
+
+        </dt>
+        <dd>Serve a directory of files</dd>
+
+        <dt>
+
+          <code><a href="route_websocket.html">route_websocket()</a></code>
+
+        </dt>
+        <dd>Accept WebSocket connections</dd>
+
+        <dt>
+
+          <code><a href="route_fallback.html">route_fallback()</a></code>
+
+        </dt>
+        <dd>Answer requests that match no route</dd>
+
+        <dt>
+
+          <code><a href="nest_router.html">nest_router()</a></code>
+
+        </dt>
+        <dd>Put a router under a path</dd>
+
+        <dt>
+
+          <code><a href="add_state.html">add_state()</a></code>
+
+        </dt>
+        <dd>Share values with every handler</dd>
+
+        <dt>
+
+          <code><a href="set_error_handler.html">set_error_handler()</a></code>
+
+        </dt>
+        <dd>Answer when a handler fails</dd>
+
+        <dt>
+
+          <code><a href="register_content_type.html">register_content_type()</a></code>
+
+        </dt>
+        <dd>Read and write other formats</dd>
+
+        <dt>
+
+          <code><a href="add_sessions.html">add_sessions()</a></code> <code><a href="add_sessions.html">create_session_key()</a></code> <code><a href="add_sessions.html">set_session()</a></code> <code><a href="add_sessions.html">clear_session()</a></code>
+
+        </dt>
+        <dd>Remember a visitor</dd>
+
+        <dt>
+
+          <code><a href="allow_cors.html">allow_cors()</a></code>
+
+        </dt>
+        <dd>Allow requests from other sites</dd>
 
         <dt>
 
           <code><a href="serve.html">serve()</a></code>
 
         </dt>
-        <dd>Serve a router</dd>
-
-        <dt>
-
-          <code><a href="http_response.html">http_response()</a></code> <code><a href="http_response.html">fixed_response()</a></code>
-
-        </dt>
-        <dd>Responses</dd>
-
-        <dt>
-
-          <code><a href="HttpRequest.html">HttpRequest</a></code>
-
-        </dt>
-        <dd>An HTTP request as seen from R.</dd>
-
-        <dt>
-
-          <code><a href="RouterServer.html">RouterServer</a></code>
-
-        </dt>
-        <dd>Router server</dd>
+        <dd>Start a server</dd>
       </dl></div><div class="section level2">
-      <h2 id="streaming">Streaming<a class="anchor" aria-label="anchor" href="#streaming"></a></h2>
+      <h2 id="read-requests">Read requests<a class="anchor" aria-label="anchor" href="#read-requests"></a></h2>
 
-      <div class="section-desc"><p>Send a response in chunks, or events over a long-lived connection.</p></div>
+
 
       <dl></dl></div><div class="section level2">
 
@@ -99,56 +142,88 @@
 
       <dl><dt>
 
-          <code><a href="sse.html">sse()</a></code>
+          <code><a href="request.html">request</a></code>
 
         </dt>
-        <dd>Server-sent events</dd>
+        <dd>Requests</dd>
 
         <dt>
 
-          <code><a href="sse_channel.html">sse_channel()</a></code>
+          <code><a href="read_body.html">read_body()</a></code>
 
         </dt>
-        <dd>Broadcast event streams</dd>
-
-        <dt>
-
-          <code><a href="sse_upgrade.html">sse_upgrade()</a></code> <code><a href="sse_upgrade.html">sse_handler()</a></code>
-
-        </dt>
-        <dd>Server-sent events in existing frameworks</dd>
-
-        <dt>
-
-          <code><a href="SseStream.html">SseStream</a></code>
-
-        </dt>
-        <dd>One client's event stream, as seen from R.</dd>
-
-        <dt>
-
-          <code><a href="SseChannel.html">SseChannel</a></code>
-
-        </dt>
-        <dd>An event stream many clients subscribe to. Publishing formats the event once; Rust copies it to every subscriber.</dd>
-
-        <dt>
-
-          <code><a href="stream_response.html">stream_response()</a></code> <code><a href="stream_response.html">stream_upgrade()</a></code>
-
-        </dt>
-        <dd>Streamed responses</dd>
-
-        <dt>
-
-          <code><a href="ResponseStream.html">ResponseStream</a></code>
-
-        </dt>
-        <dd>One client's streamed response, as seen from R.</dd>
+        <dd>Decode a request body</dd>
       </dl></div><div class="section level2">
-      <h2 id="existing-frameworks">Existing frameworks<a class="anchor" aria-label="anchor" href="#existing-frameworks"></a></h2>
+      <h2 id="send-responses">Send responses<a class="anchor" aria-label="anchor" href="#send-responses"></a></h2>
 
-      <div class="section-desc"><p>Run apps built on httpuv on doorbell, and serve some of their routes from Rust.</p></div>
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="response.html">response()</a></code> <code><a href="response.html">response_file()</a></code> <code><a href="response.html">redirect()</a></code>
+
+        </dt>
+        <dd>Build a response</dd>
+
+        <dt>
+
+          <code><a href="set_header.html">set_header()</a></code> <code><a href="set_header.html">set_cookie()</a></code> <code><a href="set_header.html">delete_cookie()</a></code>
+
+        </dt>
+        <dd>Add headers and cookies</dd>
+
+        <dt>
+
+          <code><a href="abort_request.html">abort_request()</a></code>
+
+        </dt>
+        <dd>Stop with an error response</dd>
+
+        <dt>
+
+          <code><a href="as_response.html">as_response()</a></code>
+
+        </dt>
+        <dd>Convert a value to a response</dd>
+      </dl></div><div class="section level2">
+      <h2 id="stream">Stream<a class="anchor" aria-label="anchor" href="#stream"></a></h2>
+
+
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="stream_response.html">stream_response()</a></code>
+
+        </dt>
+        <dd>Stream a response</dd>
+
+        <dt>
+
+          <code><a href="stream_events.html">stream_events()</a></code>
+
+        </dt>
+        <dd>Stream server-sent events</dd>
+
+        <dt>
+
+          <code><a href="event_channel.html">event_channel()</a></code>
+
+        </dt>
+        <dd>Broadcast events to many clients</dd>
+      </dl></div><div class="section level2">
+      <h2 id="run-other-frameworks">Run other frameworks<a class="anchor" aria-label="anchor" href="#run-other-frameworks"></a></h2>
+
+
 
       <dl></dl></div><div class="section level2">
 
@@ -167,18 +242,25 @@
           <code><a href="mask_httpuv.html">mask_httpuv()</a></code> <code><a href="mask_httpuv.html">unmask_httpuv()</a></code>
 
         </dt>
-        <dd>Run a package that imports httpuv on doorbell</dd>
+        <dd>Run a package that uses 'httpuv' on doorbell</dd>
 
         <dt>
 
-          <code><a href="api_cache.html">api_cache()</a></code> <code><a href="api_cache.html">api_fixed()</a></code> <code><a href="api_cache.html">api_channel()</a></code>
+          <code><a href="api_cache.html">api_cache()</a></code> <code><a href="api_cache.html">api_respond()</a></code> <code><a href="api_cache.html">api_channel()</a></code>
 
         </dt>
-        <dd>Serve plumber2 routes from Rust</dd>
-      </dl></div><div class="section level2">
-      <h2 id="httpuv-compatible-api">httpuv-compatible API<a class="anchor" aria-label="anchor" href="#httpuv-compatible-api"></a></h2>
+        <dd>Answer 'plumber2' routes from 'Rust'</dd>
 
-      <div class="section-desc"><p>The functions and classes httpuv provides, implemented on doorbell.</p></div>
+        <dt>
+
+          <code><a href="send_stream.html">send_stream()</a></code> <code><a href="send_stream.html">handle_events()</a></code>
+
+        </dt>
+        <dd>Stream from another framework</dd>
+      </dl></div><div class="section level2">
+      <h2 id="functions-from-httpuv">Functions from httpuv<a class="anchor" aria-label="anchor" href="#functions-from-httpuv"></a></h2>
+
+      <div class="section-desc"><p>These work as they do in httpuv.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -190,93 +272,93 @@
           <code><a href="startServer.html">startServer()</a></code> <code><a href="startServer.html">startPipeServer()</a></code> <code><a href="startServer.html">startDaemonizedServer()</a></code>
 
         </dt>
-        <dd>Create an HTTP/WebSocket server</dd>
+        <dd>Start an 'httpuv' app</dd>
 
         <dt>
 
           <code><a href="stopServer.html">stopServer()</a></code> <code><a href="stopServer.html">stopDaemonizedServer()</a></code> <code><a href="stopServer.html">stopAllServers()</a></code> <code><a href="stopServer.html">listServers()</a></code>
 
         </dt>
-        <dd>Stop servers</dd>
+        <dd>Stop and list servers</dd>
 
         <dt>
 
           <code><a href="runServer.html">runServer()</a></code>
 
         </dt>
-        <dd>Run a server until interrupted</dd>
+        <dd>Run an 'httpuv' app until you interrupt R</dd>
 
         <dt>
 
-          <code><a href="service.html">service()</a></code>
+          <code><a href="service.html">service()</a></code> <code><a href="service.html">interrupt()</a></code>
 
         </dt>
         <dd>Process requests</dd>
 
         <dt>
 
-          <code><a href="interrupt.html">interrupt()</a></code>
-
-        </dt>
-        <dd>Interrupt the service loop</dd>
-
-        <dt>
-
           <code><a href="WebSocket.html">WebSocket</a></code>
 
         </dt>
-        <dd>WebSocket connection</dd>
+        <dd>WebSocket connections</dd>
 
         <dt>
 
           <code><a href="staticPath.html">staticPath()</a></code> <code><a href="staticPath.html">excludeStaticPath()</a></code>
 
         </dt>
-        <dd>Serve files from a directory</dd>
+        <dd>Describe a directory of files to serve</dd>
 
         <dt>
 
           <code><a href="staticPathOptions.html">staticPathOptions()</a></code>
 
         </dt>
-        <dd>Options for static paths</dd>
+        <dd>Set default options for static paths</dd>
 
         <dt>
 
           <code><a href="runStaticServer.html">runStaticServer()</a></code>
 
         </dt>
-        <dd>Serve a directory</dd>
+        <dd>Serve a directory of files</dd>
 
         <dt>
 
           <code><a href="randomPort.html">randomPort()</a></code>
 
         </dt>
-        <dd>Find a free TCP port</dd>
+        <dd>Find a free port</dd>
 
         <dt>
 
-          <code><a href="encodeURI.html">decodeURI()</a></code> <code><a href="encodeURI.html">decodeURIComponent()</a></code> <code><a href="encodeURI.html">encodeURI()</a></code> <code><a href="encodeURI.html">encodeURIComponent()</a></code>
+          <code><a href="encodeURI.html">encodeURI()</a></code> <code><a href="encodeURI.html">encodeURIComponent()</a></code> <code><a href="encodeURI.html">decodeURI()</a></code> <code><a href="encodeURI.html">decodeURIComponent()</a></code>
 
         </dt>
-        <dd>URI encoding and decoding</dd>
+        <dd>Encode and decode URLs</dd>
 
         <dt>
 
           <code><a href="rawToBase64.html">rawToBase64()</a></code>
 
         </dt>
-        <dd>Convert a raw vector to a base64 string</dd>
+        <dd>Encode a raw vector as base64</dd>
 
         <dt>
 
           <code><a href="ipFamily.html">ipFamily()</a></code>
 
         </dt>
-        <dd>Is an address IPv4 or IPv6?</dd>
+        <dd>Check whether an address is IPv4 or IPv6</dd>
+
+        <dt>
+
+          <code><a href="getRNGState.html">getRNGState()</a></code>
+
+        </dt>
+        <dd>Do nothing</dd>
       </dl></div><div class="section level2">
-      <h2 id="internals">Internals<a class="anchor" aria-label="anchor" href="#internals"></a></h2>
+      <h2 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a></h2>
 
 
 
@@ -290,63 +372,7 @@
           <code><a href="doorbell-package.html">doorbell</a></code> <code><a href="doorbell-package.html">doorbell-package</a></code>
 
         </dt>
-        <dd>doorbell: Fast HTTP and WebSocket Server Built in Rust</dd>
-
-        <dt>
-
-          <code><a href="Server.html">Server</a></code>
-
-        </dt>
-        <dd>Server class</dd>
-
-        <dt>
-
-          <code><a href="WebServer.html">WebServer</a></code>
-
-        </dt>
-        <dd>Web server</dd>
-
-        <dt>
-
-          <code><a href="PipeServer.html">PipeServer</a></code>
-
-        </dt>
-        <dd>Pipe server</dd>
-
-        <dt>
-
-          <code><a href="HttpServer.html">HttpServer</a></code>
-
-        </dt>
-        <dd>A running server. Dropping it does not stop it; call <code><a href="https://rdrr.io/r/base/stop.html" class="external-link">stop()</a></code>.</dd>
-
-        <dt>
-
-          <code><a href="HttpRouter.html">HttpRouter</a></code>
-
-        </dt>
-        <dd>A set of routes, built from R and handed to a server when it starts.</dd>
-
-        <dt>
-
-          <code><a href="WsHandle.html">WsHandle</a></code>
-
-        </dt>
-        <dd>R's handle to a WebSocket connection.</dd>
-
-        <dt>
-
-          <code><a href="as.staticPath.html">as.staticPath()</a></code>
-
-        </dt>
-        <dd>Convert to a staticPath</dd>
-
-        <dt>
-
-          <code><a href="getRNGState.html">getRNGState()</a></code>
-
-        </dt>
-        <dd>Compatibility no-op</dd>
+        <dd>doorbell: Fast HTTP and WebSocket Server Built in 'Rust'</dd>
       </dl></div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

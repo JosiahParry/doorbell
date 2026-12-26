@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">doorbell</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -15,15 +15,9 @@
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/doorbell.html">Get started</a></li>
-    <li><a class="dropdown-item" href="../articles/frameworks.html">Existing frameworks</a></li>
-    <li><a class="dropdown-item" href="../articles/sse.html">Server-sent events</a></li>
-    <li><a class="dropdown-item" href="../articles/benchmarks.html">Benchmarks</a></li>
-    <li><a class="dropdown-item" href="../articles/architecture.html">How doorbell works</a></li>
-  </ul></li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples">Examples</a></li>
+<li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json"></form></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/JosiahParry/doorbell/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
@@ -45,43 +39,19 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.0.0.9000" id="doorbell-0009000">doorbell 0.0.0.9000<a class="anchor" aria-label="anchor" href="#doorbell-0009000"></a></h2>
-<p>First version.</p>
-<div class="section level3">
-<h3 id="server-0-0-0-9000">Server<a class="anchor" aria-label="anchor" href="#server-0-0-0-9000"></a></h3>
-<ul><li>An HTTP and WebSocket server built on tokio, hyper and tower. Networking, parsing, compression, static files and WebSocket framing run on Rust threads; R runs only application code.</li>
-<li>Requests reach R through one channel, in batches. While serving, R waits on the channel directly; while the console is idle, <code><a href="https://later.r-lib.org/reference/later_fd.html" class="external-link">later::later_fd()</a></code> wakes it.</li>
+<h2 class="pkg-version" data-toc-text="0.1.0" id="doorbell-010">doorbell 0.1.0<a class="anchor" aria-label="anchor" href="#doorbell-010"></a></h2>
+<p>First release.</p>
+<ul><li><p><code><a href="../reference/router.html">router()</a></code>, <code><a href="../reference/route.html">route()</a></code> and <code><a href="../reference/serve.html">serve()</a></code> build and run an app. Rust matches the routes, and handlers receive the arguments they name.</p></li>
+<li><p><code><a href="../reference/read_body.html">read_body()</a></code> decodes JSON, text, and forms with files.</p></li>
+<li><p><code>respond()</code>, <code>respond_json()</code>, <code>respond_html()</code>, <code>respond_file()</code> and <code><a href="../reference/response.html">redirect()</a></code> build responses. <code><a href="../reference/set_header.html">set_header()</a></code> and <code><a href="../reference/set_header.html">set_cookie()</a></code> change them, and <code><a href="../reference/abort_request.html">abort_request()</a></code> stops a handler.</p></li>
+<li><p><code><a href="../reference/route_static.html">route_static()</a></code> serves files, <code><a href="../reference/route_websocket.html">route_websocket()</a></code> accepts WebSocket connections from the <code>origins</code> you allow, and the <code>cache</code> argument of <code><a href="../reference/route.html">route_get()</a></code> keeps responses in memory.</p></li>
+<li><p><code>on_request()</code>, <code>on_response()</code> and <code>on_error()</code> run code around handlers, <code><a href="../reference/nest_router.html">nest_router()</a></code> puts a router under a path, and <code><a href="../reference/allow_cors.html">allow_cors()</a></code> answers preflight requests.</p></li>
+<li><p><code>add_context()</code> names values that handlers can ask for, such as the signed-in user. <code><a href="../reference/add_sessions.html">add_sessions()</a></code> stores data about a visitor in an encrypted cookie.</p></li>
+<li><p><code><a href="../reference/stream_response.html">stream_response()</a></code> sends a body in chunks, <code><a href="../reference/stream_events.html">stream_events()</a></code> sends server-sent events, and <code><a href="../reference/event_channel.html">event_channel()</a></code> broadcasts events to many clients.</p></li>
+<li><p><code><a href="../reference/mask_fiery.html">mask_shiny()</a></code>, <code><a href="../reference/mask_fiery.html">mask_plumber2()</a></code>, <code><a href="../reference/mask_fiery.html">mask_fiery()</a></code>, <code><a href="../reference/mask_fiery.html">mask_ambiorix()</a></code> and <code><a href="../reference/mask_httpuv.html">mask_httpuv()</a></code> run apps built on httpuv.</p></li>
+<li><p>doorbell implements <code><a href="../reference/startServer.html">startServer()</a></code> and the other functions in httpuv.</p></li>
 </ul></div>
-<div class="section level3">
-<h3 id="httpuv-compatible-api-0-0-0-9000">httpuv-compatible API<a class="anchor" aria-label="anchor" href="#httpuv-compatible-api-0-0-0-9000"></a></h3>
-<ul><li>
-<code><a href="../reference/startServer.html">startServer()</a></code>, <code><a href="../reference/startServer.html">startPipeServer()</a></code>, <code><a href="../reference/stopServer.html">stopServer()</a></code>, <code><a href="../reference/service.html">service()</a></code>, <code><a href="../reference/runServer.html">runServer()</a></code>, the <code>WebSocket</code> class, static paths and the utility functions behave like httpuv’s. doorbell passes httpuv’s test suite.</li>
-<li>
-<code><a href="../reference/startServer.html">startPipeServer()</a></code> listens on a Unix domain socket, or a named pipe on Windows.</li>
-<li>Requests without a body run <code>onHeaders</code> and <code>call</code> in a single trip to R.</li>
-<li>
-<code><a href="../reference/mask_fiery.html">mask_shiny()</a></code>, <code><a href="../reference/mask_fiery.html">mask_plumber2()</a></code>, <code><a href="../reference/mask_fiery.html">mask_fiery()</a></code>, <code><a href="../reference/mask_fiery.html">mask_ambiorix()</a></code> and <code><a href="../reference/mask_httpuv.html">mask_httpuv()</a></code> run existing apps on doorbell without changing them.</li>
-<li>
-<code>mask_shiny(cache_page = )</code> serves Shiny’s rendered UI page from Rust.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="native-api-0-0-0-9000">Native API<a class="anchor" aria-label="anchor" href="#native-api-0-0-0-9000"></a></h3>
-<ul><li>
-<code><a href="../reference/router.html">router()</a></code>, <code><a href="../reference/router.html">route()</a></code>, <code><a href="../reference/router.html">route_static()</a></code>, <code><a href="../reference/router.html">route_fallback()</a></code> and <code><a href="../reference/serve.html">serve()</a></code>: routes are matched in Rust, and 404 and 405 responses never involve R.</li>
-<li>
-<code><a href="../reference/http_response.html">fixed_response()</a></code> routes and <code>route(cache = )</code> cache hits are answered from memory by Rust threads. Concurrent cache misses share one call to R.</li>
-</ul></div>
-<div class="section level3">
-<h3 id="streaming-0-0-0-9000">Streaming<a class="anchor" aria-label="anchor" href="#streaming-0-0-0-9000"></a></h3>
-<ul><li>
-<code><a href="../reference/stream_response.html">stream_response()</a></code> sends a body in chunks as R writes them (raw or text), for Arrow IPC record batches, newline-delimited JSON or large exports. <code><a href="../reference/stream_response.html">stream_upgrade()</a></code> does the same from fiery and plumber2.</li>
-<li>
-<code><a href="../reference/sse.html">sse()</a></code> streams events to one client; <code><a href="../reference/sse_channel.html">sse_channel()</a></code> broadcasts to any number of clients, with subscription and delivery handled in Rust.</li>
-<li>plumber2 gains the <code>@sse</code> and <code>@cache</code> tags, <code><a href="../reference/sse_upgrade.html">sse_handler()</a></code>, <code><a href="../reference/api_cache.html">api_cache()</a></code>, <code><a href="../reference/api_cache.html">api_fixed()</a></code> and <code><a href="../reference/api_cache.html">api_channel()</a></code>.</li>
-</ul></div>
-</div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
-    </nav></aside></div>
+  </main></div>
 
 
     <footer><div class="pkgdown-footer-left">

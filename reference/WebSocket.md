@@ -1,25 +1,32 @@
-# WebSocket connection
+# WebSocket connections
 
-A server-side WebSocket connection, passed to an app's `onWSOpen`
-function. Compatible with httpuv's `WebSocket` class.
+[`route_websocket()`](https://josiahparry.github.io/doorbell/reference/route_websocket.md)
+and the `onWSOpen` function of an 'httpuv' app receive a `WebSocket`,
+which replaces the 'httpuv' class of the same name.
+
+## Value
+
+A `WebSocket` object.
 
 ## Public fields
 
 - `handle`:
 
-  The connection handle, or `NULL` once closed.
+  The connection handle, or `NULL` after you close it.
 
 - `messageCallbacks`:
 
-  Functions run on each message.
+  Functions to run on each message.
 
 - `closeCallbacks`:
 
-  Functions run when the connection closes.
+  Functions to run when the connection closes.
 
 - `request`:
 
-  The Rook request environment that opened the connection.
+  The
+  [request](https://josiahparry.github.io/doorbell/reference/request.md),
+  or the Rook environment in an 'httpuv' app.
 
 ## Methods
 
@@ -33,6 +40,8 @@ function. Compatible with httpuv's `WebSocket` class.
 
 - [`WebSocket$send()`](#method-WebSocket-send)
 
+- [`WebSocket$buffered()`](#method-WebSocket-buffered)
+
 - [`WebSocket$close()`](#method-WebSocket-close)
 
 - [`WebSocket$clone()`](#method-WebSocket-clone)
@@ -41,8 +50,7 @@ function. Compatible with httpuv's `WebSocket` class.
 
 ### `WebSocket$new()`
 
-Create a WebSocket. Not called directly; see
-[`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md).
+Create a WebSocket. doorbell calls this for you.
 
 #### Usage
 
@@ -56,14 +64,13 @@ Create a WebSocket. Not called directly; see
 
 - `req`:
 
-  The Rook request environment that opened the connection.
+  The request that opened the connection.
 
 ------------------------------------------------------------------------
 
 ### `WebSocket$onMessage()`
 
-Register a callback run for every received message, called as
-`func(binary, message)`.
+Register a function to run for every message.
 
 #### Usage
 
@@ -73,13 +80,14 @@ Register a callback run for every received message, called as
 
 - `func`:
 
-  A function.
+  Function. Receives `binary`, which is `TRUE` for a raw vector, and
+  `message`.
 
 ------------------------------------------------------------------------
 
 ### `WebSocket$onClose()`
 
-Register a callback run when the connection closes.
+Register a function to run when the connection closes.
 
 #### Usage
 
@@ -89,13 +97,13 @@ Register a callback run when the connection closes.
 
 - `func`:
 
-  A function with no arguments.
+  Function without arguments.
 
 ------------------------------------------------------------------------
 
 ### `WebSocket$send()`
 
-Send a message.
+Queue a message and return at once.
 
 #### Usage
 
@@ -105,7 +113,17 @@ Send a message.
 
 - `message`:
 
-  A raw vector (binary) or a string (text).
+  A string, or a raw vector for a binary message.
+
+------------------------------------------------------------------------
+
+### `WebSocket$buffered()`
+
+Count the bytes that the client hasn't taken yet.
+
+#### Usage
+
+    WebSocket$buffered()
 
 ------------------------------------------------------------------------
 
@@ -121,11 +139,11 @@ Close the connection.
 
 - `code`:
 
-  A WebSocket close code.
+  Integer. A WebSocket close code.
 
 - `reason`:
 
-  A short explanation.
+  String. A short explanation for the client.
 
 ------------------------------------------------------------------------
 
@@ -142,3 +160,15 @@ The objects of this class are cloneable with this method.
 - `deep`:
 
   Whether to make a deep clone.
+
+## Examples
+
+``` r
+router() |>
+  route_websocket("/echo", function(ws) {
+    ws$onMessage(function(binary, message) ws$send(message))
+    ws$onClose(function() message("Client left"))
+  })
+#> <router>
+#>   WS     /echo
+```

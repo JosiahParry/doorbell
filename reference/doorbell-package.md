@@ -1,35 +1,34 @@
-# doorbell: Fast HTTP and WebSocket Server Built in Rust
+# doorbell: Fast HTTP and WebSocket Server Built in 'Rust'
 
-An HTTP and WebSocket server for R built on 'tokio', 'hyper' and
-'tower'. Networking, routing, static files, response caching,
-compression and WebSocket framing run on Rust threads, so R only runs
-application code. Implements the 'httpuv' API, so existing 'shiny',
-'plumber2', 'fiery' and 'ambiorix' apps run on it unchanged, and adds a
-native router, cached and fixed routes, and server-sent events.
+Serves Hypertext Transfer Protocol (HTTP) requests and WebSocket
+connections from 'R'. Threads written in 'Rust' match routes, serve
+files, compress and cache responses, and deliver server-sent events, so
+'R' runs only application code. A pipeable router builds new
+applications, and replacements for the functions in 'httpuv' run
+existing 'shiny', 'plumber2', 'fiery' and 'ambiorix' applications
+without changing them.
 
 ## Options
 
-Set these before starting a server.
+Set these before you start a server.
 
-- `doorbell.max_body_bytes`: the largest request body accepted, in
-  bytes. Larger requests get a 413 response, before the body is read
-  when the client declares its size. Default: no limit.
+- `doorbell.max_body_bytes`: the largest request body or WebSocket
+  message to accept, in bytes. A larger body gets a 413 response. `0`
+  and the default, `Inf`, mean no limit.
 
-- `doorbell.gzip`: compress responses for clients that accept gzip.
-  Default: `TRUE`.
+- `doorbell.gzip`: compress responses? Default: `TRUE`.
 
-- `doorbell.cache_max_bytes`: memory each cached route may use for
-  responses. Default: 64 MB.
+- `doorbell.cache_max_bytes`: memory for each cached route, in bytes.
+  Default: 64 MB.
 
-Environment variables, read when the first server starts:
+doorbell reads these environment variables when you start the first
+server:
 
-- `DOORBELL_THREADS`: Rust worker threads. Default: the number of cores,
-  up to 4.
+- `DOORBELL_THREADS`: how many threads serve connections. Default: one
+  per core, up to 4.
 
-- `DOORBELL_SPIN_US`: how long R spins waiting for the next request
-  before sleeping, in microseconds, while serving. Spinning saves the
-  cost of waking R (about 12 microseconds) when requests or messages
-  arrive in quick succession; set 0 to use the least CPU. Default: 200.
+- `DOORBELL_SPIN_US`: how many microseconds R polls for the next request
+  before it sleeps. `0` uses the least CPU. Default: 200.
 
 ## See also
 
@@ -43,13 +42,13 @@ Useful links:
 
 ## Author
 
-**Maintainer**: Josiah Parry <josiah@ricochet.rs>
+**Maintainer**: Josiah Parry <josiah@ricochet.rs> \[copyright holder\]
 
 Authors:
 
-- Josiah Parry <josiah@ricochet.rs>
+- Josiah Parry <josiah@ricochet.rs> \[copyright holder\]
 
 Other contributors:
 
-- Posit, PBC (tests and example site adapted from httpuv) \[copyright
+- Posit, PBC (Tests and example site adapted from httpuv) \[copyright
   holder\]

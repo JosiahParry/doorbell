@@ -1,6 +1,6 @@
-# Run a server until interrupted
+# Run an 'httpuv' app until you interrupt R
 
-Run a server until interrupted
+Run an 'httpuv' app until you interrupt R
 
 ## Usage
 
@@ -12,16 +12,31 @@ runServer(host, port, app, interruptIntervalMs = NULL)
 
 - host:
 
-  Address to listen on, e.g. `"127.0.0.1"` or `"0.0.0.0"`.
+  String. Address to listen on, such as `"127.0.0.1"`.
 
 - port:
 
-  Port to listen on; `0` picks a free port (see `$getPort()`).
+  Integer. Port to listen on, or `0` for any free port.
 
 - app:
 
-  The application.
+  List or environment. The application.
 
 - interruptIntervalMs:
 
-  Ignored; kept for compatibility.
+  Not used.
+
+## Value
+
+`NULL`, invisibly, after
+[`interrupt()`](https://josiahparry.github.io/doorbell/reference/service.md).
+
+## Examples
+
+``` r
+if (interactive()) {
+  runServer("127.0.0.1", 8080, list(
+    call = function(req) list(status = 200L, headers = list(), body = "hi")
+  ))
+}
+```

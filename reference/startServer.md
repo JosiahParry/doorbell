@@ -1,11 +1,10 @@
-# Create an HTTP/WebSocket server
+# Start an 'httpuv' app
 
-Starts serving `app` in the background and returns immediately. A
-drop-in replacement for
-[`httpuv::startServer()`](https://rstudio.github.io/httpuv/reference/startServer.html):
-`app` is a list (or environment) with any of `call`, `onHeaders`,
-`onWSOpen`, `staticPaths`, and `staticPathOptions`, following the
-[Rook](https://github.com/jeffreyhorner/Rook) conventions.
+`startServer()` and `startPipeServer()` replace the 'httpuv' functions
+with the same names. For a new app, use
+[`router()`](https://josiahparry.github.io/doorbell/reference/router.md)
+and
+[`serve()`](https://josiahparry.github.io/doorbell/reference/serve.md).
 
 ## Usage
 
@@ -21,43 +20,71 @@ startDaemonizedServer(host, port, app, quiet = FALSE)
 
 - host:
 
-  Address to listen on, e.g. `"127.0.0.1"` or `"0.0.0.0"`.
+  String. Address to listen on, such as `"127.0.0.1"`.
 
 - port:
 
-  Port to listen on; `0` picks a free port (see `$getPort()`).
+  Integer. Port to listen on, or `0` for any free port.
 
 - app:
 
-  The application.
+  List or environment. The application.
 
 - quiet:
 
-  Kept for compatibility; failures always raise an error.
+  Not used. doorbell always reports a failure as an error.
 
 - name:
 
-  Path of the Unix domain socket, or on Windows the name of the named
+  String. Path of the Unix domain socket, or name of the Windows named
   pipe, such as `"\\\\.\\pipe\\myapp"`.
 
 - mask:
 
-  If non-negative, the umask used while creating the socket. Ignored on
-  Windows.
+  Integer. The umask for creating the socket, or `NULL`. Windows ignores
+  it.
 
 ## Value
 
 A
-[WebServer](https://josiahparry.github.io/doorbell/reference/WebServer.md)
-object.
+[WebServer](https://josiahparry.github.io/doorbell/reference/Server.md)
+or
+[PipeServer](https://josiahparry.github.io/doorbell/reference/Server.md).
 
 ## Details
 
-`call(req)` returns `list(status, headers, body)` or a promise of one.
-`body` can be a string, a raw vector, `NULL`, or
-`list(file = path, owned = FALSE)` to stream a file (deleted afterwards
-if `owned`).
+`app` is a list or environment with any of these elements:
 
-Requests are processed whenever R is idle, or while
-[`service()`](https://josiahparry.github.io/doorbell/reference/service.md)
-runs.
+- `call(req)` returns `list(status, headers, body)`, or a promise of
+  one. `body` is a string, a raw vector, `NULL`, or `list(file = path)`.
+  Add `owned = TRUE` to delete the file after sending it.
+
+- `onHeaders(req)` sees the request before its body arrives. It returns
+  `NULL` to call `call`, or a response.
+
+- `onWSOpen(ws)` receives a
+  [WebSocket](https://josiahparry.github.io/doorbell/reference/WebSocket.md).
+
+- `staticPaths` and `staticPathOptions` (see
+  [`staticPath()`](https://josiahparry.github.io/doorbell/reference/staticPath.md)).
+
+`req` is a [Rook](https://github.com/jeffreyhorner/Rook) environment.
+
+## See also
+
+[`service()`](https://josiahparry.github.io/doorbell/reference/service.md),
+[`stopServer()`](https://josiahparry.github.io/doorbell/reference/stopServer.md),
+[`mask_httpuv()`](https://josiahparry.github.io/doorbell/reference/mask_httpuv.md)
+
+## Examples
+
+``` r
+server <- startServer("127.0.0.1", 0, list(
+  call = function(req) {
+    list(status = 200L, headers = list(), body = req$PATH_INFO)
+  }
+))
+server$getPort()
+#> [1] 37637
+server$stop()
+```

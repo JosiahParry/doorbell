@@ -1,9 +1,18 @@
-# Compatibility no-op
+# Do nothing
 
-httpuv needs this to restore `.Random.seed` after Rcpp calls; doorbell
-does not, so it does nothing.
+Exists because 'httpuv' has a function with this name.
 
 ## Usage
+
+``` r
+getRNGState()
+```
+
+## Value
+
+`NULL`, invisibly.
+
+## Examples
 
 ``` r
 getRNGState()

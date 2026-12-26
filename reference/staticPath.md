@@ -1,9 +1,9 @@
-# Serve files from a directory
+# Describe a directory of files to serve
 
-Static paths are served entirely by Rust worker threads, so they keep
-working while R is busy. `staticPath()` maps a URL prefix to a local
-directory. `excludeStaticPath()` carves a prefix out of a static path so
-that requests reach the app's `call` function instead.
+Use these in the `staticPaths` element of an
+[`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md)
+app. For a router, use
+[`route_static()`](https://josiahparry.github.io/doorbell/reference/route_static.md).
 
 ## Usage
 
@@ -24,31 +24,51 @@ excludeStaticPath()
 
 - path:
 
-  The local directory.
+  String. The directory.
 
 - indexhtml:
 
-  Serve `index.html` for requests to a directory?
+  Bool. Serve `index.html` for a directory?
 
 - fallthrough:
 
-  If a file doesn't exist, pass the request to the app (`TRUE`) instead
-  of answering 404 from Rust (`FALSE`)?
+  Bool. Send a request to R if there is no such file? If `FALSE`, the
+  client gets a 404 response.
 
 - html_charset:
 
-  Charset added to the `Content-Type` of HTML files; `""` adds none.
+  String. Character set of HTML files, or `""` to leave it out.
 
 - headers:
 
-  Extra response headers, as a named list or character vector.
+  Named list or character vector. Extra response headers.
 
 - validation:
 
-  Optional header check of the form `'"name" == "value"'`. Requests
-  without a matching header get 403.
+  String. A header each request must have, written as
+  `'"name" == "value"'`. Others get a 403 response.
+
+## Value
+
+A `staticPath` object.
 
 ## Details
 
-Any option left `NULL` is inherited from the server's
+'Rust' serves the files, so they load while R is busy.
+`excludeStaticPath()` sends a path inside a served directory to R
+instead.
+
+An option that is `NULL` takes its value from
 [`staticPathOptions()`](https://josiahparry.github.io/doorbell/reference/staticPathOptions.md).
+
+## Examples
+
+``` r
+site <- system.file("example-static-site", package = "doorbell")
+app <- list(staticPaths = list(
+  "/" = staticPath(site, headers = list("Cache-Control" = "max-age=3600")),
+  "/api" = excludeStaticPath()
+))
+server <- startServer("127.0.0.1", 0, app)
+server$stop()
+```

@@ -1,24 +1,38 @@
-# URI encoding and decoding
+# Encode and decode URLs
 
-Encode and decode strings the way browsers do (see MDN's
-`encodeURIComponent`). `encodeURI()` leaves the reserved characters
-`;,/?:@&=+$#` alone; `decodeURI()` leaves them encoded. Input is
-converted to UTF-8 first, and decoded strings are UTF-8.
+These match the JavaScript functions with the same names. `encodeURI()`
+doesn't encode the reserved characters `;,/?:@&=+$#`, and `decodeURI()`
+doesn't decode them.
 
 ## Usage
 
 ``` r
-decodeURI(value)
-
-decodeURIComponent(value)
-
 encodeURI(value)
 
 encodeURIComponent(value)
+
+decodeURI(value)
+
+decodeURIComponent(value)
 ```
 
 ## Arguments
 
 - value:
 
-  A character vector.
+  Character vector.
+
+## Value
+
+A UTF-8 character vector.
+
+## Examples
+
+``` r
+encodeURI("/caf\u00e9?x=a b")
+#> [1] "/caf%C3%A9?x=a%20b"
+encodeURIComponent("a/b")
+#> [1] "a%2Fb"
+decodeURIComponent("a%2Fb")
+#> [1] "a/b"
+```

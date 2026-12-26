@@ -1,11 +1,7 @@
 # Run a web framework on doorbell
 
-Convenience wrappers around
-[`mask_httpuv()`](https://josiahparry.github.io/doorbell/reference/mask_httpuv.md)
-for the frameworks doorbell has been tested with. Call one before
-starting the app. plumber2 runs on fiery, so `mask_plumber2()` masks
-fiery. ambiorix calls `httpuv::fn()` directly, so `mask_ambiorix()`
-masks httpuv itself, for every package in the session.
+Call one of these before you start an app, and doorbell serves the app
+instead of 'httpuv'. You don't have to change the app.
 
 ## Usage
 
@@ -23,20 +19,46 @@ mask_ambiorix()
 
 - cache_page:
 
-  Seconds to cache Shiny's rendered UI page in Rust, or `NULL` (the
-  default) for no caching. Only use it when `ui` doesn't depend on the
-  request (a `ui` written as `function(req)` usually does). Applies to
-  apps started after the call.
+  Number. Seconds to cache the page 'shiny' builds from `ui`, or `NULL`.
+  Leave it `NULL` if `ui` is a function that reads the request.
 
 ## Value
 
-The names of the rebound functions, invisibly.
+The names of the replaced functions, invisibly.
+
+## Details
+
+`mask_plumber2()` also covers 'fiery', which 'plumber2' runs on.
+`mask_ambiorix()` changes 'httpuv' for every package in the session.
+
+## Differences from 'httpuv'
+
+- doorbell rejects malformed requests that 'httpuv' accepts, such as a
+  raw backslash in the path.
+
+- Static files support range requests.
+
+- The Rook environment has one more field, `doorbell.request`.
+
+## See also
+
+[`api_cache()`](https://josiahparry.github.io/doorbell/reference/api_cache.md)
+and
+[`send_stream()`](https://josiahparry.github.io/doorbell/reference/send_stream.md)
+for 'plumber2' apps on doorbell.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-doorbell::mask_shiny()
-shiny::runApp("my-app")
-} # }
+mask_shiny()
+
+app <- shiny::shinyApp(
+  ui = shiny::fluidPage("Hello from doorbell"),
+  server = function(input, output) NULL
+)
+if (interactive()) {
+  shiny::runApp(app)
+}
+
+unmask_httpuv("shiny")
 ```

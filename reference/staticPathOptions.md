@@ -1,6 +1,6 @@
-# Options for static paths
+# Set default options for static paths
 
-Options for static paths
+Set default options for static paths
 
 ## Usage
 
@@ -19,27 +19,45 @@ staticPathOptions(
 
 - indexhtml:
 
-  Serve `index.html` for requests to a directory?
+  Bool. Serve `index.html` for a directory?
 
 - fallthrough:
 
-  If a file doesn't exist, pass the request to the app (`TRUE`) instead
-  of answering 404 from Rust (`FALSE`)?
+  Bool. Send a request to R if there is no such file? If `FALSE`, the
+  client gets a 404 response.
 
 - html_charset:
 
-  Charset added to the `Content-Type` of HTML files; `""` adds none.
+  String. Character set of HTML files, or `""` to leave it out.
 
 - headers:
 
-  Extra response headers, as a named list or character vector.
+  Named list or character vector. Extra response headers.
 
 - validation:
 
-  Optional header check of the form `'"name" == "value"'`. Requests
-  without a matching header get 403.
+  String. A header each request must have, written as
+  `'"name" == "value"'`. Others get a 403 response.
 
 - exclude:
 
-  Internal; see
+  Bool. Send every request to R? See
   [`excludeStaticPath()`](https://josiahparry.github.io/doorbell/reference/staticPath.md).
+
+## Value
+
+A `staticPathOptions` object.
+
+## Examples
+
+``` r
+staticPathOptions(fallthrough = TRUE)
+#> <staticPathOptions>
+#>   Use index.html:    TRUE
+#>   Fallthrough to R:  TRUE
+#>   HTML charset:      utf-8
+#>   Extra headers:     <none>
+#>   Validation params: <none>
+#>   Exclude path:      FALSE
+#> 
+```

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>doorbell: a fast HTTP server for R, written in Rust • doorbell</title>
+<title>A fast web server for R, written in Rust • doorbell</title>
 <!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
 <link rel="icon" type="”image/svg+xml”" href="favicon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -16,10 +16,10 @@
 <link href="deps/IBM_Plex_Mono-0.5.0/font.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="doorbell: a fast HTTP server for R, written in Rust">
-<meta name="description" content="Run Shiny, plumber2, fiery and ambiorix apps faster without changing them, or build new apps with routing, caching and server-sent events in Rust.
+<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><meta property="og:title" content="A fast web server for R, written in Rust">
+<meta name="description" content="Build an API or web app in R, or run your Shiny, plumber2, fiery or ambiorix app on a faster server.
 ">
-<meta property="og:description" content="Run Shiny, plumber2, fiery and ambiorix apps faster without changing them, or build new apps with routing, caching and server-sent events in Rust.
+<meta property="og:description" content="Build an API or web app in R, or run your Shiny, plumber2, fiery or ambiorix app on a faster server.
 ">
 <meta property="og:image" content="https://josiahparry.github.io/doorbell/logo.svg">
 </head>
@@ -31,7 +31,7 @@
 
     <a class="navbar-brand me-2" href="index.html">doorbell</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -40,17 +40,9 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="articles/doorbell.html">Get started</a></li>
-    <li><a class="dropdown-item" href="articles/frameworks.html">Existing frameworks</a></li>
-    <li><a class="dropdown-item" href="articles/sse.html">Server-sent events</a></li>
-    <li><a class="dropdown-item" href="articles/benchmarks.html">Benchmarks</a></li>
-    <li><a class="dropdown-item" href="articles/architecture.html">How doorbell works</a></li>
-  </ul>
-</li>
 <li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples">Examples</a></li>
+<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
       </ul>
 <ul class="navbar-nav">
 <li class="nav-item"><form class="form-inline" role="search">
@@ -77,186 +69,192 @@
 <img src="logo.svg" class="logo" alt=""><h1 id="doorbell-">doorbell <a class="anchor" aria-label="anchor" href="#doorbell-"></a>
 </h1>
 </div>
-<!-- badges: start -->
-<!-- badges: end -->
-<p>doorbell is an HTTP and WebSocket server for R written in Rust. Networking, request parsing, routing, static files, caching, compression and WebSocket framing all run on <a href="https://tokio.rs" class="external-link">tokio</a> threads, built on <a href="https://hyper.rs" class="external-link">hyper</a> and <a href="https://github.com/tower-rs/tower" class="external-link">tower</a>. R only runs your handlers.</p>
-<p>It does three things:</p>
+<p>doorbell is a web server for R, written in Rust. Rust threads match routes, read requests, serve files and cache responses, so R runs only your code.</p>
+<p>Use it to:</p>
 <ul>
-<li>
-<strong>A drop in replacement for httpuv</strong> doorbell implements httpuv’s API. Shiny, plumber2, fiery and ambiorix run on it with one call such as <code><a href="reference/mask_fiery.html">mask_shiny()</a></code>.</li>
-<li>
-<strong>Adds what httpuv can’t do.</strong> Routing in Rust, responses cached in Rust, server-sent events and broadcast channels.</li>
-<li>
-<strong>Gives new apps a fast native API.</strong> <code><a href="reference/router.html">router()</a></code>, <code><a href="reference/router.html">route()</a></code> and <code><a href="reference/serve.html">serve()</a></code>.</li>
+<li>build an API or a web app with a small set of functions that you pipe together</li>
+<li>run your Shiny, plumber2, fiery or ambiorix app on a faster server, without changing the app</li>
 </ul>
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>doorbell needs a Rust toolchain (<a href="https://rustup.rs" class="external-link">rustup.rs</a>).</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("pak")</span></span>
 <span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html" class="external-link">pak</a></span><span class="op">(</span><span class="st">"JosiahParry/doorbell"</span><span class="op">)</span></span></code></pre></div>
+<p>You need <a href="https://rustup.rs" class="external-link">Rust</a> 1.85 or later to build the package.</p>
 </div>
 <div class="section level2">
-<h2 id="a-native-app">A native app<a class="anchor" aria-label="anchor" href="#a-native-app"></a>
+<h2 id="write-an-api">Write an API<a class="anchor" aria-label="anchor" href="#write-an-api"></a>
 </h2>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="st">"Hello from R"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/users/{id}"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">params</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"user"</span>, <span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/penguins"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="reference/http_response.html">http_response</a></span><span class="op">(</span><span class="fu">yyjsonr</span><span class="fu">::</span><span class="fu"><a href="https://coolbutuseless.github.io/package/yyjsonr/reference/write_json_raw.html" class="external-link">write_json_raw</a></span><span class="op">(</span><span class="fu">datasets</span><span class="fu">::</span><span class="va"><a href="https://rdrr.io/r/datasets/penguins.html" class="external-link">penguins</a></span><span class="op">)</span>, type <span class="op">=</span> <span class="st">"application/json"</span><span class="op">)</span></span>
-<span>  <span class="op">}</span>, cache <span class="op">=</span> <span class="fl">60</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/health"</span>, <span class="fu"><a href="reference/http_response.html">fixed_response</a></span><span class="op">(</span><span class="st">"ok"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route_static</a></span><span class="op">(</span><span class="st">"/assets"</span>, <span class="st">"www"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<p>Routes are matched in Rust before R sees the request. Unknown paths get a 404 and wrong methods a 405 without R. <code><a href="reference/http_response.html">fixed_response()</a></code> routes and cache hits are answered from memory by the server threads.</p>
-</div>
-<div class="section level2">
-<h2 id="existing-apps">Existing apps<a class="anchor" aria-label="anchor" href="#existing-apps"></a>
-</h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">doorbell</span><span class="fu">::</span><span class="fu"><a href="reference/mask_fiery.html">mask_shiny</a></span><span class="op">(</span>cache_page <span class="op">=</span> <span class="fl">60</span><span class="op">)</span>   <span class="co"># cache the rendered UI page in Rust</span></span>
-<span><span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">runApp</a></span><span class="op">(</span><span class="st">"my-app"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"Hello"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/users/{id}"</span>, \<span class="op">(</span><span class="va">id</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/search"</span>, \<span class="op">(</span><span class="va">query</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Results for"</span>, <span class="va">query</span><span class="op">$</span><span class="va">q</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/sum"</span>, \<span class="op">(</span><span class="va">body</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">body</span><span class="op">$</span><span class="va">values</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
+<p>A handler receives the arguments it names: a path parameter such as <code>id</code>, or <code>query</code>, <code>body</code>, <code>params</code> and <code>req</code>. doorbell decodes JSON and form bodies, and turns the lists and data frames you return into JSON.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="ex">curl</span> localhost:8080/sum <span class="at">-H</span> <span class="st">'content-type: application/json'</span> <span class="at">-d</span> <span class="st">'{"values":[1,2,3]}'</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a><span class="co">#&gt; {"total":6}</span></span></code></pre></div>
+<p>Set the status, headers and cookies with a response:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://plumber2.posit.co/" class="external-link">plumber2</a></span><span class="op">)</span></span>
-<span><span class="fu">doorbell</span><span class="fu">::</span><span class="fu"><a href="reference/mask_fiery.html">mask_plumber2</a></span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="https://plumber2.posit.co/reference/api.html" class="external-link">api</a></span><span class="op">(</span><span class="st">"api.R"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu">doorbell</span><span class="fu">::</span><span class="fu"><a href="reference/api_cache.html">api_cache</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/report/&lt;id&gt;"</span>, seconds <span class="op">=</span> <span class="fl">300</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://plumber2.posit.co/reference/api_run.html" class="external-link">api_run</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<p>In plumber2 annotation files, <code>#* @cache 60</code> caches a route and <code>#* @sse</code> turns it into an event stream.</p>
-</div>
-<div class="section level2">
-<h2 id="server-sent-events">Server-sent events<a class="anchor" aria-label="anchor" href="#server-sent-events"></a>
-</h2>
+<code class="sourceCode R"><span><span class="va">create_user</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">body</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">body</span><span class="op">$</span><span class="va">name</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">422L</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"`name` is missing"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu">respond_json</span><span class="op">(</span><span class="va">body</span>, status <span class="op">=</span> <span class="fl">201L</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="reference/set_header.html">set_header</a></span><span class="op">(</span><span class="st">"Location"</span>, <span class="st">"/users/1"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="reference/set_header.html">set_cookie</a></span><span class="op">(</span><span class="st">"last_user"</span>, <span class="va">body</span><span class="op">$</span><span class="va">name</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<p>A form can carry files. Each one is a list of <code>name</code>, <code>type</code> and <code>content</code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">news</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sse_channel.html">sse_channel</a></span><span class="op">(</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/news"</span>, <span class="va">news</span><span class="op">)</span> <span class="op">|&gt;</span>                  <span class="co"># subscribing never touches R</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/ticks"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="reference/sse.html">sse</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">stream</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">tick</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
-<span>        <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">stream</span><span class="op">$</span><span class="fu">is_open</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="op">)</span></span>
-<span>        <span class="va">stream</span><span class="op">$</span><span class="fu">send</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/format.html" class="external-link">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html" class="external-link">Sys.time</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span>, event <span class="op">=</span> <span class="st">"tick"</span><span class="op">)</span></span>
-<span>        <span class="fu">later</span><span class="fu">::</span><span class="fu"><a href="https://later.r-lib.org/reference/later.html" class="external-link">later</a></span><span class="op">(</span><span class="va">tick</span>, <span class="fl">1</span><span class="op">)</span></span>
-<span>      <span class="op">}</span></span>
-<span>      <span class="fu">tick</span><span class="op">(</span><span class="op">)</span></span>
-<span>    <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span>, block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="st">"{\"headline\": \"hello\"}"</span>, event <span class="op">=</span> <span class="st">"news"</span><span class="op">)</span>  <span class="co"># one call, every subscriber</span></span></code></pre></div>
-</div>
-<div class="section level2">
-<h2 id="streamed-responses">Streamed responses<a class="anchor" aria-label="anchor" href="#streamed-responses"></a>
-</h2>
-<p><code><a href="reference/stream_response.html">stream_response()</a></code> sends a body in chunks as R produces it, such as newline-delimited JSON or an Arrow IPC stream:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/router.html">route</a></span><span class="op">(</span><span class="st">"GET"</span>, <span class="st">"/rows"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="reference/stream_response.html">stream_response</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">stream</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="fl">1000</span><span class="op">)</span> <span class="va">stream</span><span class="op">$</span><span class="fu">write</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"{\"row\": "</span>, <span class="va">i</span>, <span class="st">"}\n"</span><span class="op">)</span><span class="op">)</span></span>
-<span>      <span class="va">stream</span><span class="op">$</span><span class="fu">close</span><span class="op">(</span><span class="op">)</span></span>
-<span>    <span class="op">}</span>, type <span class="op">=</span> <span class="st">"application/x-ndjson"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/files"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">body</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="va">body</span><span class="op">$</span><span class="va">report</span><span class="op">$</span><span class="va">name</span>, bytes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">body</span><span class="op">$</span><span class="va">report</span><span class="op">$</span><span class="va">content</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>WebSockets take binary messages too: <code>ws$send(raw_vector)</code>.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="ex">curl</span> localhost:8080/files <span class="at">-F</span> report=@sales.csv</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a><span class="co">#&gt; {"name":"sales.csv","bytes":2048}</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="performance">Performance<a class="anchor" aria-label="anchor" href="#performance"></a>
+<h2 id="cache-a-slow-handler">Cache a slow handler<a class="anchor" aria-label="anchor" href="#cache-a-slow-handler"></a>
 </h2>
-<p>Measured on an Apple Silicon laptop with one R process, 32 keep-alive connections, against httpuv in its fastest mode. Requests per second.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/report"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu">summarise_sales</span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span></code></pre></div>
+<p>R runs the handler once a minute, however many clients ask. Rust answers everyone else from memory.</p>
+</div>
+<div class="section level2">
+<h2 id="stream-events">Stream events<a class="anchor" aria-label="anchor" href="#stream-events"></a>
+</h2>
+<p>An event channel sends each message to every connected browser. R publishes once, and Rust delivers it.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">news</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/event_channel.html">event_channel</a></span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/news"</span>, <span class="va">news</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span>, block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="st">"The kettle is on"</span>, event <span class="op">=</span> <span class="st">"headline"</span><span class="op">)</span></span>
+<span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>room <span class="op">=</span> <span class="st">"kitchen"</span>, cups <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, event <span class="op">=</span> <span class="st">"order"</span><span class="op">)</span></span></code></pre></div>
+<p>Text stays text, and other objects become JSON.</p>
+<p><code><a href="reference/stream_events.html">stream_events()</a></code> sends events to one client, <code><a href="reference/stream_response.html">stream_response()</a></code> sends a large response in chunks, and <code><a href="reference/route_websocket.html">route_websocket()</a></code> accepts WebSocket connections.</p>
+</div>
+<div class="section level2">
+<h2 id="check-requests-before-a-handler-runs">Check requests before a handler runs<a class="anchor" aria-label="anchor" href="#check-requests-before-a-handler-runs"></a>
+</h2>
+<p><code>on_request()</code> runs a function before every handler in a router. Return a response to send it and skip the handler, or <code>NULL</code> to continue.</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">check_token</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span>, <span class="st">"Bearer secret"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">respond</span><span class="op">(</span><span class="st">"Unauthorized"</span>, <span class="fl">401L</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">admin</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">on_request</span><span class="op">(</span><span class="va">check_token</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/report"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">mtcars</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route_static.html">route_static</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"www"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/nest_router.html">nest_router</a></span><span class="op">(</span><span class="st">"/admin"</span>, <span class="va">admin</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><code>on_response()</code> changes or logs responses, and <code>on_error()</code> answers when a handler fails.</p>
+</div>
+<div class="section level2">
+<h2 id="sign-people-in">Sign people in<a class="anchor" aria-label="anchor" href="#sign-people-in"></a>
+</h2>
+<p><code>add_context()</code> names a value that handlers can ask for. <code><a href="reference/add_sessions.html">add_sessions()</a></code> remembers a visitor in an encrypted cookie.</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">current_user</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">session</span><span class="op">)</span> <span class="fu">find_user</span><span class="op">(</span><span class="va">session</span><span class="op">$</span><span class="va">user_id</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">members_only</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">user</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">user</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/sign-in"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">sign_in</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">body</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">user</span> <span class="op">&lt;-</span> <span class="fu">check_password</span><span class="op">(</span><span class="va">body</span><span class="op">$</span><span class="va">email</span>, <span class="va">body</span><span class="op">$</span><span class="va">password</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html" class="external-link">is.null</a></span><span class="op">(</span><span class="va">user</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html" class="external-link">return</a></span><span class="op">(</span><span class="fu"><a href="reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/sign-in?wrong=1"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu"><a href="reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/account"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/add_sessions.html">set_session</a></span><span class="op">(</span>user_id <span class="op">=</span> <span class="va">user</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">account</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">on_request</span><span class="op">(</span><span class="va">members_only</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, \<span class="op">(</span><span class="va">user</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="st">"Hello,"</span>, <span class="va">user</span><span class="op">$</span><span class="va">name</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/add_sessions.html">add_sessions</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">add_context</span><span class="op">(</span>user <span class="op">=</span> <span class="va">current_user</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/sign-in"</span>, <span class="va">sign_in</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/sign-out"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="reference/response.html">redirect</a></span><span class="op">(</span><span class="st">"/"</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="reference/add_sessions.html">clear_session</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/nest_router.html">nest_router</a></span><span class="op">(</span><span class="st">"/account"</span>, <span class="va">account</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<p><code>find_user()</code> and <code>check_password()</code> are yours to write. <code>sign-in.R</code> in the examples is a complete app.</p>
+</div>
+<div class="section level2">
+<h2 id="run-an-app-you-already-have">Run an app you already have<a class="anchor" aria-label="anchor" href="#run-an-app-you-already-have"></a>
+</h2>
+<p>Call one function before you start the app:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">doorbell</span><span class="fu">::</span><span class="fu"><a href="reference/mask_fiery.html">mask_shiny</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html" class="external-link">runApp</a></span><span class="op">(</span><span class="st">"my-app"</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="reference/mask_fiery.html">mask_plumber2()</a></code>, <code><a href="reference/mask_fiery.html">mask_fiery()</a></code> and <code><a href="reference/mask_fiery.html">mask_ambiorix()</a></code> do the same for those frameworks. doorbell implements the functions in httpuv and passes its tests.</p>
+</div>
+<div class="section level2">
+<h2 id="speed">Speed<a class="anchor" aria-label="anchor" href="#speed"></a>
+</h2>
+<p>Requests per second on an Apple M4 Pro, with 32 connections and one R process:</p>
 <table class="table">
-<colgroup>
-<col width="33%">
-<col width="9%">
-<col width="29%">
-<col width="27%">
-</colgroup>
 <thead><tr>
-<th align="left">Workload</th>
+<th align="left">Request</th>
 <th align="right">httpuv</th>
-<th align="right">doorbell (drop-in)</th>
-<th align="right">doorbell (router)</th>
+<th align="right">doorbell, same app</th>
+<th align="right">doorbell router</th>
 </tr></thead>
 <tbody>
 <tr>
-<td align="left">Text response from R</td>
-<td align="right">35,700</td>
-<td align="right">57,000</td>
-<td align="right">82,900</td>
+<td align="left">Text from an R function</td>
+<td align="right">23,900</td>
+<td align="right">46,600</td>
+<td align="right">82,300</td>
 </tr>
 <tr>
-<td align="left">10 KB upload</td>
-<td align="right">5,600</td>
-<td align="right">24,300</td>
-<td align="right">67,400</td>
+<td align="left">Read a header in R</td>
+<td align="right">24,400</td>
+<td align="right">46,900</td>
+<td align="right">64,600</td>
+</tr>
+<tr>
+<td align="left">Upload 10 KB</td>
+<td align="right">4,700</td>
+<td align="right">22,200</td>
+<td align="right">64,900</td>
 </tr>
 <tr>
 <td align="left">Static file</td>
-<td align="right">31,100</td>
-<td align="right">182,400</td>
-<td align="right">182,800</td>
+<td align="right">25,000</td>
+<td align="right">136,400</td>
+<td align="right">138,700</td>
 </tr>
 <tr>
-<td align="left">Cached or fixed route</td>
+<td align="left">Cached response</td>
 <td align="right"></td>
 <td align="right"></td>
-<td align="right">183,800</td>
+<td align="right">135,400</td>
 </tr>
 </tbody>
 </table>
-<p>Existing frameworks, unchanged code:</p>
-<table class="table">
-<colgroup>
-<col width="49%">
-<col width="9%">
-<col width="13%">
-<col width="27%">
-</colgroup>
-<thead><tr>
-<th align="left">Framework</th>
-<th align="right">httpuv</th>
-<th align="right">doorbell</th>
-<th align="right">With Rust caching</th>
-</tr></thead>
-<tbody>
-<tr>
-<td align="left">Shiny UI page</td>
-<td align="right">208</td>
-<td align="right">271</td>
-<td align="right">41,700</td>
-</tr>
-<tr>
-<td align="left">plumber2 JSON endpoint (45 KB)</td>
-<td align="right">833</td>
-<td align="right">870</td>
-<td align="right">37,700</td>
-</tr>
-<tr>
-<td align="left">fiery</td>
-<td align="right">4,160</td>
-<td align="right">5,650</td>
-<td align="right"></td>
-</tr>
-<tr>
-<td align="left">ambiorix</td>
-<td align="right">6,020</td>
-<td align="right">7,050</td>
-<td align="right"></td>
-</tr>
-</tbody>
-</table>
-<p>Under 1,000 concurrent connections every request succeeds, and a broadcast channel delivered 100,000 events to 500 subscribers without a loss. See the <a href="https://josiahparry.github.io/doorbell/articles/benchmarks.html">benchmarks article</a> for methods and caveats.</p>
+<p><code>bench/run.sh</code> runs these measurements.</p>
 </div>
 <div class="section level2">
-<h2 id="status">Status<a class="anchor" aria-label="anchor" href="#status"></a>
+<h2 id="examples">Examples<a class="anchor" aria-label="anchor" href="#examples"></a>
 </h2>
-<p>doorbell is experimental. It passes httpuv’s own test suite, and Shiny, plumber2, fiery and ambiorix apps run on it, but the API may change.</p>
+<p>The package includes <a href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples" class="external-link">complete apps</a>: a JSON API, a chat page, WebSocket rooms, streams, hooks, sign-in, Shiny, and plumber2. To run one:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples/chat.R"</span>, package <span class="op">=</span> <span class="st">"doorbell"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
@@ -287,7 +285,7 @@
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>Josiah Parry <br><small class="roles"> Author, maintainer </small>   </li>
+<li>Josiah Parry <br><small class="roles"> Author, maintainer, copyright holder </small>   </li>
 <li><a href="authors.html">More about authors...</a></li>
 </ul>
 </div>

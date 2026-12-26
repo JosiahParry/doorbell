@@ -12,4 +12,23 @@ as.staticPath(path)
 
 - path:
 
-  A directory or a `staticPath` object.
+  String or `staticPath` object.
+
+## Value
+
+A `staticPath` object.
+
+## Examples
+
+``` r
+as.staticPath(tempdir())
+#> <staticPath>
+#>   Local path:        /tmp/RtmpVe4DrD
+#>   Use index.html:    <inherit>
+#>   Fallthrough to R:  <inherit>
+#>   HTML charset:      <inherit>
+#>   Extra headers:     <inherit>
+#>   Validation params: <inherit>
+#>   Exclude path:      FALSE
+#> 
+```

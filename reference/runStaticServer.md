@@ -1,6 +1,6 @@
-# Serve a directory
+# Serve a directory of files
 
-Serve a directory
+Serve a directory of files
 
 ## Usage
 
@@ -19,21 +19,40 @@ runStaticServer(
 
 - dir:
 
-  Directory to serve.
+  String. The directory.
 
-- host, port:
+- host:
 
-  Address; by default port 7446 or a random free port.
+  String. Address to listen on.
+
+- port:
+
+  Integer. Port to listen on. By default 7446, or a random port if that
+  is taken.
 
 - ...:
 
-  Passed to
+  Options for
   [`staticPath()`](https://josiahparry.github.io/doorbell/reference/staticPath.md).
 
 - background:
 
-  Return immediately instead of blocking?
+  Bool. Return at once and serve files in the background?
 
 - browse:
 
-  Open a browser?
+  Bool. Open a browser?
+
+## Value
+
+The server, invisibly, if `background` is `TRUE`.
+
+## Examples
+
+``` r
+site <- system.file("example-static-site", package = "doorbell")
+server <- runStaticServer(site, background = TRUE, browse = FALSE)
+#> Serving: '/home/runner/work/_temp/Library/doorbell/example-static-site'
+#> View at: http://127.0.0.1:7446
+server$stop()
+```

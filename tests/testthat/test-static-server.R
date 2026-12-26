@@ -186,6 +186,28 @@ test_that("runStaticServer() prints informative console messages", {
   )
 })
 
+test_that("a range request gets the whole file unless doorbell can answer it", {
+  dir <- withr::local_tempdir()
+  file <- file.path(dir, "a.txt")
+  cat("0123456789", file = file)
+  s <- local_app(router() |> route_static("/", dir))
+  get <- \(...) ask(s, "/a.txt", headers = c(range = "bytes=0-3", ...))
+  date <- get()$headers[["last-modified"]]
+
+  expect_identical(get()$body, "0123")
+  expect_identical(get("if-range" = date)$body, "0123")
+  # The file changed since the client got its first part.
+  old <- "Wed, 21 Oct 2015 07:28:00 GMT"
+  expect_identical(get("if-range" = old)$body, "0123456789")
+  expect_identical(get("if-range" = '"tag"')$status, 200L)
+
+  for (range in c("lines=0-3", "bytes=0-1,3-4")) {
+    r <- ask(s, "/a.txt", headers = c(range = range))
+    expect_identical(r$status, 200L, info = range)
+    expect_identical(r$body, "0123456789", info = range)
+  }
+})
+
 test_that("If-None-Match counts more than If-Modified-Since", {
   dir <- withr::local_tempdir()
   cat("a", file = file.path(dir, "a.txt"))

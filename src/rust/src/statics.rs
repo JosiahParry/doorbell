@@ -13,7 +13,7 @@ use http_body_util::BodyExt;
 use hyper::{
     header::{
         HeaderMap, HeaderName, HeaderValue, ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_TYPE, ETAG,
-        IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
+        IF_MODIFIED_SINCE, IF_NONE_MATCH, IF_RANGE, LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
     },
     http::request::Parts,
     Method, Request, Response, StatusCode,
@@ -330,6 +330,20 @@ fn matches_etag(headers: &HeaderMap, o: &StaticOptions) -> Option<bool> {
     )
 }
 
+/// Can `ServeFile` answer the `Range` header? It fails on units it doesn't know
+/// and on several ranges, and it ignores `If-Range`. RFC 9110 §14.2 asks for the
+/// whole file instead.
+fn wants_range(headers: &HeaderMap, modified: Option<&HeaderValue>) -> bool {
+    let one_range = headers
+        .get(RANGE)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.split_once('='))
+        .is_some_and(|(unit, ranges)| {
+            unit.trim().eq_ignore_ascii_case("bytes") && !ranges.contains(',')
+        });
+    one_range && headers.get(IF_RANGE).is_none_or(|v| Some(v) == modified)
+}
+
 /// Answer from memory. Conditional requests are honoured; range requests
 /// never get here.
 fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool) -> Response<Body> {
@@ -400,6 +414,9 @@ async fn serve_file(path: &Path, o: &StaticOptions, parts: &Parts) -> Response<B
     }
     if etag.is_some() {
         req.headers_mut().remove(IF_MODIFIED_SINCE);
+    }
+    if !wants_range(&parts.headers, modified.ok().flatten().as_ref()) {
+        req.headers_mut().remove(RANGE);
     }
     let resp = match ServeFile::new(path).oneshot(req).await {
         Ok(r) => r,

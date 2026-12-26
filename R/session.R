@@ -104,6 +104,17 @@ session_cookie <- "doorbell_session"
 max_cookie_bytes <- 4000L
 
 open_session <- function(ptr, sessions) {
+  values <- read_cookie(ptr, sessions)
+  class(values) <- "doorbell_session"
+  values
+}
+
+# `$` on a list also finds a longer name. A check of `req$session$user` must not
+# find `user_theme`.
+#' @export
+`$.doorbell_session` <- function(x, name) .subset2(x, name)
+
+read_cookie <- function(ptr, sessions) {
   sealed <- ptr$cookies()[[session_cookie]]
   if (is.null(sealed)) {
     return(list())
@@ -126,7 +137,7 @@ seal_session <- function(response, ptr, sessions) {
   }
   is_stream <- inherits(response, c("doorbell_stream", "doorbell_events"))
   changes <- if (is_stream) response$response$session else response$session
-  old <- if (!changes$clear) open_session(ptr, sessions)
+  old <- if (!changes$clear) read_cookie(ptr, sessions)
   values <- merge_values(old, changes$values)
   values <- values[!vapply(values, is.null, NA)]
   scheme <- ptr$header("x-forwarded-proto") %||% ""

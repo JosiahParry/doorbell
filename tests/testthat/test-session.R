@@ -106,3 +106,26 @@ test_that("sessions report mistakes", {
   expect_identical(nchar(create_session_key()), 64L)
   expect_false(create_session_key() == create_session_key())
 })
+
+test_that("req$session finds exact names only", {
+  signed_in_only <- function(req) {
+    if (is.null(req$session$user)) redirect("/sign-in")
+  }
+  s <- local_app(
+    router() |>
+      add_sessions(create_session_key()) |>
+      route_get("/theme", \() {
+        response("ok") |> set_session(user_theme = "a")
+      }) |>
+      route_get("/user", \() response("ok") |> set_session(user = 7L)) |>
+      route_get("/show", \(req) req$session) |>
+      route_get("/in", \() "secret", layers = list(signed_in_only))
+  )
+  visit <- function(path, from) {
+    cookie <- sub(";.*", "", ask(s, from)$headers$`set-cookie`)
+    ask(s, path, headers = c(cookie = cookie))
+  }
+  expect_identical(visit("/in", "/theme")$status, 302L)
+  expect_identical(visit("/in", "/user")$body, "secret")
+  expect_identical(visit("/show", "/user")$body, "{\"user\":7}")
+})

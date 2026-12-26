@@ -63,21 +63,10 @@ struct StreamCloseEvent {
     stream: String,
 }
 
-/// One batch of events, grouped by type. R handles the types in field
+/// One batch of events, grouped by type. R handles the types in list
 /// order, which keeps causal order: headers before their request, and a
 /// WebSocket's open before its messages before its close.
-#[derive(IntoList)]
-pub struct Batch {
-    headers: Robj,
-    full: Robj,
-    request: Robj,
-    dropped: Robj,
-    route: Robj,
-    ws_open: Robj,
-    ws_message: Robj,
-    ws_close: Robj,
-    stream_close: Robj,
-}
+pub struct Batch(List);
 
 #[derive(Default)]
 struct Requests {
@@ -102,8 +91,10 @@ impl Requests {
     }
 }
 
-impl Batch {
-    pub fn new(events: Vec<Event>) -> Result<Self> {
+impl TryFrom<Vec<Event>> for Batch {
+    type Error = Error;
+
+    fn try_from(events: Vec<Event>) -> Result<Self> {
         let mut headers = Requests::default();
         let mut full = Requests::default();
         let mut request = Requests::default();
@@ -196,17 +187,30 @@ impl Batch {
                 params: List::from_values(matched),
             })
         };
-        Ok(Batch {
-            headers: headers.into_robj(),
-            full: full.into_robj(),
-            request: request.into_robj(),
-            dropped: group(dropped),
-            route,
-            ws_open: group(ws_open),
-            ws_message: group(ws_message),
-            ws_close: group(ws_close),
-            stream_close: group(stream_close),
-        })
+        // Most batches have one type, and R visits each element.
+        let types = [
+            ("headers", headers.into_robj()),
+            ("full", full.into_robj()),
+            ("request", request.into_robj()),
+            ("dropped", group(dropped)),
+            ("route", route),
+            ("ws_open", group(ws_open)),
+            ("ws_message", group(ws_message)),
+            ("ws_close", group(ws_close)),
+            ("stream_close", group(stream_close)),
+        ];
+        Ok(Batch(List::from_pairs(
+            types
+                .into_iter()
+                .filter(|(_, events)| !events.is_null())
+                .collect::<Vec<_>>(),
+        )))
+    }
+}
+
+impl From<Batch> for Robj {
+    fn from(batch: Batch) -> Self {
+        batch.0.into()
     }
 }
 

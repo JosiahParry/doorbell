@@ -40,7 +40,7 @@ fn poll_events(timeout: f64, max: i32) -> Result<Robj> {
     if taken.is_empty() {
         return Ok(Robj::from(()));
     }
-    Ok(Robj::from(Batch::new(taken)?))
+    Ok(Batch::try_from(taken)?.into())
 }
 
 /// File descriptor (socket on Windows) that becomes readable when events

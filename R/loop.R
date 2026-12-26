@@ -131,9 +131,6 @@ drain <- function(timeout = 0) {
   for (type in names(batch)) {
     events <- batch[[type]]
     batch[[type]] <- NULL
-    if (is.null(events)) {
-      next
-    }
     if (type %in% names(session_handlers)) {
       n <- n + length(events)
       each_event(events, session_handlers[[type]])

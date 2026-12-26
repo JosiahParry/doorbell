@@ -245,5 +245,8 @@ check_id_token <- function(token, keys, issuer, client_id, nonce) {
   if (!identical(claims$nonce, nonce)) {
     refuse("is from another sign-in")
   }
+  if (!nzchar(claims[["sub"]] %||% "")) {
+    refuse("names nobody")
+  }
   claims
 }

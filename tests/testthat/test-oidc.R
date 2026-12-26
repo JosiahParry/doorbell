@@ -179,7 +179,9 @@ test_that("a wrong ID token signs nobody in", {
     `another sign-in` = list(nonce = "z"),
     `expired` = list(exp = as.numeric(Sys.time()) - 600),
     `signature` = list(signer = stranger),
-    `unknown key` = list(id = "k9")
+    `unknown key` = list(id = "k9"),
+    `names nobody` = list(sub = NULL),
+    `names nobody` = list(sub = "")
   )
   for (i in seq_along(bad)) {
     jar <- new.env()

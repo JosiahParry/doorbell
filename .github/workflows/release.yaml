@@ -1,0 +1,50 @@
+# A tag such as v0.2.0 makes a release: updatethis writes the version to
+# DESCRIPTION, and git-sv writes NEWS.md and the release notes.
+#
+#   git sv tag           # or: git tag v0.2.0
+#   git push --tags
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+name: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/git-sv
+      - uses: JosiahParry/updatethis@v1
+        with:
+          # The first tag has the version that is already in DESCRIPTION.
+          force: "true"
+          # The next step commits it, together with NEWS.md.
+          commit: "false"
+      - name: Write NEWS.md
+        run: |
+          git sv changelog --all -o NEWS.md
+          git add DESCRIPTION NEWS.md
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: release $GITHUB_REF_NAME"
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+      - name: Create the release
+        run: |
+          git sv release-notes -t "$GITHUB_REF_NAME" -o "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" \
+            --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+      # A push from a workflow doesn't start other workflows.
+      - name: Build the site
+        run: gh workflow run pkgdown.yaml --ref "$BRANCH"

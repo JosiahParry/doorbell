@@ -1,0 +1,22 @@
+# Check that every commit in a pull request is a conventional commit, because
+# NEWS.md and the version come from them.
+on:
+  pull_request:
+
+name: commits
+
+permissions: read-all
+
+jobs:
+  commits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: ./.github/actions/git-sv
+      - name: Check the commit messages
+        run: tools/check-commit.sh --range "$BASE..HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}

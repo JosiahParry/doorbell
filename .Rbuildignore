@@ -16,3 +16,8 @@
 ^\.github$
 ^justfile$
 ^tests/testthat/_problems$
+^\.gitsv$
+^\.pre-commit-config\.yaml$
+^\.vale$
+^\.vale\.ini$
+^tools/check-commit\.sh$

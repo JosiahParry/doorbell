@@ -1,0 +1,22 @@
+default_install_hook_types: [pre-commit, commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: conventional-commit
+        name: conventional commit
+        entry: tools/check-commit.sh
+        language: script
+        stages: [commit-msg]
+      - id: vale
+        name: vale
+        entry: vale
+        language: system
+        files: \.(md|qmd|Rmd|R)$
+        exclude: ^(\.vale|bench|branding|dev|docs|inst|man|tests|tools)/|^(NEWS|README|cran-comments)\.md$|^R/(import-standalone-|extendr-wrappers)
+      - id: vale-description
+        name: vale (DESCRIPTION)
+        entry: sh -c 'vale --ext=.md --filter=".Name matches \"Ricochet\"" < DESCRIPTION'
+        language: system
+        files: ^DESCRIPTION$
+        pass_filenames: false

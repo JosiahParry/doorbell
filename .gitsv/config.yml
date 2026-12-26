@@ -1,0 +1,35 @@
+tag:
+  # updatethis expects a leading `v`.
+  pattern: "v%d.%d.%d"
+  filter: "v*"
+
+versioning:
+  update-major: []
+  update-minor: [feat]
+  update-patch: [build, chore, ci, docs, enh, fix, perf, refactor, revert, style, test]
+  # Commits from before this file don't follow the convention.
+  ignore-unknown: true
+
+commit-message:
+  types: [build, chore, ci, docs, enh, feat, fix, perf, refactor, revert, style, test]
+
+branches:
+  # This project does not track issues in branch names.
+  disable-issue: true
+  # git-sv skips `main` by default.
+  skip: []
+
+# The sections of NEWS.md, in order.
+release-notes:
+  sections:
+    - name: Breaking changes
+      section-type: breaking-changes
+    - name: New features
+      section-type: commits
+      commit-types: [feat]
+    - name: Improvements
+      section-type: commits
+      commit-types: [enh, perf]
+    - name: Bug fixes
+      section-type: commits
+      commit-types: [fix]

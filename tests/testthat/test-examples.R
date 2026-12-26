@@ -41,6 +41,8 @@ test_that("stream.R sends every row", {
 
 test_that("sign-in.R lets members in", {
   skip_if_not_installed("sodium")
+  skip_if_not_installed("RSQLite")
+  skip_if_not_installed("basecoat", "0.1.0")
   withr::local_envvar(DOORBELL_SESSION_KEY = create_session_key())
   s <- local_app(load_example("sign-in"))
   form <- c("content-type" = "application/x-www-form-urlencoded")
@@ -56,7 +58,12 @@ test_that("sign-in.R lets members in", {
   r <- sign_in("tulip")
   expect_identical(r$headers$location, "/")
   cookie <- c(cookie = sub(";.*", "", r$headers$`set-cookie`))
-  expect_match(ask(s, "/", headers = cookie)$body, "Hello, Ann")
+  for (path in c("/", "/profile")) {
+    page <- ask(s, path, headers = cookie)$body
+    expect_match(page, "Ann Meadows")
+    # The wrong password and the right one, and none since.
+    expect_match(page, "lookups:\\s+2")
+  }
   r <- ask(s, "/sign-out", "POST", cookie)
   expect_match(r$headers$`set-cookie`, "Max-Age=0")
 })

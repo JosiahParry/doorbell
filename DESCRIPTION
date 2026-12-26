@@ -46,6 +46,7 @@ Suggests:
     testthat (>= 3.0.0),
     websocket,
     withr
+Config/Needs/check: DBI, RSQLite, ricochet-rs/basecoat
 Config/Needs/website: pkgdown
 Config/rextendr/version: 0.5.0
 Config/roxygen2/version: 8.1.0

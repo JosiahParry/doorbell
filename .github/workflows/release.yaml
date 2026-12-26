@@ -47,4 +47,4 @@ jobs:
             --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
       # A push from a workflow doesn't start other workflows.
       - name: Build the site
-        run: gh workflow run pkgdown.yaml --ref "$BRANCH"
+        run: gh workflow run site.yaml --ref "$BRANCH"

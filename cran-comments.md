@@ -13,4 +13,4 @@
 
 * Vendor the crates with `rextendr::vendor_pkgs()`, and depend on extendr from
   crates.io.
-* Publish the pkgdown site, because DESCRIPTION links to it.
+* Publish the site, because DESCRIPTION links to it.

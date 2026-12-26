@@ -19,6 +19,10 @@
 
 ### Improvements
 
+- Skip the text checks in response() for the usual types.
+- Start an app with many routes faster.
+- Read the Content-Type of a request faster.
+- Write session cookies a third faster.
 - Skip the date check for most JSON values.
 
 ### Bug fixes

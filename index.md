@@ -209,16 +209,21 @@ httpuv and passes its tests.
 Requests per second on an Apple M4 Pro, with 32 connections and one R
 process:
 
-| Request                 | httpuv | doorbell, same app | doorbell router |
-|:------------------------|-------:|-------------------:|----------------:|
-| Text from an R function | 23,900 |             46,600 |          82,300 |
-| Read a header in R      | 24,400 |             46,900 |          64,600 |
-| Upload 10 KB            |  4,700 |             22,200 |          64,900 |
-| Static file             | 25,000 |            136,400 |         138,700 |
-| Cached response         |        |                    |         135,400 |
+| Request                   | httpuv | doorbell, same app | doorbell router |
+|:--------------------------|-------:|-------------------:|----------------:|
+| Text from an R function   | 26,900 |             47,200 |         111,300 |
+| Read a header in R        | 27,100 |             49,100 |          81,000 |
+| Upload 10 KB              |  5,200 |             21,600 |          66,200 |
+| Static file               | 27,500 |            141,500 |         141,100 |
+| Fixed response, without R |        |                    |         145,000 |
 
-`IMPLS='httpuv doorbell router' sh bench/run.sh` runs these
-measurements, except the cached response.
+`IMPLS='httpuv doorbell router' sh bench/run.sh` runs these measurements
+in two modes. The table shows the faster mode of each server.
+
+The
+[comparison](https://github.com/JosiahParry/doorbell/blob/main/bench/README.md)
+runs the same app in plumber, plumber2, fiery, and ambiorix too. It also
+shows where doorbell isn’t ahead, such as memory.
 
 ## Learn more
 

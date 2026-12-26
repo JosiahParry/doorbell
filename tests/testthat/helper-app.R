@@ -1,6 +1,7 @@
 curl_fetch_async <- function(
   url,
-  pool = NULL,
+  # httr2 uses the default pool in the same R, and the two can get stuck.
+  pool = curl::new_pool(),
   data = NULL,
   handle = curl::new_handle()
 ) {

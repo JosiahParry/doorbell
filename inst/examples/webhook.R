@@ -44,7 +44,7 @@ rebuild_site <- function(repository) {
   message("Building the site for ", repository)
 }
 
-# An error in later::later() stops the server, so catch it.
+# Say in the log that a build failed.
 try_rebuild <- function(repository) {
   tryCatch(
     rebuild_site(repository),

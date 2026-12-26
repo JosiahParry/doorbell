@@ -38,8 +38,8 @@ or for a path that matches no route, which
 [`route_fallback()`](https://josiahparry.github.io/doorbell/reference/route_fallback.md)
 answers.
 
-If the function fails, doorbell logs both errors and sends the plain
-500.
+If the function fails, doorbell logs both errors. The client gets the
+plain 500.
 
 ## Examples
 

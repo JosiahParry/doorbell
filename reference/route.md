@@ -77,7 +77,7 @@ stops with an error if a handler needs anything else.
 converts the return value: text stays text, a data frame or list becomes
 JSON, and 'htmltools' tags become HTML. Use
 [`response()`](https://josiahparry.github.io/doorbell/reference/response.md)
-to set the status, the headers or the format. A handler can also return
+to set the status, the headers, or the format. A handler can also return
 a promise, a
 [`stream_response()`](https://josiahparry.github.io/doorbell/reference/stream_response.md)
 or a

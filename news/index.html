@@ -39,19 +39,21 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.0" id="doorbell-010">doorbell 0.1.0<a class="anchor" aria-label="anchor" href="#doorbell-010"></a></h2>
-<p>First release.</p>
-<ul><li><p><code><a href="../reference/router.html">router()</a></code>, <code><a href="../reference/route.html">route()</a></code> and <code><a href="../reference/serve.html">serve()</a></code> build and run an app. Rust matches the routes, and handlers receive the arguments they name.</p></li>
-<li><p><code><a href="../reference/read_body.html">read_body()</a></code> decodes JSON, text, and forms with files.</p></li>
-<li><p><code>respond()</code>, <code>respond_json()</code>, <code>respond_html()</code>, <code>respond_file()</code> and <code><a href="../reference/response.html">redirect()</a></code> build responses. <code><a href="../reference/set_header.html">set_header()</a></code> and <code><a href="../reference/set_header.html">set_cookie()</a></code> change them, and <code><a href="../reference/abort_request.html">abort_request()</a></code> stops a handler.</p></li>
-<li><p><code><a href="../reference/route_static.html">route_static()</a></code> serves files, <code><a href="../reference/route_websocket.html">route_websocket()</a></code> accepts WebSocket connections from the <code>origins</code> you allow, and the <code>cache</code> argument of <code><a href="../reference/route.html">route_get()</a></code> keeps responses in memory.</p></li>
-<li><p><code>on_request()</code>, <code>on_response()</code> and <code>on_error()</code> run code around handlers, <code><a href="../reference/nest_router.html">nest_router()</a></code> puts a router under a path, and <code><a href="../reference/allow_cors.html">allow_cors()</a></code> answers preflight requests.</p></li>
-<li><p><code>add_context()</code> names values that handlers can ask for, such as the signed-in user. <code><a href="../reference/add_sessions.html">add_sessions()</a></code> stores data about a visitor in an encrypted cookie.</p></li>
-<li><p><code><a href="../reference/stream_response.html">stream_response()</a></code> sends a body in chunks, <code><a href="../reference/stream_events.html">stream_events()</a></code> sends server-sent events, and <code><a href="../reference/event_channel.html">event_channel()</a></code> broadcasts events to many clients.</p></li>
-<li><p><code><a href="../reference/mask_fiery.html">mask_shiny()</a></code>, <code><a href="../reference/mask_fiery.html">mask_plumber2()</a></code>, <code><a href="../reference/mask_fiery.html">mask_fiery()</a></code>, <code><a href="../reference/mask_fiery.html">mask_ambiorix()</a></code> and <code><a href="../reference/mask_httpuv.html">mask_httpuv()</a></code> run apps built on httpuv.</p></li>
-<li><p>doorbell implements <code><a href="../reference/startServer.html">startServer()</a></code> and the other functions in httpuv.</p></li>
+<h2 class="pkg-version" data-toc-text="development version" id="doorbell-development-version">doorbell (development version)<a class="anchor" aria-label="anchor" href="#doorbell-development-version"></a></h2>
+<div class="section level3">
+<h3 id="breaking-changes-development-version">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-development-version"></a></h3>
+<ul><li>Pass req and state to handlers, and add layers.</li>
+<li>Rename provide() to add_context() and let packages serve pages.</li>
+<li>Replace middleware with hooks, provided values and sessions.</li>
+<li>Rework the router API and prepare for release.</li>
 </ul></div>
-  </main></div>
+<div class="section level3">
+<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<ul><li>Answer every request that waits at the same time.</li>
+</ul></div>
+</div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

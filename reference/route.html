@@ -108,7 +108,7 @@ A <code>GET</code> route also answers <code>HEAD</code> requests.</p>
 </ul><p><code><a href="serve.html">serve()</a></code> stops with an error if a handler needs anything else.</p>
 <p><code><a href="as_response.html">as_response()</a></code> converts the return value: text stays text, a data frame or
 list becomes JSON, and 'htmltools' tags become HTML.
-Use <code><a href="response.html">response()</a></code> to set the status, the headers or the format. A handler can also return a
+Use <code><a href="response.html">response()</a></code> to set the status, the headers, or the format. A handler can also return a
 promise, a <code><a href="stream_response.html">stream_response()</a></code> or a <code><a href="stream_events.html">stream_events()</a></code>.</p>
 <p>Any other handler is a fixed response. doorbell converts it once and never
 calls R for that route.</p>

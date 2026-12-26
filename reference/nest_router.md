@@ -39,7 +39,7 @@ routes see the one from `other`.
 
 ``` r
 users <- router() |>
-  route_get("/", \() list("ann", "bo")) |>
+  route_get("/", \() list("ann", "ben")) |>
   route_get("/{id}", \(id) list(id = id))
 
 # Answers /users and /users/7

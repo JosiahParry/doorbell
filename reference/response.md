@@ -2,7 +2,7 @@
 
 A handler can return a value, and doorbell converts it with
 [`as_response()`](https://josiahparry.github.io/doorbell/reference/as_response.md).
-Use `response()` to choose the status, the headers or the format.
+Use `response()` to choose the status, the headers, or the format.
 
 ## Usage
 

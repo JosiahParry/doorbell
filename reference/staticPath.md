@@ -58,7 +58,7 @@ A `staticPath` object.
 `excludeStaticPath()` sends a path inside a served directory to R
 instead.
 
-An option that is `NULL` takes its value from
+An option that is `NULL` has the value in
 [`staticPathOptions()`](https://josiahparry.github.io/doorbell/reference/staticPathOptions.md).
 
 ## Examples

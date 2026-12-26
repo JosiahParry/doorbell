@@ -25,7 +25,8 @@ read_stream <- function(url, until = function(text) FALSE, timeout = 5) {
       !until(state$text) &&
       difftime(Sys.time(), start, units = "secs") < timeout
   ) {
-    curl::multi_run(timeout = 0.01, poll = TRUE, pool = pool)
+    # With a timeout, curl waits up to a second for a quiet stream.
+    curl::multi_run(timeout = 0, pool = pool)
     later::run_now(0.01)
   }
   if (!state$done) {

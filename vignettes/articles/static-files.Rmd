@@ -32,8 +32,8 @@ Keep public files in a folder of their own, and never serve the folder of your a
 
 ## Tell browsers how long to keep files
 
-By default, browsers ask whether a file changed each time.
-Set a header to let them keep it:
+By default, doorbell doesn't say how long to keep a file, so each browser decides, and can show an old one for a while.
+Set a header to choose the time:
 
 ```r
 router() |>
@@ -51,6 +51,7 @@ curl -sI localhost:8080/assets/style.css | grep -i cache-control
 ```
 
 Use a long time only for files that get a new name when they change.
+With `no-cache`, browsers ask each time whether the file changed.
 
 ## Files that need a check
 
@@ -72,6 +73,8 @@ send_report <- function(req) {
 router() |>
   route_get("/reports/{name}", send_report, layers = list(signed_in_only))
 ```
+
+`signed_in_only()` is the layer from [Sessions and sign-in](sessions.html).
 
 ## Apps with a router in the browser
 

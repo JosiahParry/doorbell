@@ -55,6 +55,11 @@ page <- '<!doctype html>
       (message.lines ?? []).forEach(draw);
     };
 
+    socket.onclose = () => {
+      document.querySelector("#people").textContent =
+        "Disconnected. Reload the page.";
+    };
+
     let last = null;
     const place = (event) => [
       Math.round((event.offsetX * canvas.width) / canvas.clientWidth),

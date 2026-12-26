@@ -95,7 +95,7 @@ doorbell::launch_server("_server.yml")
 ## Docker
 
 ```dockerfile
-FROM rocker/r-ver:4.5.2
+FROM rocker/r-ver:4.6
 
 RUN apt-get update \
   && apt-get install -y curl xz-utils libssl-dev libsodium-dev \

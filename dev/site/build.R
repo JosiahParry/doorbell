@@ -144,6 +144,15 @@ write_page <- function(path, title, body, md, section = "", groups = list()) {
     xml2::xml_add_parent(table, "div", class = "table-scroll")
   }
   downlit::downlit_html_node(main)
+  # basecoat is not on CRAN, so rdrr.io has no pages for it.
+  for (a in xml2::xml_find_all(
+    main,
+    ".//a[contains(@href, '/pkg/basecoat/man/')]"
+  )) {
+    topic <- basename(xml2::xml_attr(a, "href"))
+    url <- paste0("https://ricochet-rs.github.io/basecoat/reference/", topic)
+    xml2::xml_set_attr(a, "href", url)
+  }
 
   # One entry in the search index for each section.
   headings <- xml2::xml_find_all(main, ".//h1 | .//h2 | .//h3")
@@ -324,7 +333,11 @@ read_topic <- function(file, links) {
   # A link to another package, such as ../../later/html/later.html.
   for (a in xml2::xml_find_all(main, ".//a[starts-with(@href, '../../')]")) {
     parts <- strsplit(xml2::xml_attr(a, "href"), "/")[[1]]
-    url <- sprintf("https://rdrr.io/pkg/%s/man/%s", parts[[3]], parts[[5]])
+    url <- if (parts[[3]] == "doorbell") {
+      parts[[5]]
+    } else {
+      sprintf("https://rdrr.io/pkg/%s/man/%s", parts[[3]], parts[[5]])
+    }
     xml2::xml_set_attr(a, "href", url)
   }
   for (code in xml2::xml_find_all(main, ".//pre/code[@class='language-R']")) {

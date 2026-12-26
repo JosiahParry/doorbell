@@ -176,6 +176,12 @@ response_file <- function(
 redirect <- function(url, status = 302L, headers = list()) {
   check_string(url)
   check_number_whole(status, min = 300, max = 399)
+  # A URL has only ASCII characters, and no spaces.
+  if (grepl("[^!-~]", url, perl = TRUE)) {
+    url <- enc2utf8(url)
+    odd <- gregexpr("[^\\x01-\\x7f]+| +", url, perl = TRUE)
+    regmatches(url, odd) <- lapply(regmatches(url, odd), encodeURIComponent)
+  }
   new_response(NULL, status, c(list(Location = url), headers))
 }
 

@@ -127,3 +127,13 @@ test_that("response() sends one Content-Type and rejects 1xx statuses", {
   expect_identical(x$headers, list(`Content-Type` = "a/c"))
   expect_error(response(status = 101L), "status")
 })
+
+test_that("redirect() writes a URL in ASCII", {
+  to <- \(url) redirect(url)$headers$Location
+  expect_identical(to("/caf\u00e9 x?a=%20#b"), "/caf%C3%A9%20x?a=%20#b")
+  expect_identical(to(iconv("/caf\u00e9", "UTF-8", "latin1")), "/caf%C3%A9")
+  expect_identical(
+    to("https://example.com/a?b=c&d"),
+    "https://example.com/a?b=c&d"
+  )
+})

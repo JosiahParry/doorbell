@@ -143,7 +143,7 @@ runStaticServer <- function(
   message("Serving: '", dir, "'")
   message("View at: http://", host, ":", server$getPort())
   if (isTRUE(browse)) {
-    try(utils::browseURL(paste0("http://", host, ":", server$getPort())))
+    try(utils::browseURL(sprintf("http://%s:%s", host, server$getPort())))
   }
   if (isTRUE(background)) {
     return(invisible(server))

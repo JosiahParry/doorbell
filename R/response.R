@@ -99,7 +99,7 @@ add_charset <- function(type) {
       if (
         startsWith(lower, "text/") && !grepl("charset", lower, fixed = TRUE)
       ) {
-        type <- paste0(type, "; charset=UTF-8")
+        type <- sprintf("%s; charset=UTF-8", type)
       }
       type
     }
@@ -187,8 +187,8 @@ response_file <- function(
     c(unlist(headers[is_type]), guess_type(path))[[1]]
   headers <- c(headers[!is_type], list(`Content-Type` = content_type))
   if (!is.null(download)) {
-    headers[["Content-Disposition"]] <- paste0(
-      "attachment; filename*=UTF-8''",
+    headers[["Content-Disposition"]] <- sprintf(
+      "attachment; filename*=UTF-8''%s",
       encodeURIComponent(download)
     )
   }
@@ -351,17 +351,16 @@ set_cookie <- function(
   if (same_site == "None" && !secure) {
     cli::cli_abort("{.code same_site = \"None\"} needs {.code secure = TRUE}.")
   }
-  cookie <- paste(
-    c(
-      paste0(name, "=", encodeURIComponent(value)),
-      if (!is.null(max_age)) sprintf("Max-Age=%.0f", max_age),
-      paste0("Path=", path),
-      if (!is.null(domain)) paste0("Domain=", domain),
-      if (secure) "Secure",
-      if (http_only) "HttpOnly",
-      paste0("SameSite=", same_site)
-    ),
-    collapse = "; "
+  cookie <- sprintf(
+    "%s=%s%s; Path=%s%s%s%s; SameSite=%s",
+    name,
+    encodeURIComponent(value),
+    if (is.null(max_age)) "" else sprintf("; Max-Age=%.0f", max_age),
+    path,
+    if (is.null(domain)) "" else sprintf("; Domain=%s", domain),
+    if (secure) "; Secure" else "",
+    if (http_only) "; HttpOnly" else "",
+    same_site
   )
   change_response(response, function(x) {
     x$headers <- c(x$headers, list(`Set-Cookie` = cookie))
@@ -420,7 +419,7 @@ change_response <- function(response, change) {
 abort_request <- function(status, body = NULL) {
   check_number_whole(status, min = 400, max = 599)
   response <- as_response(
-    body %||% paste0(status_text(as.integer(status)), "\n")
+    body %||% sprintf("%s\n", status_text(as.integer(status)))
   )
   response$status <- as.integer(status)
   stop(structure(

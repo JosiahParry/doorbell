@@ -56,11 +56,11 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
     if (length(unknown) > 0) {
       name <- unknown[[1]]
       code <- if (name %in% path_params(route$path)) {
-        paste0("req$params$", name)
+        sprintf("req$params$%s", name)
       } else if (name %in% c("params", "query", "body", "session")) {
-        paste0("req$", name)
+        sprintf("req$%s", name)
       } else if (name %in% names(route$state)) {
-        paste0("state$", name)
+        sprintf("state$%s", name)
       }
       cli::cli_abort(
         c(

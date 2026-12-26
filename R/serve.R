@@ -97,9 +97,9 @@ RouterServer <- R6Class(
         private$host
       )
       if (grepl(":", host, fixed = TRUE)) {
-        host <- paste0("[", host, "]")
+        host <- sprintf("[%s]", host)
       }
-      paste0("http://", host, ":", private$port)
+      sprintf("http://%s:%s", host, private$port)
     },
     print = function(...) {
       state <- if (private$running) "running" else "stopped"

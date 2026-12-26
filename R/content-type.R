@@ -201,7 +201,7 @@ decode_body <- function(ptr, types) {
   }
   content_type <- ptr$header("content-type") %||% ""
   type <- media_type(content_type)
-  refuse <- function(text) abort_request(400L, paste0("The body ", text, "\n"))
+  refuse <- function(text) abort_request(400L, sprintf("The body %s\n", text))
   deserialize <- types[[type]]$deserialize
   if (!is.null(deserialize)) {
     tryCatch(deserialize(bytes), error = function(e) {

@@ -152,7 +152,7 @@ print.doorbell_static_options <- function(x, ...) {
 
 #' @export
 format.doorbell_static_options <- function(x, ...) {
-  paste0("<staticPathOptions>\n", format_opts(x, empty = "<none>"))
+  sprintf("<staticPathOptions>\n%s", format_opts(x, empty = "<none>"))
 }
 
 format_opts <- function(x, empty = "<inherit>") {
@@ -216,7 +216,7 @@ normalizeStaticPaths <- function(paths) {
     function(p) {
       p <- enc2utf8(p)
       if (!startsWith(p, "/")) {
-        p <- paste0("/", p)
+        p <- sprintf("/%s", p)
       }
       if (p != "/") {
         p <- sub("/+$", "", p)

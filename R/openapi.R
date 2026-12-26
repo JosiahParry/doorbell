@@ -247,7 +247,7 @@ openapi_operation <- function(r) {
   known <- list(
     summary = if (!is.null(r$name)) {
       words <- gsub("[_.]+", " ", r$name)
-      paste0(toupper(substr(words, 1, 1)), substring(words, 2))
+      sprintf("%s%s", toupper(substr(words, 1, 1)), substring(words, 2))
     },
     tags = as.list(r$tag),
     responses = if (r$type != "handler") {

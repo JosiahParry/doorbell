@@ -76,7 +76,7 @@ add_oidc <- function(
   check_installed(c("httr2", "jose"))
 
   app_url <- sub("/+$", "", app_url)
-  callback_url <- paste0(app_url, "/callback")
+  callback_url <- sprintf("%s/callback", app_url)
   provider <- httr2::request(issuer) |>
     httr2::req_url_path_append(".well-known/openid-configuration") |>
     httr2::req_timeout(30) |>
@@ -193,7 +193,7 @@ add_oidc <- function(
         provider$end_session_endpoint,
         client_id = client_id,
         id_token_hint = token,
-        post_logout_redirect_uri = paste0(app_url, after_sign_out)
+        post_logout_redirect_uri = sprintf("%s%s", app_url, after_sign_out)
       )
     }
     redirect(url, status = 303L) |> clear_session()

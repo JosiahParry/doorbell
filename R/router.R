@@ -442,7 +442,7 @@ nest_router <- function(router, path, other, layers = list()) {
 
 join_path <- function(prefix, path) {
   prefix <- sub("/+$", "", prefix)
-  if (nzchar(prefix) && path == "/") prefix else paste0(prefix, path)
+  if (nzchar(prefix) && path == "/") prefix else sprintf("%s%s", prefix, path)
 }
 
 #' Allow requests from other sites
@@ -516,7 +516,7 @@ print.doorbell_router <- function(x, ...) {
         } else if (is.infinite(r$cache)) {
           "cached"
         } else {
-          paste0("cached for ", r$cache, "s")
+          sprintf("cached for %ss", r$cache)
         }
       )
       note <- c(
@@ -526,7 +526,7 @@ print.doorbell_router <- function(x, ...) {
       paste0(
         column(r$method),
         r$path,
-        if (length(note) > 0) paste0("  # ", toString(note))
+        if (length(note) > 0) sprintf("  # %s", toString(note))
       )
     },
     ""
@@ -537,7 +537,7 @@ print.doorbell_router <- function(x, ...) {
     ""
   )
   fallback <- if (!is.null(x$fallback)) {
-    paste0(column("*"), "any other path  # fallback")
+    sprintf("%sany other path  # fallback", column("*"))
   }
   extras <- c(
     if (!is.null(x$sessions)) "sessions",

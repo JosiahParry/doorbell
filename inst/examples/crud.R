@@ -106,12 +106,15 @@ list_plants <- function(state) {
       tags$h1(class = "text-3xl font-semibold", "Plants"),
       tags$a(class = "btn", href = "/new", "Add a plant")
     ),
-    tags$table(
-      class = "table",
-      tags$thead(
-        tags$tr(tags$th("Name"), tags$th("Room"), tags$th("Water"))
-      ),
-      tags$tbody(rows)
+    tags$div(
+      class = "overflow-x-auto",
+      tags$table(
+        class = "table",
+        tags$thead(
+          tags$tr(tags$th("Name"), tags$th("Room"), tags$th("Water"))
+        ),
+        tags$tbody(rows)
+      )
     )
   )
 }

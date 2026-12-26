@@ -133,7 +133,7 @@ show_page <- function(req) {
   turns <- if (!is.null(visitor)) find_conversation(req)$chat$get_turns()
   page <- bc_page(
     div(
-      class = "mx-auto flex max-w-2xl flex-col gap-6 p-8",
+      class = "mx-auto flex w-full max-w-2xl flex-col gap-6 p-8",
       h1(class = "text-3xl font-semibold", "Ask a question"),
       bc_message_list(lapply(turns, \(turn) {
         show_message(turn@role, turn@text)

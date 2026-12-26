@@ -175,16 +175,37 @@ run_layers <- function(layers, req, finish, i = 1L) {
   while (i <= length(layers)) {
     value <- layers[[i]](req)
     i <- i + 1L
-    if (is_response(value)) {
-      return(value)
+    if (is.null(value)) {
+      next
     }
     if (is_promising(value)) {
       return(promises::then(value, function(value) {
-        if (is_response(value)) value else run_layers(layers, req, finish, i)
+        if (is.null(value)) {
+          run_layers(layers, req, finish, i)
+        } else {
+          check_layer_value(value)
+        }
       }))
     }
+    return(check_layer_value(value))
   }
   finish(req)
+}
+
+# Going on after any other value would let a request through when a check forgets
+# `response()`.
+check_layer_value <- function(value) {
+  if (!is_response(value)) {
+    cli::cli_abort(
+      c(
+        "A layer must return {.code NULL} or a {.fn response}, not
+         {.obj_type_friendly {value}}.",
+        i = "End a layer that changes {.arg req} with {.code NULL}."
+      ),
+      call = NULL
+    )
+  }
+  value
 }
 
 # Run code that can fail now or later.

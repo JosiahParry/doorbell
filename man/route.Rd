@@ -83,9 +83,13 @@ calls R for that route.
 Use them for what several routes need, such as a check that somebody is
 signed in.
 
-A layer stops the request if it returns a \code{\link[=response]{response()}} or calls
-\code{\link[=abort_request]{abort_request()}}. doorbell ignores any other value and goes on. If a layer
-returns a promise, doorbell waits for it.
+A layer that returns \code{NULL} lets the request go on. One that returns a
+\code{\link[=response]{response()}} or calls \code{\link[=abort_request]{abort_request()}} stops it. Any other value is an error.
+If a layer returns a promise, doorbell waits for it.
+
+A layer can store a value for the next layers and the handler, as in
+\code{req$user <- find_user(req)}. In R an assignment returns its value, so end that
+layer with \code{NULL}.
 }
 
 \section{Caching}{

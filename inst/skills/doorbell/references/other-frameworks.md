@@ -45,5 +45,5 @@ In an annotated file, `#* @cache 60` caches the route below it, and `#* @sse` gi
 | `#* @get /users/<id>` | `route_get("/users/{id}", get_user)` |
 | `function(id)` | `function(req)`, then `req$params$id` |
 | `res$status <- 404` | `abort_request(404L, body)` |
-| a filter that calls `forward()` | a layer that returns nothing |
+| a filter that calls `forward()` | a layer that returns `NULL` |
 | `#* @assets ./www /` | `route_static("/", "www")` |

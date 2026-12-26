@@ -16,10 +16,10 @@ test_that("layers run in order, then the handler", {
   later <- \() {
     promises::then(soon(1), \(x) {
       seen <<- c(seen, "later")
-      list(error = "ignored")
+      NULL
     })
   }
-  layers <- list(note("1"), note("2", "ignored"), later, note("3", FALSE))
+  layers <- list(note("1"), note("2"), later, note("3"))
   s <- local_app(
     router() |>
       route_get("/", \() note("handler", "ok")(), layers = layers) |>
@@ -194,7 +194,7 @@ test_that("requests that wait at the same time stay apart", {
         soon(1) |> promises::then(\(x) stop("failed"))
       }) |>
       route_get("/now/{id}", \(req) req$params$id) |>
-      route_get("/layer/{id}", layers = list(\() soon(1)), \(req) {
+      route_get("/layer/{id}", layers = list(\() soon(NULL)), \(req) {
         soon(1) |> promises::then(\(x) paste("layer", req$params$id))
       }) |>
       route_get("/error/{id}", \() stop("failed")) |>
@@ -372,4 +372,41 @@ test_that("nest_router() refuses layers for what doorbell sends without R", {
   nest <- \(other) nest_router(router(), "/in", other, layers = layers)
   expect_error(nest(cached), "/slow")
   expect_error(nest(files), "/files")
+})
+
+test_that("a layer returns NULL or a response", {
+  add <- function(app, path, layer) {
+    route_get(app, path, \() "secret", layers = list(layer))
+  }
+  s <- local_app(
+    router() |>
+      add("/text", \() "Unauthorized") |>
+      add("/false", \() FALSE) |>
+      add("/list", \() list(error = "Unauthorized")) |>
+      add("/promise", \() soon("Unauthorized"))
+  )
+  for (path in c("/text", "/false", "/list", "/promise")) {
+    expect_message(
+      r <- ask(s, path),
+      "must return `NULL` or a `response()`",
+      fixed = TRUE
+    )
+    expect_identical(r$status, 500L)
+  }
+})
+
+test_that("layers can pass values on in req", {
+  add_user <- function(req) {
+    req$user <- req$query$user
+    NULL
+  }
+  known_only <- function(req) {
+    if (is.null(req$user)) response("Who?", 401L)
+  }
+  s <- local_app(
+    router() |>
+      route_get("/", \(req) req$user, layers = list(add_user, known_only))
+  )
+  expect_identical(ask(s, "/?user=ann")$body, "ann")
+  expect_identical(ask(s, "/")$status, 401L)
 })

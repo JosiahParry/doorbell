@@ -80,8 +80,10 @@ A handler can name `req`, `state`, both, or neither.
 ## Layers and state
 
 `layers` are functions that run in order before the handler.
+One that returns `NULL` lets the request go on.
 One that returns a `response()` or `redirect()`, or calls `abort_request()`, stops the request.
-doorbell ignores any other value, so don't return the user or `req` from a layer.
+Any other value is an error.
+A layer can store a value for the handler with `req$user <- user`, and must then end with `NULL`.
 
 ```r
 check_token <- function(req, state) {
@@ -95,8 +97,8 @@ app <- router() |>
   route_get("/report", \() mtcars, layers = list(check_token))
 ```
 
-Layers belong to a route, not a router.
-Repeat `layers = list(check_token)` on every route that needs it, also in a nested router.
+To protect every route of a router, use `nest_router("/admin", admin, layers = list(check_token))`.
+These layers run before the route's own.
 
 `state` holds what every request shares, such as a database connection.
 What belongs to one visitor goes in the session.

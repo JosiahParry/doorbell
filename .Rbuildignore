@@ -21,3 +21,4 @@
 ^\.vale$
 ^\.vale\.ini$
 ^tools/check-commit\.sh$
+^AGENTS\.md$

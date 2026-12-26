@@ -65,8 +65,9 @@ router() |>
 ```
 
 ```sh
+printf 'month,total\nMay,12\n' > sales.csv
 curl localhost:8080/files -F report=@sales.csv
-#> {"name":"sales.csv","bytes":2048}
+#> {"name":"sales.csv","bytes":19}
 ```
 
 Add `add_openapi("My API")` for a page at `/docs` that documents the routes, and an OpenAPI document for other tools.
@@ -152,7 +153,7 @@ router() |>
   serve()
 ```
 
-`check_password()` is yours to write.
+The page with the form at `/sign-in`, the connection `db`, and `check_password()` are yours to write.
 `sign-in.R` in the examples is a complete app.
 
 The app reads the user once, at sign-in, and the session remembers them.
@@ -184,7 +185,7 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 | Static file | 25,000 | 136,400 | 138,700 |
 | Cached response | | | 135,400 |
 
-`bench/run.sh` runs these measurements.
+`IMPLS='httpuv doorbell router' sh bench/run.sh` runs these measurements, except the cached response.
 
 ## Learn more
 

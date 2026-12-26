@@ -9,6 +9,7 @@ source(system.file("examples/crud.R", package = "doorbell"))
 ```
 
 A folder has an `app.R` and the files it needs.
+The examples need R 4.4 or later.
 
 ## Build an API
 

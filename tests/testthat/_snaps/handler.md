@@ -40,3 +40,33 @@
       ! The handler for "/" asks for `error`, which doorbell doesn't pass.
       i It can name `req` and `state`.
 
+# an object that JSON can't hold gets a clear error
+
+    Code
+      write_json(list(a = 1, b = quote(x + y)))
+    Condition
+      Error:
+      ! Can't write a list as JSON.
+      x It contains a call.
+      i Return text, a data frame or a list of plain values.
+    Code
+      write_json(structure(list(mean), class = "model"))
+    Condition
+      Error:
+      ! Can't write a <model> object as JSON.
+      x It contains a function.
+      i Return text, a data frame or a list of plain values.
+    Code
+      write_json(0+1i)
+    Condition
+      Error:
+      ! Can't write a complex number as JSON.
+      i Return text, a data frame or a list of plain values.
+    Code
+      write_json(list(new.env()))
+    Condition
+      Error:
+      ! Can't write a list as JSON.
+      x It contains an environment.
+      i Return text, a data frame or a list of plain values.
+

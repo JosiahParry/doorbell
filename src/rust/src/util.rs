@@ -82,7 +82,8 @@ fn is_utf8(text: &Robj) -> bool {
 }
 
 /// Can yyjsonr write `x`? Version 0.1.22 crashes on a one-dimensional array
-/// and fails on latin1 text and on a data frame without columns.
+/// and fails on latin1 text, on a data frame without columns, and on types that
+/// JSON doesn't have. It writes a `POSIXlt` as a list of its fields.
 /// @noRd
 #[extendr]
 fn suits_json(x: Robj) -> bool {
@@ -95,7 +96,8 @@ fn can_write(x: &Robj) -> bool {
         Rtype::Strings => is_utf8(x),
         Rtype::Integers => attribute(Symbol::levels()).is_none_or(|levels| is_utf8(&levels)),
         Rtype::List => attribute(Symbol::names()).is_none_or(|names| is_utf8(&names)),
-        _ => true,
+        Rtype::Null | Rtype::Logicals | Rtype::Doubles | Rtype::Raw => true,
+        _ => false,
     };
     if !text || attribute(Symbol::dim()).is_some_and(|dim| dim.len() == 1) {
         return false;
@@ -105,6 +107,9 @@ fn can_write(x: &Robj) -> bool {
     }
     if x.is_empty() {
         return !x.inherits("data.frame");
+    }
+    if x.is_object() && x.inherits("POSIXlt") {
+        return false;
     }
     List::try_from(x).is_ok_and(|list| list.values().all(|value| can_write(&value)))
 }

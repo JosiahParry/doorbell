@@ -163,3 +163,17 @@ test_that("body rejects a broken multipart form", {
   expect_identical(send("--x\r\n\r\n1\r\n--x--"), 400L)
   expect_identical(send("--x--", "multipart/form-data"), 400L)
 })
+
+test_that("an object that JSON can't hold gets a clear error", {
+  expect_snapshot(error = TRUE, {
+    write_json(list(a = 1, b = quote(x + y)))
+    write_json(structure(list(mean), class = "model"))
+    write_json(1i)
+    write_json(list(new.env()))
+  })
+  time <- as.POSIXlt("2024-01-02 03:04:05", tz = "UTC")
+  expect_identical(
+    write_json(list(time)),
+    write_json(list(as.POSIXct(time)))
+  )
+})

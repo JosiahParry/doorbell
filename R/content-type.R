@@ -143,9 +143,36 @@ write_json <- function(x) {
   if (n > 0 && json[[n]] == 0) json[seq_len(n - 1L)] else json
 }
 
+json_types <- c(
+  "NULL",
+  "logical",
+  "integer",
+  "double",
+  "character",
+  "raw",
+  "list"
+)
+
 # yyjsonr needs UTF-8, plain vectors for one-dimensional arrays, and a list for
-# a data frame without columns.
-prepare_json <- function(x) {
+# a data frame without columns. `whole` is what the handler returned.
+prepare_json <- function(x, whole = x) {
+  force(whole)
+  if (inherits(x, "POSIXlt")) {
+    x <- as.POSIXct(x)
+  }
+  if (!typeof(x) %in% json_types) {
+    part <- if (!identical(x, whole)) {
+      cli::format_inline("It contains {.obj_type_friendly {x}}.")
+    }
+    cli::cli_abort(
+      c(
+        "Can't write {.obj_type_friendly {whole}} as JSON.",
+        x = part,
+        i = "Return text, a data frame or a list of plain values."
+      ),
+      call = NULL
+    )
+  }
   if (is.data.frame(x) && length(x) == 0) {
     return(list())
   }
@@ -163,7 +190,7 @@ prepare_json <- function(x) {
   }
   if (is.list(x)) {
     attributes <- attributes(x)
-    x <- lapply(x, prepare_json)
+    x <- lapply(x, prepare_json, whole = whole)
     attributes(x) <- attributes
   }
   x

@@ -83,7 +83,8 @@
 </ul></div>
 <div class="section level3">
 <h3 id="improvements-development-version">Improvements<a class="anchor" aria-label="anchor" href="#improvements-development-version"></a></h3>
-<ul><li>Skip the text checks in response() for the usual types.</li>
+<ul><li>Read a session with one function.</li>
+<li>Skip the text checks in response() for the usual types.</li>
 <li>Start an app with many routes faster.</li>
 <li>Read the Content-Type of a request faster.</li>
 <li>Write session cookies a third faster.</li>
@@ -91,7 +92,12 @@
 </ul></div>
 <div class="section level3">
 <h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
-<ul><li>Let a client finish sending a body that is too large.</li>
+<ul><li>Keep a silent provider from blocking other sign-ins.</li>
+<li>Find only exact names in the session.</li>
+<li>Keep visitors from writing lines in the log.</li>
+<li>Sign people in again after the provider sent broken keys.</li>
+<li>Refuse an ID token without a <code>sub</code>.</li>
+<li>Let a client finish sending a body that is too large.</li>
 <li>List tasks in the order of their numbers and refuse bad input in examples.</li>
 <li>Require the rlang version that has the argument checks.</li>
 <li>Percent-encode the URL in redirect().</li>

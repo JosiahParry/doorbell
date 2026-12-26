@@ -85,6 +85,6 @@ server <- startServer("127.0.0.1", 0, list(
   }
 ))
 server$getPort()
-#> [1] 44953
+#> [1] 39373
 server$stop()
 ```

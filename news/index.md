@@ -19,6 +19,7 @@
 
 ### Improvements
 
+- Read a session with one function.
 - Skip the text checks in response() for the usual types.
 - Start an app with many routes faster.
 - Read the Content-Type of a request faster.
@@ -27,6 +28,11 @@
 
 ### Bug fixes
 
+- Keep a silent provider from blocking other sign-ins.
+- Find only exact names in the session.
+- Keep visitors from writing lines in the log.
+- Sign people in again after the provider sent broken keys.
+- Refuse an ID token without a `sub`.
 - Let a client finish sending a body that is too large.
 - List tasks in the order of their numbers and refuse bad input in
   examples.

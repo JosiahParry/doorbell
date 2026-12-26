@@ -52,7 +52,7 @@ create_user <- function(req) {
 }
 ```
 
-A form can carry files.
+A form can include files.
 Each one is a list of `name`, `type` and `content`:
 
 ```r
@@ -60,13 +60,16 @@ router() |>
   route_post("/files", function(req) {
     report <- req$body$report
     list(name = report$name, bytes = length(report$content))
-  })
+  }) |>
+  serve(port = 8080)
 ```
 
 ```sh
 curl localhost:8080/files -F report=@sales.csv
 #> {"name":"sales.csv","bytes":2048}
 ```
+
+Add `add_openapi("My API")` for a page at `/docs` that documents the routes, and an OpenAPI document for other tools.
 
 ## Cache a slow handler
 
@@ -125,7 +128,7 @@ router() |>
 
 ```r
 members_only <- function(req) {
-  if (is.null(req$session$user_id)) redirect("/sign-in")
+  if (is.null(req$session$user)) redirect("/sign-in")
 }
 
 sign_in <- function(req, state) {
@@ -133,12 +136,11 @@ sign_in <- function(req, state) {
   if (is.null(user)) {
     return(redirect("/sign-in?wrong=1"))
   }
-  redirect("/account") |> set_session(user_id = user$id)
+  redirect("/account") |> set_session(user = user[c("id", "name")])
 }
 
-account <- function(req, state) {
-  user <- find_user(state$db, req$session$user_id)
-  paste("Hello,", user$name)
+account <- function(req) {
+  paste("Hello,", req$session$user$name)
 }
 
 router() |>
@@ -150,8 +152,13 @@ router() |>
   serve()
 ```
 
-`find_user()` and `check_password()` are yours to write.
+`check_password()` is yours to write.
 `sign-in.R` in the examples is a complete app.
+
+The app reads the user once, at sign-in, and the session remembers them.
+A session can't be revoked, so look the user up again where that matters, such as in a layer for admin pages.
+
+`add_oidc()` signs people in with Google, Okta, Keycloak, and other identity providers.
 
 ## Run an app you already have
 
@@ -178,6 +185,10 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 | Cached response | | | 135,400 |
 
 `bench/run.sh` runs these measurements.
+
+## Learn more
+
+The [guides](https://josiahparry.github.io/doorbell/articles/index.html) explain each part, from [Get started](https://josiahparry.github.io/doorbell/articles/get-started.html) to [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.html).
 
 ## Examples
 

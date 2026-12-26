@@ -1,7 +1,8 @@
 # Sessions and sign-in
 
-``` r
+Remember visitors in an encrypted cookie, with your own accounts or an identity provider.
 
+```r
 library(doorbell)
 
 users <- list(
@@ -45,7 +46,7 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-``` sh
+```sh
 curl localhost:8080/
 #> Sign in first
 curl -c cookies.txt localhost:8080/sign-in -d email=ann@example.com -d password=tulip
@@ -53,50 +54,39 @@ curl -b cookies.txt localhost:8080/
 #> Hello, Ann
 ```
 
-`sign-in.R` in the
-[examples](https://github.com/JosiahParry/doorbell/tree/main/inst/examples)
-is the same app with pages, forms, and a database.
+`sign-in.R` in the [examples](https://github.com/JosiahParry/doorbell/tree/main/inst/examples) is the same app with pages, forms, and a database.
 
 ## Sessions
 
-After
-[`add_sessions()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md),
-`req$session` is a named list, empty for a new visitor.
-[`set_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
-adds values to it, and
-[`clear_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
-removes them all.
+After `add_sessions()`, `req$session` is a named list, empty for a new visitor.
+`set_session()` adds values to it, and `clear_session()` removes them all.
 
-The browser keeps the session in an encrypted cookie. Visitors can’t
-read or change it, and it survives a restart of R if the key stays the
-same. The cookie has room for 4,000 bytes, so store an id or a few
-fields, not a data frame.
+The browser keeps the session in an encrypted cookie.
+Visitors can't read or change it, and it survives a restart of R if the key stays the same.
+The cookie has room for 4,000 bytes, so store an id or a few fields, not a data frame.
 
 ## Set the key
 
-Without a key, doorbell makes one that lasts until R stops, and a
-restart signs everybody out. Create a key once:
+Without a key, doorbell makes one that lasts until R stops, and a restart signs everybody out.
+Create a key once:
 
-``` r
-
+```r
 create_session_key()
 ```
 
-Set it as the environment variable `DOORBELL_SESSION_KEY`, for example
-in `.Renviron`, and keep it out of Git. Several copies of one app need
-the same key.
+Set it as the environment variable `DOORBELL_SESSION_KEY`, for example in `.Renviron`, and keep it out of Git.
+Several copies of one app need the same key.
 
 ## When to look the user up again
 
-The app above reads the user once, when they sign in, and then trusts
-the session. That is fast, and right for a name or an email address.
+The app above reads the user once, when they sign in, and then trusts the session.
+That is fast, and right for a name or an email address.
 
-A cookie can’t be revoked. If you delete an account or remove a role,
-the session still has the old values until it ends. For routes where
-that matters, look the user up in a layer:
+A cookie can't be revoked.
+If you delete an account or remove a role, the session still has the old values until it ends.
+For routes where that matters, look the user up in a layer:
 
-``` r
-
+```r
 admins_only <- function(req, state) {
   user <- find_user(state$db, req$session$user$id)
   if (!identical(user$role, "admin")) abort_request(403L)
@@ -105,18 +95,14 @@ admins_only <- function(req, state) {
 
 `find_user()` is your own function.
 
-`max_age` in
-[`add_sessions()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
-sets how long a session lasts after its last change.
+`max_age` in `add_sessions()` sets how long a session lasts after its last change.
 
 ## Sign in with an identity provider
 
-[`add_oidc()`](https://josiahparry.github.io/doorbell/reference/add_oidc.md)
-signs people in with Google, Okta, Keycloak, and other OpenID Connect
-providers. Your app never sees a password.
+`add_oidc()` signs people in with Google, Okta, Keycloak, and other OpenID Connect providers.
+Your app never sees a password.
 
-``` r
-
+```r
 library(doorbell)
 
 signed_in_only <- function(req) {
@@ -140,21 +126,17 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-It adds `/sign-in`, `/callback`, and `/sign-out`. Sign out with a form
-that has `method="post"`, because a link to `/sign-out` gets a 405
-response. Register `http://127.0.0.1:8080/callback` with the provider as
-a redirect URL.
+It adds `/sign-in`, `/callback`, and `/sign-out`.
+Sign out with a form that has `method="post"`, because a link to `/sign-out` gets a 405 response.
+Register `http://127.0.0.1:8080/callback` with the provider as a redirect URL.
 
-`req$session$user` has what the provider says about the person, such as
-`name` and `email`. Use `sub` as the id in your own tables, because it
-never changes.
+`req$session$user` has what the provider says about the person, such as `name` and `email`.
+Use `sub` as the id in your own tables, because it never changes.
 
 A provider says who somebody is, and your app decides what they can do.
-With Google, anybody with an account can sign in, so check the person
-before you show private data.
+With Google, anybody with an account can sign in, so check the person before you show private data.
 
 ## Forms from other sites
 
-The session cookie isn’t sent with a form that another site posts to
-your app. Change data with `POST`, `PUT`, `PATCH`, or `DELETE`, and
-never with `GET`, because a link on another site can open a `GET` route.
+The session cookie isn't sent with a form that another site posts to your app.
+Change data with `POST`, `PUT`, `PATCH`, or `DELETE`, and never with `GET`, because a link on another site can open a `GET` route.

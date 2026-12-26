@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>project | doorbell</title>
+<link rel="alternate" type="text/markdown" href="project.md">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../basecoat.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" data-root="../"></script>
+<script src="../basecoat.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-container">
+    <a class="site-brand" href="../index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>doorbell</title>
+  <style>
+    .s0 { fill: #000000; }
+    .s1 { fill: none; stroke: #000000; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) {
+      .s0 { fill: #ffffff; }
+      .s1 { stroke: #ffffff; }
+    }
+  </style>
+  <g transform="translate(9 10)">
+    <path class="s0" fill-rule="evenodd" d="M48 40A8 8 0 0 1 56 48V128A8 8 0 0 1 40 128V48A8 8 0 0 1 48 40Z M51 54A3 3 0 1 0 45 54A3 3 0 1 0 51 54Z M51 122A3 3 0 1 0 45 122A3 3 0 1 0 51 122Z"/>
+    <path class="s1" stroke-width="10" d="M56 64H170"/>
+    <circle class="s0" cx="176" cy="64" r="7"/>
+    <path class="s1" stroke-width="7" d="M56 112C100 112 120 92 120 78C120 65 101 65 101 77C101 85 111 87 113 80"/>
+    <circle class="s1" stroke-width="4" cx="150" cy="77" r="6"/>
+    <path class="s0" fill-rule="evenodd" d="M150 84C128 84 124 104 122 124C120 146 112 156 102 164V168H198V164C188 156 180 146 178 124C176 104 172 84 150 84Z M125 134H175V137H125Z M124 141H176V144H124Z"/>
+    <rect class="s0" x="98" y="164" width="104" height="10" rx="5"/>
+    <circle class="s0" cx="150" cy="186" r="9"/>
+  </g>
+</svg>
+      doorbell
+    </a>
+    <span class="badge" data-variant="secondary">0.1.0</span>
+    <nav class="site-nav">
+      <a href="../articles/index.html" class="btn" data-variant="ghost" data-size="sm">Guides</a>
+      <a href="../reference/index.html" class="btn" data-variant="ghost" data-size="sm">Reference</a>
+      <a href="../examples/index.html" class="btn" data-variant="secondary" data-size="sm" aria-current="page">Examples</a>
+      <a href="../news.html" class="btn" data-variant="ghost" data-size="sm">News</a>
+    </nav>
+    <button type="button" id="search-button" class="btn action-button" data-variant="outline" data-size="sm">
+      Search
+      <kbd class="kbd">/</kbd>
+    </button>
+    <a href="https://github.com/JosiahParry/doorbell" class="btn" data-variant="ghost" data-size="sm">GitHub</a>
+    <button type="button" data-slot="theme-switcher" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode" data-side="bottom" data-align="end" onclick="window.basecoat.theme.toggle()" class="btn size-8" data-variant="outline" data-size="icon">
+      <span class="hidden dark:block"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg></span>
+      <span class="block dark:hidden"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="site-container site-shell" data-sidebar>
+  <nav class="site-sidebar">
+    <p class="rail-title">Build an API</p>
+    <ul>
+      <li>
+        <a href="api.html">api.R</a>
+      </li>
+      <li>
+        <a href="predict.html">predict.R</a>
+      </li>
+      <li>
+        <a href="duckdb.html">duckdb.R</a>
+      </li>
+      <li>
+        <a href="proxy.html">proxy.R</a>
+      </li>
+      <li>
+        <a href="webhook.html">webhook.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Build a web page</p>
+    <ul>
+      <li>
+        <a href="crud.html">crud.R</a>
+      </li>
+      <li>
+        <a href="upload.html">upload.R</a>
+      </li>
+      <li>
+        <a href="plot.html">plot.R</a>
+      </li>
+      <li>
+        <a href="htmx.html">htmx.R</a>
+      </li>
+      <li>
+        <a href="errors.html">errors.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Send live updates</p>
+    <ul>
+      <li>
+        <a href="dashboard.html">dashboard.R</a>
+      </li>
+      <li>
+        <a href="chat.html">chat.R</a>
+      </li>
+      <li>
+        <a href="websocket.html">websocket.R</a>
+      </li>
+      <li>
+        <a href="whiteboard.html">whiteboard.R</a>
+      </li>
+      <li>
+        <a href="stream.html">stream.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Run slow work</p>
+    <ul>
+      <li>
+        <a href="mirai.html">mirai.R</a>
+      </li>
+      <li>
+        <a href="jobs.html">jobs.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Control who gets in</p>
+    <ul>
+      <li>
+        <a href="sign-in.html">sign-in.R</a>
+      </li>
+      <li>
+        <a href="oidc.html">oidc</a>
+      </li>
+      <li>
+        <a href="api-keys.html">api-keys.R</a>
+      </li>
+      <li>
+        <a href="rate-limit.html">rate-limit.R</a>
+      </li>
+      <li>
+        <a href="layers.html">layers.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Organize, test, and deploy an app</p>
+    <ul>
+      <li>
+        <a href="project.html" aria-current="page">project</a>
+      </li>
+    </ul>
+    <p class="rail-title">Build with AI</p>
+    <ul>
+      <li>
+        <a href="llm-chat.html">llm-chat.R</a>
+      </li>
+      <li>
+        <a href="llm-extract.html">llm-extract.R</a>
+      </li>
+      <li>
+        <a href="llm-fake-model.html">llm-fake-model.R</a>
+      </li>
+      <li>
+        <a href="mcp.html">mcp.R</a>
+      </li>
+      <li>
+        <a href="mcp-mcptools.html">mcp-mcptools.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Run an app you already have</p>
+    <ul>
+      <li>
+        <a href="shiny.html">shiny.R</a>
+      </li>
+      <li>
+        <a href="plumber2.html">plumber2.R</a>
+      </li>
+    </ul>
+  </nav>
+  <main class="site-main"><h1>project</h1>
+  <p class="lead">An app in several files, with tests and a file for deployment.</p>
+  <h2 id="appr">app.R</h2>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># An app in several files, with tests and a file for deployment.</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co">#   app.R          connects to the database and starts the app</span></span>
+<span><span class="co">#   R/app.R        puts the routers together</span></span>
+<span><span class="co">#   R/books.R      the routes under /books</span></span>
+<span><span class="co">#   R/members.R    the routes under /members</span></span>
+<span><span class="co">#   tests/         tests that send requests to the app</span></span>
+<span><span class="co">#   _server.yml    tells a hosting platform how to start the app</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co"># Copy the folder and go to it:</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co">#   cp -r "$(Rscript -e 'cat(system.file("examples/project", package = "doorbell"))')" library</span></span>
+<span><span class="co">#   cd library</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co"># Then run the app, or its tests:</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co">#   Rscript app.R</span></span>
+<span><span class="co">#   Rscript -e 'testthat::test_dir("tests")'</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co">#   curl localhost:8080/books</span></span>
+<span><span class="co">#   curl localhost:8080/members/1/books</span></span>
+<span><span class="co">#   curl -X POST localhost:8080/books/2/lend -H 'content-type: application/json' \</span></span>
+<span><span class="co">#     -d '{"member": 1}'</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co"># The packages: install.packages(c("DBI", "RSQLite", "curl", "testthat", "withr")).</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">file</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html">list.files</a></span><span class="op">(</span><span class="st">"R"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/source.html">source</a></span><span class="op">(</span><span class="va">file</span>, local <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">db</span> <span class="op">&lt;-</span> <span class="fu">connect_db</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html">Sys.getenv</a></span><span class="op">(</span><span class="st">"LIBRARY_DB"</span>, <span class="st">":memory:"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu">create_app</span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
+<h2 id="_serveryml">_server.yml</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode yml"><code class="sourceCode yaml"><span id="cb2-1"><span class="fu">engine</span><span class="kw">:</span><span class="at"> doorbell</span></span>
+<span id="cb2-2"><span class="fu">constructor</span><span class="kw">:</span><span class="at"> app.R</span></span>
+<span id="cb2-3"><span class="fu">options</span><span class="kw">:</span></span>
+<span id="cb2-4"><span class="at">  </span><span class="fu">host</span><span class="kw">:</span><span class="at"> </span><span class="fl">0.0.0.0</span></span>
+<span id="cb2-5"><span class="at">  </span><span class="fu">port</span><span class="kw">:</span><span class="at"> </span><span class="dv">8000</span></span></code></pre></div>
+<h2 id="rappr">R/app.R</h2>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Creates the tables in a new database.</span></span>
+<span><span class="va">connect_db</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">path</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">db</span> <span class="op">&lt;-</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbConnect.html">dbConnect</a></span><span class="op">(</span><span class="fu">RSQLite</span><span class="fu">::</span><span class="fu"><a href="https://rsqlite.r-dbi.org/reference/SQLite.html">SQLite</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">path</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExistsTable.html">dbExistsTable</a></span><span class="op">(</span><span class="va">db</span>, <span class="st">"members"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">members</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html">data.frame</a></span><span class="op">(</span>id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">2</span>, name <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Ann"</span>, <span class="st">"Ben"</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="va">books</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html">data.frame</a></span><span class="op">(</span></span>
+<span>      id <span class="op">=</span> <span class="fl">1</span><span class="op">:</span><span class="fl">3</span>,</span>
+<span>      title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"Emma"</span>, <span class="st">"Dracula"</span>, <span class="st">"Middlemarch"</span><span class="op">)</span>,</span>
+<span>      lent_to <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="cn">NA</span>, <span class="cn">NA</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span>    <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbWriteTable.html">dbWriteTable</a></span><span class="op">(</span><span class="va">db</span>, <span class="st">"members"</span>, <span class="va">members</span><span class="op">)</span></span>
+<span>    <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbWriteTable.html">dbWriteTable</a></span><span class="op">(</span><span class="va">db</span>, <span class="st">"books"</span>, <span class="va">books</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">db</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># The tests call this with a database of their own.</span></span>
+<span><span class="va">create_app</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/add_state.html">add_state</a></span><span class="op">(</span>db <span class="op">=</span> <span class="va">db</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/health"</span>, <span class="st">"ok"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/nest_router.html">nest_router</a></span><span class="op">(</span><span class="st">"/books"</span>, <span class="fu">books_router</span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/nest_router.html">nest_router</a></span><span class="op">(</span><span class="st">"/members"</span>, <span class="fu">members_router</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<h2 id="rbooksr">R/books.R</h2>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">books_router</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="va">list_books</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/{id}"</span>, \<span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="fu">find_book</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/{id}/lend"</span>, <span class="va">lend_book</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/{id}/return"</span>, <span class="va">return_book</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">list_books</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbGetQuery.html">dbGetQuery</a></span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="st">"SELECT * FROM books ORDER BY title"</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">find_book</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span>, <span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">book</span> <span class="op">&lt;-</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbGetQuery.html">dbGetQuery</a></span><span class="op">(</span><span class="va">db</span>, <span class="st">"SELECT * FROM books WHERE id = $1"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">book</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">404L</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"No such book"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">as.list</a></span><span class="op">(</span><span class="va">book</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">lend_book</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">book</span> <span class="op">&lt;-</span> <span class="fu">find_book</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="va">member</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">is.list</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">body</span><span class="op">)</span><span class="op">)</span> <span class="va">req</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">member</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/is_integerish.html">is_scalar_integerish</a></span><span class="op">(</span><span class="va">member</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">422L</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"`member` must be a number"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">member</span> <span class="op">&lt;-</span> <span class="fu">find_member</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">member</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">book</span><span class="op">$</span><span class="va">lent_to</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">409L</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"Somebody has this book"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span></span>
+<span>    <span class="va">state</span><span class="op">$</span><span class="va">db</span>,</span>
+<span>    <span class="st">"UPDATE books SET lent_to = $1 WHERE id = $2"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">member</span><span class="op">$</span><span class="va">id</span>, <span class="va">book</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu">find_book</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">book</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">return_book</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">book</span> <span class="op">&lt;-</span> <span class="fu">find_book</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span></span>
+<span>    <span class="va">state</span><span class="op">$</span><span class="va">db</span>,</span>
+<span>    <span class="st">"UPDATE books SET lent_to = NULL WHERE id = $1"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">book</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="fu">find_book</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">book</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<h2 id="rmembersr">R/members.R</h2>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">members_router</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, \<span class="op">(</span><span class="va">state</span><span class="op">)</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbReadTable.html">dbReadTable</a></span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="st">"members"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/{id}"</span>, \<span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="fu">find_member</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/{id}/books"</span>, <span class="va">list_loans</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">find_member</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span>, <span class="va">id</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">member</span> <span class="op">&lt;-</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbGetQuery.html">dbGetQuery</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span>,</span>
+<span>    <span class="st">"SELECT * FROM members WHERE id = $1"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">member</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">404L</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"No such member"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">as.list</a></span><span class="op">(</span><span class="va">member</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">list_loans</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">member</span> <span class="op">&lt;-</span> <span class="fu">find_member</span><span class="op">(</span><span class="va">state</span><span class="op">$</span><span class="va">db</span>, <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbGetQuery.html">dbGetQuery</a></span><span class="op">(</span></span>
+<span>    <span class="va">state</span><span class="op">$</span><span class="va">db</span>,</span>
+<span>    <span class="st">"SELECT id, title FROM books WHERE lent_to = $1"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">member</span><span class="op">$</span><span class="va">id</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<h2 id="testshelperr">tests/helper.R</h2>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="kw">for</span> <span class="op">(</span><span class="va">file</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html">list.files</a></span><span class="op">(</span><span class="st">"../R"</span>, full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/source.html">source</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># Start the app with a new database, and stop it when the test ends.</span></span>
+<span><span class="va">local_library</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">env</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sys.parent.html">parent.frame</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">db</span> <span class="op">&lt;-</span> <span class="fu">connect_db</span><span class="op">(</span><span class="st">":memory:"</span><span class="op">)</span></span>
+<span>  <span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="fu">create_app</span><span class="op">(</span><span class="va">db</span><span class="op">)</span>, port <span class="op">=</span> <span class="fl">0</span>, block <span class="op">=</span> <span class="cn">FALSE</span>, open <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span>  <span class="fu">withr</span><span class="fu">::</span><span class="fu"><a href="https://withr.r-lib.org/reference/defer.html">defer</a></span><span class="op">(</span></span>
+<span>    <span class="op">{</span></span>
+<span>      <span class="va">server</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span>
+<span>      <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbDisconnect.html">dbDisconnect</a></span><span class="op">(</span><span class="va">db</span><span class="op">)</span></span>
+<span>    <span class="op">}</span>,</span>
+<span>    envir <span class="op">=</span> <span class="va">env</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">server</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># The app runs in this process, so R has to answer the request while it waits.</span></span>
+<span><span class="co"># curl_fetch_multi() returns at once, and run_now() runs the handlers.</span></span>
+<span><span class="va">ask</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">server</span>, <span class="va">path</span>, <span class="va">method</span> <span class="op">=</span> <span class="st">"GET"</span>, <span class="va">body</span> <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">handle</span> <span class="op">&lt;-</span> <span class="fu">curl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/curl/man/handle.html">new_handle</a></span><span class="op">(</span>customrequest <span class="op">=</span> <span class="va">method</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">body</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">json</span> <span class="op">&lt;-</span> <span class="fu">yyjsonr</span><span class="fu">::</span><span class="fu"><a href="https://coolbutuseless.github.io/package/yyjsonr/reference/write_json_str.html">write_json_str</a></span><span class="op">(</span><span class="va">body</span>, auto_unbox <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span>    <span class="fu">curl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/curl/man/handle.html">handle_setopt</a></span><span class="op">(</span><span class="va">handle</span>, copypostfields <span class="op">=</span> <span class="va">json</span><span class="op">)</span></span>
+<span>    <span class="fu">curl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/curl/man/handle.html">handle_setheaders</a></span><span class="op">(</span><span class="va">handle</span>, <span class="st">"content-type"</span> <span class="op">=</span> <span class="st">"application/json"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="cn">NULL</span></span>
+<span>  <span class="fu">curl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/curl/man/curl_fetch.html">curl_fetch_multi</a></span><span class="op">(</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span><span class="va">server</span><span class="op">$</span><span class="fu">url</span><span class="op">(</span><span class="op">)</span>, <span class="va">path</span><span class="op">)</span>,</span>
+<span>    done <span class="op">=</span> \<span class="op">(</span><span class="va">response</span><span class="op">)</span> <span class="va">result</span> <span class="op">&lt;&lt;-</span> <span class="va">response</span>,</span>
+<span>    fail <span class="op">=</span> \<span class="op">(</span><span class="va">message</span><span class="op">)</span> <span class="kw"><a href="https://rdrr.io/r/base/stop.html">stop</a></span><span class="op">(</span><span class="va">message</span><span class="op">)</span>,</span>
+<span>    handle <span class="op">=</span> <span class="va">handle</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="kw">while</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">curl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/curl/man/multi.html">multi_run</a></span><span class="op">(</span>timeout <span class="op">=</span> <span class="fl">0</span><span class="op">)</span></span>
+<span>    <span class="fu">later</span><span class="fu">::</span><span class="fu"><a href="https://later.r-lib.org/reference/run_now.html">run_now</a></span><span class="op">(</span><span class="fl">0.01</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
+<span>    status <span class="op">=</span> <span class="va">result</span><span class="op">$</span><span class="va">status_code</span>,</span>
+<span>    body <span class="op">=</span> <span class="fu">yyjsonr</span><span class="fu">::</span><span class="fu"><a href="https://coolbutuseless.github.io/package/yyjsonr/reference/read_json_raw.html">read_json_raw</a></span><span class="op">(</span><span class="va">result</span><span class="op">$</span><span class="va">content</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span></span></code></pre></div>
+<h2 id="teststest-booksr">tests/test-books.R</h2>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html">test_that</a></span><span class="op">(</span><span class="st">"a member borrows and returns a book"</span>, <span class="op">{</span></span>
+<span>  <span class="va">server</span> <span class="op">&lt;-</span> <span class="fu">local_library</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="va">lent</span> <span class="op">&lt;-</span> <span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/books/2/lend"</span>, <span class="st">"POST"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>member <span class="op">=</span> <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="va">lent</span><span class="op">$</span><span class="va">status</span>, <span class="fl">200</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="va">lent</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">lent_to</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/members/2/books"</span><span class="op">)</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">title</span>, <span class="st">"Dracula"</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="va">again</span> <span class="op">&lt;-</span> <span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/books/2/lend"</span>, <span class="st">"POST"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>member <span class="op">=</span> <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="va">again</span><span class="op">$</span><span class="va">status</span>, <span class="fl">409</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/books/2/return"</span>, <span class="st">"POST"</span><span class="op">)</span><span class="op">$</span><span class="va">status</span>, <span class="fl">200</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/expect_length.html">expect_length</a></span><span class="op">(</span><span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/members/2/books"</span><span class="op">)</span><span class="op">$</span><span class="va">body</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://testthat.r-lib.org/reference/test_that.html">test_that</a></span><span class="op">(</span><span class="st">"mistakes get an answer that explains them"</span>, <span class="op">{</span></span>
+<span>  <span class="va">server</span> <span class="op">&lt;-</span> <span class="fu">local_library</span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/books/9"</span><span class="op">)</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">error</span>, <span class="st">"No such book"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/books/2/lend"</span>, <span class="st">"POST"</span><span class="op">)</span><span class="op">$</span><span class="va">status</span>, <span class="fl">422</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span></span>
+<span>    <span class="fu">ask</span><span class="op">(</span><span class="va">server</span>, <span class="st">"/books/2/lend"</span>, <span class="st">"POST"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>member <span class="op">=</span> <span class="fl">9</span><span class="op">)</span><span class="op">)</span><span class="op">$</span><span class="va">status</span>,</span>
+<span>    <span class="fl">404</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
+  <p>
+    <a href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples/project">View on GitHub</a>
+  </p>
+</main>
+  <nav class="site-toc" aria-label="On this page">
+    <p class="rail-title">On this page</p>
+    <ul>
+      <li>
+        <a href="#appr">app.R</a>
+      </li>
+      <li>
+        <a href="#_serveryml">_server.yml</a>
+      </li>
+      <li>
+        <a href="#rappr">R/app.R</a>
+      </li>
+      <li>
+        <a href="#rbooksr">R/books.R</a>
+      </li>
+      <li>
+        <a href="#rmembersr">R/members.R</a>
+      </li>
+      <li>
+        <a href="#testshelperr">tests/helper.R</a>
+      </li>
+      <li>
+        <a href="#teststest-booksr">tests/test-books.R</a>
+      </li>
+    </ul>
+  </nav>
+</div>
+<dialog id="search" aria-label="Search">
+  <input type="search" class="input" placeholder="Search the documentation" aria-label="Search the documentation"/>
+  <ul></ul>
+</dialog>
+</body>
+</html>

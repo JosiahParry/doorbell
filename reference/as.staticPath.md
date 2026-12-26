@@ -10,9 +10,9 @@ as.staticPath(path)
 
 ## Arguments
 
-- path:
-
-  String or `staticPath` object.
+|        |                                |
+|--------|--------------------------------|
+| `path` | String or `staticPath` object. |
 
 ## Value
 
@@ -22,13 +22,4 @@ A `staticPath` object.
 
 ``` r
 as.staticPath(tempdir())
-#> <staticPath>
-#>   Local path:        /tmp/RtmpALNdyU
-#>   Use index.html:    <inherit>
-#>   Fallthrough to R:  <inherit>
-#>   HTML charset:      <inherit>
-#>   Extra headers:     <inherit>
-#>   Validation params: <inherit>
-#>   Exclude path:      FALSE
-#> 
 ```

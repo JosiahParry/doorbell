@@ -1,7 +1,8 @@
 # Layers and state
 
-``` r
+Check requests before a handler runs, and give handlers a database connection.
 
+```r
 library(doorbell)
 
 db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
@@ -29,7 +30,7 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-``` sh
+```sh
 curl localhost:8080/cars
 #> 401 Unauthorized
 curl localhost:8080/cars -H 'authorization: Bearer secret'
@@ -38,18 +39,14 @@ curl localhost:8080/cars -H 'authorization: Bearer secret'
 
 ## Layers
 
-`layers` are functions that run in order before the handler. A layer
-that returns `NULL` lets the request go on. One that returns a
-[`response()`](https://josiahparry.github.io/doorbell/reference/response.md),
-or calls
-[`abort_request()`](https://josiahparry.github.io/doorbell/reference/abort_request.md),
-stops the request there. Any other value is an error, so a mistake in a
-check can’t let a request through.
+`layers` are functions that run in order before the handler.
+A layer that returns `NULL` lets the request go on.
+One that returns a `response()`, or calls `abort_request()`, stops the request there.
+Any other value is an error, so a mistake in a check can't let a request through.
 
 A layer can store a value in `req` for the next layers and the handler:
 
-``` r
-
+```r
 add_user <- function(req) {
   req$user <- find_user(req$header("authorization"))
   NULL
@@ -62,16 +59,14 @@ admins_only <- function(req) {
 }
 ```
 
-The `NULL` at the end matters, because an assignment in R returns its
-value. `find_user()` is your own function.
+The `NULL` at the end matters, because an assignment in R returns its value.
+`find_user()` is your own function.
 
-Layers also guard WebSockets and [event
-channels](https://josiahparry.github.io/doorbell/articles/streams.md).
+Layers also guard WebSockets and [event channels](streams.md).
 
 To use the same layers on several routes, keep them in a list:
 
-``` r
-
+```r
 members <- list(log_request, check_token)
 
 router() |>
@@ -79,12 +74,10 @@ router() |>
   route_delete("/cars", \() NULL, layers = members)
 ```
 
-To protect a whole router, give the layers to
-[`nest_router()`](https://josiahparry.github.io/doorbell/reference/nest_router.md).
-They run before each route’s own layers:
+To protect a whole router, give the layers to `nest_router()`.
+They run before each route's own layers:
 
-``` r
-
+```r
 admin <- router() |>
   route_get("/users", list_users) |>
   route_delete("/users/{id}", delete_user, layers = list(admins_only))
@@ -93,27 +86,21 @@ router() |>
   nest_router("/admin", admin, layers = list(log_request, add_user))
 ```
 
-A route can’t have both `layers` and `cache`, because doorbell sends a
-cached response without calling R. Files from
-[`route_static()`](https://josiahparry.github.io/doorbell/reference/route_static.md)
-don’t use layers either.
+A route can't have both `layers` and `cache`, because doorbell sends a cached response without calling R.
+Files from `route_static()` don't use layers either.
 
 ## State
 
-[`add_state()`](https://josiahparry.github.io/doorbell/reference/add_state.md)
-stores what the whole app needs: a connection, a model, a key. Handlers
-and layers that name `state` receive it as a list.
+`add_state()` stores what the whole app needs: a connection, a model, a key.
+Handlers and layers that name `state` receive it as a list.
 
-State is the same for every request. What belongs to one visitor goes in
-the
-[session](https://josiahparry.github.io/doorbell/articles/sessions.md).
+State is the same for every request.
+What belongs to one visitor goes in the [session](sessions.md).
 
-A handler can also read a variable from the script, and in a small app
-that is fine. Use state when handlers are in other files, or when tests
-need another database:
+A handler can also read a variable from the script, and in a small app that is fine.
+Use state when handlers are in other files, or when tests need another database:
 
-``` r
-
+```r
 app_with <- function(db) {
   router() |>
     add_state(db = db) |>
@@ -121,11 +108,10 @@ app_with <- function(db) {
 }
 ```
 
-State doesn’t change while the app runs. For a value that changes, such
-as a counter, store an environment:
+State doesn't change while the app runs.
+For a value that changes, such as a counter, store an environment:
 
-``` r
-
+```r
 counter <- new.env()
 counter$n <- 0L
 
@@ -140,7 +126,7 @@ router() |>
   serve(port = 8080)
 ```
 
-``` sh
+```sh
 curl localhost:8080/visits
 #> {"visits":1}
 curl localhost:8080/visits
@@ -153,5 +139,4 @@ Keep what matters in a database.
 ## Requests from other sites
 
 A browser blocks a page on one site from reading responses of another.
-`allow_cors("https://example.com")` lets pages on that site call your
-API, for every route of the app.
+`allow_cors("https://example.com")` lets pages on that site call your API, for every route of the app.

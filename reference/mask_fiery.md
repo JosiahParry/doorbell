@@ -17,35 +17,32 @@ mask_ambiorix()
 
 ## Arguments
 
-- cache_page:
-
-  Number. Seconds to cache the page 'shiny' builds from `ui`, or `NULL`.
-  Leave it `NULL` if `ui` is a function that reads the request.
-
-## Value
-
-The names of the replaced functions, invisibly.
+|  |  |
+|----|----|
+| `cache_page` | Number. Seconds to cache the page 'shiny' builds from `ui`,
+or `NULL`. Leave it `NULL` if `ui` is a function that reads the request. |
 
 ## Details
 
 `mask_plumber2()` also covers 'fiery', which 'plumber2' runs on.
 `mask_ambiorix()` changes 'httpuv' for every package in the session.
 
+## Value
+
+The names of the replaced functions, invisibly.
+
 ## Differences from 'httpuv'
 
-- doorbell rejects malformed requests that 'httpuv' accepts, such as a
-  raw backslash in the path.
+- doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
+  backslash in the path.
 
 - Static files support range requests.
 
 - The Rook environment has one more field, `doorbell.request`.
 
-## See also
+## See Also
 
-[`api_cache()`](https://josiahparry.github.io/doorbell/reference/api_cache.md)
-and
-[`send_stream()`](https://josiahparry.github.io/doorbell/reference/send_stream.md)
-for 'plumber2' apps on doorbell.
+[`api_cache()`](api_cache.md) and [`send_stream()`](send_stream.md) for 'plumber2' apps on doorbell.
 
 ## Examples
 

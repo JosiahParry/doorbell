@@ -10,9 +10,9 @@ rawToBase64(x)
 
 ## Arguments
 
-- x:
-
-  Raw vector.
+|     |             |
+|-----|-------------|
+| `x` | Raw vector. |
 
 ## Value
 
@@ -22,5 +22,4 @@ A string.
 
 ``` r
 rawToBase64(charToRaw("doorbell"))
-#> [1] "ZG9vcmJlbGw="
 ```

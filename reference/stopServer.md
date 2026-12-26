@@ -1,7 +1,7 @@
 # Stop and list servers
 
-`stopServer()` closes a server and its connections. `stopAllServers()`
-closes every server, and `listServers()` lists them.
+`stopServer()` closes a server and its connections. `stopAllServers()` closes
+every server, and `listServers()` lists them.
 
 ## Usage
 
@@ -17,12 +17,9 @@ listServers()
 
 ## Arguments
 
-- server:
-
-  A server from
-  [`startServer()`](https://josiahparry.github.io/doorbell/reference/startServer.md)
-  or
-  [`serve()`](https://josiahparry.github.io/doorbell/reference/serve.md).
+|  |  |
+|----|----|
+| `server` | A server from [`startServer()`](startServer.md) or [`serve()`](serve.md). |
 
 ## Value
 
@@ -33,9 +30,7 @@ listServers()
 
 ``` r
 server <- router() |> serve(port = 0, block = FALSE)
-#> Serving on <http://127.0.0.1:45343>
 length(listServers())
-#> [1] 1
 stopServer(server)
 stopAllServers()
 ```

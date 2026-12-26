@@ -1,7 +1,8 @@
 # API documentation
 
-``` r
+Publish a page and an OpenAPI document that describe your routes.
 
+```r
 library(doorbell)
 
 list_cars <- function(req) {
@@ -39,53 +40,44 @@ serve(app, port = 8080)
 Open `http://127.0.0.1:8080/docs` to read about the routes and try them.
 The same description, for programs, is at `/openapi.json`:
 
-``` sh
+```sh
 curl -s localhost:8080/openapi.json | grep -o '"summary":"[^"]*"'
 #> "summary":"List cars"
 #> "summary":"Add car"
 ```
 
-[OpenAPI](https://www.openapis.org) is a standard format. Other tools
-read it to create clients, tests, and forms.
+[OpenAPI](https://www.openapis.org) is a standard format.
+Other tools read it to create clients, tests, and forms.
 
 ## What doorbell knows by itself
 
-[`add_openapi()`](https://josiahparry.github.io/doorbell/reference/add_openapi.md)
-lists every route with its method, path, and path parameters. The name
-of the handler becomes the summary, so `list_cars` becomes `List cars`.
+`add_openapi()` lists every route with its method, path, and path parameters.
+The name of the handler becomes the summary, so `list_cars` becomes `List cars`.
 Give handlers names, because a lambda such as `\(req)` has none.
 
-Use `docs = FALSE` to leave a route out. It still works, so this doesn’t
-protect it.
+Use `docs = FALSE` to leave a route out.
+It still works, so this doesn't protect it.
 
 ## Describe the rest with examples
 
-[`describe_route()`](https://josiahparry.github.io/doorbell/reference/describe_route.md)
-adds the query, the body, and the responses. Write each as an example,
-and doorbell reads the types from it: `1L` is an integer, `1` is a
-number, and a data frame is an array of objects.
+`describe_route()` adds the query, the body, and the responses.
+Write each as an example, and doorbell reads the types from it: `1L` is an integer, `1` is a number, and a data frame is an array of objects.
 
-The description doesn’t check requests. Your handler still has to do
-that, and [Routing and
-requests](https://josiahparry.github.io/doorbell/articles/routing.md)
-shows how.
+The description doesn't check requests.
+Your handler still has to do that, and [Routing and requests](routing.md) shows how.
 
 ## Private documentation
 
-Pass `layers` to
-[`add_openapi()`](https://josiahparry.github.io/doorbell/reference/add_openapi.md)
-to protect both the page and the document:
+Pass `layers` to `add_openapi()` to protect both the page and the document:
 
-``` r
-
+```r
 router() |>
   add_sessions() |>
   route_get("/cars", list_cars, layers = list(signed_in_only)) |>
   add_openapi("Cars", layers = list(signed_in_only))
 ```
 
-`signed_in_only()` is the layer from [Sessions and
-sign-in](https://josiahparry.github.io/doorbell/articles/sessions.md).
+`signed_in_only()` is the layer from [Sessions and sign-in](sessions.md).
 
-The page loads its script from the internet. Use `page = NULL` to serve
-the document alone.
+The page loads its script from the internet.
+Use `page = NULL` to serve the document alone.

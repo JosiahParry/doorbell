@@ -1,10 +1,10 @@
 # Test an app
 
-Put the app in a function, so that a test can make one without starting
-a server:
+Test handlers as functions, then test the whole app with real requests.
 
-``` r
+Put the app in a function, so that a test can make one without starting a server:
 
+```r
 library(doorbell)
 
 find_user <- function(req) {
@@ -24,11 +24,10 @@ The last line of `app.R` is then `serve(make_app(), port = 8080)`.
 
 ## Test a handler
 
-A handler is an ordinary function. Call it with a list that has the
-parts of `req` it reads:
+A handler is an ordinary function.
+Call it with a list that has the parts of `req` it reads:
 
-``` r
-
+```r
 library(testthat)
 
 test_that("find_user() finds Ann", {
@@ -42,18 +41,17 @@ test_that("find_user() refuses an unknown id", {
 })
 ```
 
-These tests are fast and need no server. Most of your tests can look
-like this.
+These tests are fast and need no server.
+Most of your tests can look like this.
 
 ## Test the whole app
 
-To test routes, layers, and JSON, start the app on a free port and send
-requests. The server and the test use the same R process, so the test
-must let R answer while it waits. These two functions do that. In a
-package, save them in a `testthat` helper file:
+To test routes, layers, and JSON, start the app on a free port and send requests.
+The server and the test use the same R process, so the test must let R answer while it waits.
+These two functions do that.
+In a package, save them in a `testthat` helper file:
 
-``` r
-
+```r
 # Serve `app` until the test ends, and return its URL.
 local_app <- function(app, env = parent.frame()) {
   server <- serve(app, port = 0, block = FALSE, open = FALSE)
@@ -77,8 +75,7 @@ send <- function(req) {
 
 Then write tests:
 
-``` r
-
+```r
 test_that("GET /users/7 sends Ann as JSON", {
   url <- local_app(make_app())
   resp <- httr2::request(url) |>
@@ -97,19 +94,14 @@ test_that("GET /users/8 is a 404", {
 })
 ```
 
-[`httr2::req_perform()`](https://httr2.r-lib.org/reference/req_perform.html)
-and
-[`curl::curl_fetch_memory()`](https://rdrr.io/pkg/curl/man/curl_fetch.html)
-don’t work here. They block R, so the handler never runs and the test
-waits forever.
+`httr2::req_perform()` and `curl::curl_fetch_memory()` don't work here.
+They block R, so the handler never runs and the test waits forever.
 
 ## Use another database
 
-Give `make_app()` an argument for what the tests replace, and pass it to
-[`add_state()`](https://josiahparry.github.io/doorbell/reference/add_state.md):
+Give `make_app()` an argument for what the tests replace, and pass it to `add_state()`:
 
-``` r
-
+```r
 make_app <- function(db) {
   router() |>
     add_state(db = db) |>
@@ -128,8 +120,5 @@ test_that("a new database has no tables", {
 
 ## Test in the browser
 
-For pages, start the app in another process with
-[`callr::r_bg()`](https://callr.r-lib.org/reference/r_bg.html), and open
-its URL with [`chromote`](https://rstudio.github.io/chromote/). A
-blocking client is fine then, because the app has an R process of its
-own.
+For pages, start the app in another process with `callr::r_bg()`, and open its URL with [`chromote`](https://rstudio.github.io/chromote/).
+A blocking client is fine then, because the app has an R process of its own.

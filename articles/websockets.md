@@ -1,7 +1,8 @@
 # WebSockets
 
-``` r
+Keep a connection open and send messages both ways.
 
+```r
 library(doorbell)
 
 rooms <- list()
@@ -32,7 +33,7 @@ serve(app, port = 8080)
 
 Run this in the console of a browser:
 
-``` js
+```js
 const ws = new WebSocket("ws://127.0.0.1:8080/rooms/tea");
 ws.onmessage = (event) => console.log(event.data);
 ws.onopen = () => ws.send("The kettle is on");
@@ -41,15 +42,13 @@ ws.onopen = () => ws.send("The kettle is on");
 
 ## When to use one
 
-Use a WebSocket when the client and the server both send often, for
-example in a shared editor. If only the server sends, [event
-channels](https://josiahparry.github.io/doorbell/articles/streams.md)
-are less work, and R publishes each message once for all clients.
+Use a WebSocket when the client and the server both send often, for example in a shared editor.
+If only the server sends, [event channels](streams.md) are less work, and R publishes each message once for all clients.
 
 ## The connection
 
-doorbell calls the handler once for each connection. The handler
-registers what happens next:
+doorbell calls the handler once for each connection.
+The handler registers what happens next:
 
 - `ws$onMessage(function(binary, message))` runs for each message.
   `message` is a string, or a raw vector if `binary` is `TRUE`.
@@ -57,13 +56,12 @@ registers what happens next:
 - `ws$send(message)` sends a string or a raw vector.
 - `ws$close()` ends the connection.
 
-Forget the connection in `onClose()`, as `join_room()` does. Otherwise
-the list grows forever.
+Forget the connection in `onClose()`, as `join_room()` does.
+Otherwise the list grows forever.
 
 Send lists as JSON text:
 
-``` r
-
+```r
 send_json <- function(ws, value) {
   ws$send(yyjsonr::write_json_str(value, auto_unbox = TRUE))
 }
@@ -71,12 +69,10 @@ send_json <- function(ws, value) {
 
 ## Who can connect
 
-A page on any site can open a WebSocket to your server, and the browser
-sends your cookies with it. If the handler trusts a cookie or a session,
-name the sites that may connect:
+A page on any site can open a WebSocket to your server, and the browser sends your cookies with it.
+If the handler trusts a cookie or a session, name the sites that may connect:
 
-``` r
-
+```r
 router() |>
   add_sessions() |>
   route_websocket(
@@ -87,14 +83,12 @@ router() |>
   )
 ```
 
-`signed_in_only()` is the layer from [Sessions and
-sign-in](https://josiahparry.github.io/doorbell/articles/sessions.md).
+`signed_in_only()` is the layer from [Sessions and sign-in](sessions.md).
 
-Layers run before the connection opens. A layer that returns a response
-refuses it.
+Layers run before the connection opens.
+A layer that returns a response refuses it.
 
 ## Slow clients
 
-`ws$send()` returns at once and keeps the message until the client reads
-it. Before you send a lot, check `ws$buffered()`, the number of bytes
-that wait.
+`ws$send()` returns at once and keeps the message until the client reads it.
+Before you send a lot, check `ws$buffered()`, the number of bytes that wait.

@@ -1,8 +1,7 @@
 # WebSocket connections
 
-[`route_websocket()`](https://josiahparry.github.io/doorbell/reference/route_websocket.md)
-and the `onWSOpen` function of an 'httpuv' app receive a `WebSocket`,
-which replaces the 'httpuv' class of the same name.
+[`route_websocket()`](route_websocket.md) and the `onWSOpen` function of an 'httpuv' app receive a
+`WebSocket`, which replaces the 'httpuv' class of the same name.
 
 ## Value
 
@@ -10,27 +9,22 @@ A `WebSocket` object.
 
 ## Public fields
 
-- `handle`:
+`handle`  
+The connection handle, or `NULL` after you close it.
 
-  The connection handle, or `NULL` after you close it.
+`messageCallbacks`  
+Functions to run on each message.
 
-- `messageCallbacks`:
+`closeCallbacks`  
+Functions to run when the connection closes.
 
-  Functions to run on each message.
-
-- `closeCallbacks`:
-
-  Functions to run when the connection closes.
-
-- `request`:
-
-  The
-  [request](https://josiahparry.github.io/doorbell/reference/request.md),
-  or the Rook environment in an 'httpuv' app.
+`request`  
+The [request](request.md), or the Rook environment in an 'httpuv'
+app.
 
 ## Methods
 
-### Public methods
+#### Public methods
 
 - [`WebSocket$new()`](#method-WebSocket-initialize)
 
@@ -48,118 +42,110 @@ A `WebSocket` object.
 
 ------------------------------------------------------------------------
 
-### `WebSocket$new()`
+#### `WebSocket$new()`
 
 Create a WebSocket. doorbell calls this for you.
 
-#### Usage
+##### Usage
 
     WebSocket$new(handle, req)
 
-#### Arguments
+##### Arguments
 
-- `handle`:
+`handle`  
+The connection handle.
 
-  The connection handle.
-
-- `req`:
-
-  The request that opened the connection.
+`req`  
+The request that opened the connection.
 
 ------------------------------------------------------------------------
 
-### `WebSocket$onMessage()`
+#### `WebSocket$onMessage()`
 
 Register a function to run for every message.
 
-#### Usage
+##### Usage
 
     WebSocket$onMessage(func)
 
-#### Arguments
+##### Arguments
 
-- `func`:
-
-  Function. Receives `binary`, which is `TRUE` for a raw vector, and
-  `message`.
+`func`  
+Function. Receives `binary`, which is `TRUE` for a raw
+vector, and `message`.
 
 ------------------------------------------------------------------------
 
-### `WebSocket$onClose()`
+#### `WebSocket$onClose()`
 
 Register a function to run when the connection closes.
 
-#### Usage
+##### Usage
 
     WebSocket$onClose(func)
 
-#### Arguments
+##### Arguments
 
-- `func`:
-
-  Function without arguments.
+`func`  
+Function without arguments.
 
 ------------------------------------------------------------------------
 
-### `WebSocket$send()`
+#### `WebSocket$send()`
 
 Queue a message and return at once.
 
-#### Usage
+##### Usage
 
     WebSocket$send(message)
 
-#### Arguments
+##### Arguments
 
-- `message`:
-
-  A string, or a raw vector for a binary message.
+`message`  
+A string, or a raw vector for a binary message.
 
 ------------------------------------------------------------------------
 
-### `WebSocket$buffered()`
+#### `WebSocket$buffered()`
 
 Count the bytes that the client hasn't taken yet.
 
-#### Usage
+##### Usage
 
     WebSocket$buffered()
 
 ------------------------------------------------------------------------
 
-### `WebSocket$close()`
+#### `WebSocket$close()`
 
 Close the connection.
 
-#### Usage
+##### Usage
 
     WebSocket$close(code = 1000L, reason = "")
 
-#### Arguments
+##### Arguments
 
-- `code`:
+`code`  
+Integer. A WebSocket close code.
 
-  Integer. A WebSocket close code.
-
-- `reason`:
-
-  String. A short explanation for the client.
+`reason`  
+String. A short explanation for the client.
 
 ------------------------------------------------------------------------
 
-### `WebSocket$clone()`
+#### `WebSocket$clone()`
 
 The objects of this class are cloneable with this method.
 
-#### Usage
+##### Usage
 
     WebSocket$clone(deep = FALSE)
 
-#### Arguments
+##### Arguments
 
-- `deep`:
-
-  Whether to make a deep clone.
+`deep`  
+Whether to make a deep clone.
 
 ## Examples
 
@@ -169,6 +155,4 @@ router() |>
     ws$onMessage(function(binary, message) ws$send(message))
     ws$onClose(function() message("Client left"))
   })
-#> <router>
-#>   WS     /echo
 ```

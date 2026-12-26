@@ -1,8 +1,7 @@
 # Answer 'plumber2' routes from 'Rust'
 
 These answer a path before 'plumber2' sees the request. Call
-[`mask_plumber2()`](https://josiahparry.github.io/doorbell/reference/mask_fiery.md)
-first, and add them before you start the API.
+[`mask_plumber2()`](mask_fiery.md) first, and add them before you start the API.
 
 ## Usage
 
@@ -16,49 +15,28 @@ api_channel(api, path, channel)
 
 ## Arguments
 
-- api:
+|            |                                                               |
+|------------|---------------------------------------------------------------|
+| `api`      | A 'plumber2' API.                                             |
+| `method`   | String. An HTTP method.                                       |
+| `path`     | String. A path in 'plumber2' syntax, such as `"/users/<id>"`. |
+| `seconds`  | Number. How long to keep a response.                          |
+| `response` | Any value [`as_response()`](as_response.md) converts.       |
+| `channel`  | An [`event_channel()`](event_channel.md).                   |
 
-  A 'plumber2' API.
+## Details
 
-- method:
+- `api_cache()` keeps successful `GET` responses in memory, with the rules
+  in [`route()`](route.md). In an annotated file, `⁠#* @cache 60⁠` does the same for the
+  route below it.
 
-  String. An HTTP method.
+- `api_respond()` always sends the same response.
 
-- path:
-
-  String. A path in 'plumber2' syntax, such as `"/users/<id>"`.
-
-- seconds:
-
-  Number. How long to keep a response.
-
-- response:
-
-  Any value
-  [`as_response()`](https://josiahparry.github.io/doorbell/reference/as_response.md)
-  converts.
-
-- channel:
-
-  An
-  [`event_channel()`](https://josiahparry.github.io/doorbell/reference/event_channel.md).
+- `api_channel()` subscribes clients to an [`event_channel()`](event_channel.md).
 
 ## Value
 
 The API.
-
-## Details
-
-- `api_cache()` keeps successful `GET` responses in memory, with the
-  rules in
-  [`route()`](https://josiahparry.github.io/doorbell/reference/route.md).
-  In an annotated file, `#* @cache 60` does the same for the route below
-  it.
-
-- `api_respond()` always sends the same response.
-
-- `api_channel()` subscribes clients to an
-  [`event_channel()`](https://josiahparry.github.io/doorbell/reference/event_channel.md).
 
 ## Examples
 
@@ -71,5 +49,4 @@ api() |>
   api_cache("GET", "/cars", seconds = 60) |>
   api_respond("GET", "/health", "ok") |>
   api_channel("/news", news)
-#> Creating default route in request router
 ```

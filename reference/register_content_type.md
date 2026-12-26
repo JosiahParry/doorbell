@@ -1,9 +1,9 @@
 # Read and write other formats
 
 `register_content_type()` tells doorbell how to turn a body with a
-`Content-Type` into an R object, how to turn an R object into one, or
-both. Your functions come before the ones doorbell has for JSON, forms,
-text and HTML.
+`Content-Type` into an R object, how to turn an R object into one, or both.
+Your functions come before the ones doorbell has for JSON, forms, text and
+HTML.
 
 ## Usage
 
@@ -18,37 +18,26 @@ register_content_type(
 
 ## Arguments
 
-- router:
+|                |                                                           |
+|----------------|-----------------------------------------------------------|
+| `router`       | A [`router()`](router.md).                              |
+| `content_type` | Character vector. Types such as `"application/yaml"`.     |
+| `serialize`    | Function. Receives an R object, and returns text or a raw 
+                  vector.                                                    |
+| `deserialize`  | Function. Receives the body as a raw vector, and returns  
+                  an R object.                                               |
 
-  A
-  [`router()`](https://josiahparry.github.io/doorbell/reference/router.md).
+## Details
 
-- content_type:
+`deserialize` makes `req$body` of a [request](request.md). If it fails, the client gets a
+400 response.
 
-  Character vector. Types such as `"application/yaml"`.
-
-- serialize:
-
-  Function. Receives an R object, and returns text or a raw vector.
-
-- deserialize:
-
-  Function. Receives the body as a raw vector, and returns an R object.
+`serialize` makes the body of a [`response()`](response.md) with that `content_type`.
+doorbell doesn't call it for text and raw vectors, which are a body already.
 
 ## Value
 
 The router, with the type added.
-
-## Details
-
-`deserialize` makes `req$body` of a
-[request](https://josiahparry.github.io/doorbell/reference/request.md).
-If it fails, the client gets a 400 response.
-
-`serialize` makes the body of a
-[`response()`](https://josiahparry.github.io/doorbell/reference/response.md)
-with that `content_type`. doorbell doesn't call it for text and raw
-vectors, which are a body already.
 
 ## Examples
 
@@ -61,7 +50,4 @@ router() |>
   ) |>
   route_get("/cars", \() response(mtcars, content_type = "text/csv")) |>
   route_post("/rows", \(req) nrow(req$body))
-#> <router>
-#>   GET    /cars
-#>   POST   /rows
 ```

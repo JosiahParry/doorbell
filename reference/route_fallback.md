@@ -10,16 +10,10 @@ route_fallback(router, handler)
 
 ## Arguments
 
-- router:
-
-  A
-  [`router()`](https://josiahparry.github.io/doorbell/reference/router.md).
-
-- handler:
-
-  Function. It can name the arguments a
-  [`route()`](https://josiahparry.github.io/doorbell/reference/route.md)
-  handler can.
+|  |  |
+|----|----|
+| `router` | A [`router()`](router.md). |
+| `handler` | Function. It can name the arguments a [`route()`](route.md) handler can. |
 
 ## Value
 
@@ -31,7 +25,4 @@ The router, with the handler added.
 router() |>
   route_get("/", "Hello") |>
   route_fallback(\(req) response(paste("No page at", req$path()), 404L))
-#> <router>
-#>   GET    /  # fixed response
-#>   *      any other path  # fallback
 ```

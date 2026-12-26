@@ -13,32 +13,17 @@ handle_events(handler)
 
 ## Arguments
 
-- request:
-
-  The framework's request object.
-
-- stream:
-
-  A
-  [`stream_response()`](https://josiahparry.github.io/doorbell/reference/stream_response.md)
-  or
-  [`stream_events()`](https://josiahparry.github.io/doorbell/reference/stream_events.md).
-
-- handler:
-
-  Function. Its first argument receives the stream.
-
-## Value
-
-`send_stream()` returns `TRUE`, invisibly. `handle_events()` returns a
-'plumber2' handler.
+|  |  |
+|----|----|
+| `request` | The framework's request object. |
+| `stream` | A [`stream_response()`](stream_response.md) or [`stream_events()`](stream_events.md). |
+| `handler` | Function. Its first argument receives the stream. |
 
 ## Details
 
-`handle_events()` turns `function(stream, ...)` into a 'plumber2'
-handler that streams events. The function can also name any argument a
-'plumber2' handler can. In an annotated file, the `@sse` tag does the
-same:
+`handle_events()` turns `⁠function(stream, ...)⁠` into a 'plumber2' handler
+that streams events. The function can also name any argument a 'plumber2'
+handler can. In an annotated file, the `⁠@sse⁠` tag does the same:
 
     #* @get /hello
     #* @sse
@@ -47,9 +32,14 @@ same:
       stream$close()
     }
 
-## See also
+## Value
 
-[`mask_plumber2()`](https://josiahparry.github.io/doorbell/reference/mask_fiery.md)
+`send_stream()` returns `TRUE`, invisibly. `handle_events()` returns
+a 'plumber2' handler.
+
+## See Also
+
+[`mask_plumber2()`](mask_fiery.md)
 
 ## Examples
 
@@ -69,8 +59,4 @@ api() |>
     send_stream(request, rows)
     Break
   })
-#> Creating default route in request router
-#> ── A plumber server ────────────────────────────────────────────────────────────
-#> Serving on http://127.0.0.1:8080
-#> Currently not running
 ```

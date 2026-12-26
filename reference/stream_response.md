@@ -1,8 +1,8 @@
 # Stream a response
 
-`stream_response()` sends the status and headers, then calls
-`setup(stream)` to write the body in chunks. Use it for large exports,
-newline-delimited JSON or Arrow data.
+`stream_response()` sends the status and headers, then calls `setup(stream)`
+to write the body in chunks. Use it for large exports, newline-delimited
+JSON or Arrow data.
 
 ## Usage
 
@@ -17,59 +17,43 @@ stream_response(
 
 ## Arguments
 
-- setup:
-
-  Function. Receives the stream.
-
-- content_type:
-
-  String. The `Content-Type`, or `NULL` to choose it from the body, or
-  from the extension of a file.
-
-- status:
-
-  Integer. The HTTP status code.
-
-- headers:
-
-  Named list. Response headers.
-
-## Value
-
-A stream, for a
-[`route()`](https://josiahparry.github.io/doorbell/reference/route.md)
-handler to return.
+|                |                                                         |
+|----------------|---------------------------------------------------------|
+| `setup`        | Function. Receives the stream.                          |
+| `content_type` | String. The `Content-Type`, or `NULL` to choose it from 
+                  the body, or from the extension of a file.               |
+| `status`       | Integer. The HTTP status code.                          |
+| `headers`      | Named list. Response headers.                           |
 
 ## Details
 
-- `stream$write(data)` queues a raw or character vector and returns at
-  once. It returns `FALSE` after the client leaves.
+- `stream$write(data)` queues a raw or character vector and returns at once.
+  It returns `FALSE` after the client leaves.
 
-- `stream$buffered()` counts the bytes the client hasn't taken yet. Wait
-  for the client to catch up before you write more.
+- `stream$buffered()` counts the bytes the client hasn't taken yet. Wait for
+  the client to catch up before you write more.
 
 - `stream$is_open()` is `FALSE` after the client leaves or you close.
 
 - `stream$on_close(callback)` runs a function after you or the client
   close the stream.
 
-- `stream$close()` ends the response. The client waits until you call
-  it.
+- `stream$close()` ends the response. The client waits until you call it.
 
-`setup` can write everything, or write more later from
-[`later::later()`](https://later.r-lib.org/reference/later.html) or a
-promise. If `setup` returns a promise, as a
-[`coro::async()`](https://coro.r-lib.org/reference/async.html) function
-does, doorbell waits for it and then closes the stream.
+`setup` can write everything, or write more later from [`later::later()`](https://rdrr.io/pkg/later/man/later.html) or a
+promise. If `setup` returns a promise, as a `coro::async()` function does,
+doorbell waits for it and then closes the stream.
 
 doorbell doesn't compress or cache streams.
 
-## See also
+## Value
 
-[`stream_events()`](https://josiahparry.github.io/doorbell/reference/stream_events.md)
-for server-sent events,
-[`send_stream()`](https://josiahparry.github.io/doorbell/reference/send_stream.md)
-for other frameworks.
+A stream, for a [`route()`](route.md) handler to return.
+
+## See Also
+
+[`stream_events()`](stream_events.md) for server-sent events, [`send_stream()`](send_stream.md) for other
+frameworks.
 
 ## Examples
 
@@ -83,6 +67,4 @@ router() |>
       stream$close()
     })
   })
-#> <router>
-#>   GET    /rows
 ```

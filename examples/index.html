@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples | doorbell</title>
+<link rel="alternate" type="text/markdown" href="index.md">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../basecoat.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" data-root="../"></script>
+<script src="../basecoat.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-container">
+    <a class="site-brand" href="../index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>doorbell</title>
+  <style>
+    .s0 { fill: #000000; }
+    .s1 { fill: none; stroke: #000000; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) {
+      .s0 { fill: #ffffff; }
+      .s1 { stroke: #ffffff; }
+    }
+  </style>
+  <g transform="translate(9 10)">
+    <path class="s0" fill-rule="evenodd" d="M48 40A8 8 0 0 1 56 48V128A8 8 0 0 1 40 128V48A8 8 0 0 1 48 40Z M51 54A3 3 0 1 0 45 54A3 3 0 1 0 51 54Z M51 122A3 3 0 1 0 45 122A3 3 0 1 0 51 122Z"/>
+    <path class="s1" stroke-width="10" d="M56 64H170"/>
+    <circle class="s0" cx="176" cy="64" r="7"/>
+    <path class="s1" stroke-width="7" d="M56 112C100 112 120 92 120 78C120 65 101 65 101 77C101 85 111 87 113 80"/>
+    <circle class="s1" stroke-width="4" cx="150" cy="77" r="6"/>
+    <path class="s0" fill-rule="evenodd" d="M150 84C128 84 124 104 122 124C120 146 112 156 102 164V168H198V164C188 156 180 146 178 124C176 104 172 84 150 84Z M125 134H175V137H125Z M124 141H176V144H124Z"/>
+    <rect class="s0" x="98" y="164" width="104" height="10" rx="5"/>
+    <circle class="s0" cx="150" cy="186" r="9"/>
+  </g>
+</svg>
+      doorbell
+    </a>
+    <span class="badge" data-variant="secondary">0.1.0</span>
+    <nav class="site-nav">
+      <a href="../articles/index.html" class="btn" data-variant="ghost" data-size="sm">Guides</a>
+      <a href="../reference/index.html" class="btn" data-variant="ghost" data-size="sm">Reference</a>
+      <a href="../examples/index.html" class="btn" data-variant="secondary" data-size="sm" aria-current="page">Examples</a>
+      <a href="../news.html" class="btn" data-variant="ghost" data-size="sm">News</a>
+    </nav>
+    <button type="button" id="search-button" class="btn action-button" data-variant="outline" data-size="sm">
+      Search
+      <kbd class="kbd">/</kbd>
+    </button>
+    <a href="https://github.com/JosiahParry/doorbell" class="btn" data-variant="ghost" data-size="sm">GitHub</a>
+    <button type="button" data-slot="theme-switcher" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode" data-side="bottom" data-align="end" onclick="window.basecoat.theme.toggle()" class="btn size-8" data-variant="outline" data-size="icon">
+      <span class="hidden dark:block"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg></span>
+      <span class="block dark:hidden"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="site-container site-shell">
+  <main class="site-main"><h1>Examples</h1>
+  <h2 id="build-an-api">Build an API</h2>
+  <ul class="index-list">
+<li>
+      <a href="api.html">api.R</a>
+      <p>A JSON API for a list of tasks.</p>
+    </li>
+    <li>
+      <a href="predict.html">predict.R</a>
+      <p>Predictions from a model as a JSON API. R fits the model once, when the app starts, and checks every request before it predicts.</p>
+    </li>
+    <li>
+      <a href="duckdb.html">duckdb.R</a>
+      <p>Query a Parquet file with DuckDB, and send the rows as JSON, CSV, or Arrow.</p>
+    </li>
+    <li>
+      <a href="proxy.html">proxy.R</a>
+      <p>Call another API without blocking R. The page or program that uses this API never sees the other one, and doorbell remembers each answer for ten minutes.</p>
+    </li>
+    <li>
+      <a href="webhook.html">webhook.R</a>
+      <p>Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer refuses a body with a wrong signature.</p>
+    </li>
+  </ul>
+<h2 id="build-a-web-page">Build a web page</h2>
+  <ul class="index-list">
+<li>
+      <a href="crud.html">crud.R</a>
+      <p>List, add, edit, and delete rows of a SQLite table, with a page and a form.</p>
+    </li>
+    <li>
+      <a href="upload.html">upload.R</a>
+      <p>Upload a CSV file and see what is in it, and download a data frame as CSV.</p>
+    </li>
+    <li>
+      <a href="plot.html">plot.R</a>
+      <p>A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell answers from memory for the next five minutes.</p>
+    </li>
+    <li>
+      <a href="htmx.html">htmx.R</a>
+      <p>Search as you type and change one row, without writing JavaScript. htmx sends the requests, and R answers with the piece of HTML that changes.</p>
+    </li>
+    <li>
+      <a href="errors.html">errors.R</a>
+      <p>Error pages for people and JSON errors for programs. The visitor gets a number to report, and the log has the message.</p>
+    </li>
+  </ul>
+<h2 id="send-live-updates">Send live updates</h2>
+  <ul class="index-list">
+<li>
+      <a href="dashboard.html">dashboard.R</a>
+      <p>A dashboard that updates itself. R measures once a second, and an event channel sends the numbers to every open page.</p>
+    </li>
+    <li>
+      <a href="chat.html">chat.R</a>
+      <p>A chat page. The browser sends messages with ordinary POST requests, and an event channel broadcasts each one to every open page.</p>
+    </li>
+    <li>
+      <a href="websocket.html">websocket.R</a>
+      <p>Rooms over WebSockets. A message goes to everyone in the same room.</p>
+    </li>
+    <li>
+      <a href="whiteboard.html">whiteboard.R</a>
+      <p>Draw together. Every line goes over a WebSocket to R, which sends it to the other people on the board.</p>
+    </li>
+    <li>
+      <a href="stream.html">stream.R</a>
+      <p>Two streams: a large export in chunks, and a clock with server-sent events.</p>
+    </li>
+  </ul>
+<h2 id="run-slow-work">Run slow work</h2>
+  <ul class="index-list">
+<li>
+      <a href="mirai.html">mirai.R</a>
+      <p>Slow work in other R processes. R answers other requests while they compute.</p>
+    </li>
+    <li>
+      <a href="jobs.html">jobs.R</a>
+      <p>Start long jobs from a page, and watch their progress. Two R processes do the work in batches, and an event channel sends every change to every open page.</p>
+    </li>
+  </ul>
+<h2 id="control-who-gets-in">Control who gets in</h2>
+  <ul class="index-list">
+<li>
+      <a href="sign-in.html">sign-in.R</a>
+      <p>Accounts in a database. The app reads the user once, when they sign in, and keeps them in the session.</p>
+    </li>
+    <li>
+      <a href="oidc.html">oidc</a>
+      <p>Sign in with OpenID Connect. add_oidc() does the work.</p>
+    </li>
+    <li>
+      <a href="api-keys.html">api-keys.R</a>
+      <p>API keys. The app shows a key once and stores only its hash, so nobody can read the keys from the database.</p>
+    </li>
+    <li>
+      <a href="rate-limit.html">rate-limit.R</a>
+      <p>Limit how often each client can call a slow route: ten requests a minute.</p>
+    </li>
+    <li>
+      <a href="layers.html">layers.R</a>
+      <p>Layers that log requests and check a token, and CORS for a browser app on another site.</p>
+    </li>
+  </ul>
+<h2 id="organize-test-and-deploy-an-app">Organize, test, and deploy an app</h2>
+  <ul class="index-list">
+<li>
+      <a href="project.html">project</a>
+      <p>An app in several files, with tests and a file for deployment.</p>
+    </li>
+  </ul>
+<h2 id="build-with-ai">Build with AI</h2>
+  <ul class="index-list">
+<li>
+      <a href="llm-chat.html">llm-chat.R</a>
+      <p>A chat with a language model. The answer streams to the browser as the model writes it, each visitor has a conversation, and the key stays on the server.</p>
+    </li>
+    <li>
+      <a href="llm-extract.html">llm-extract.R</a>
+      <p>An API that turns text into data with a language model.</p>
+    </li>
+    <li>
+      <a href="llm-fake-model.html">llm-fake-model.R</a>
+      <p>A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.</p>
+    </li>
+    <li>
+      <a href="mcp.html">mcp.R</a>
+      <p>Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.</p>
+    </li>
+    <li>
+      <a href="mcp-mcptools.html">mcp-mcptools.R</a>
+      <p>The MCP server from the mcptools package, on doorbell. mcptools handles the protocol, and doorbell takes the place of httpuv.</p>
+    </li>
+  </ul>
+<h2 id="run-an-app-you-already-have">Run an app you already have</h2>
+  <ul class="index-list">
+<li>
+      <a href="shiny.html">shiny.R</a>
+      <p>An ordinary Shiny app on doorbell. 'Rust' keeps the page for a minute, so only the first visitor waits for R to render it.</p>
+    </li>
+    <li>
+      <a href="plumber2.html">plumber2.R</a>
+      <p>An ordinary plumber2 API on doorbell, with a cached route and a stream.</p>
+    </li>
+  </ul></main>
+  <nav class="site-toc" aria-label="On this page">
+    <p class="rail-title">On this page</p>
+    <ul>
+      <li>
+        <a href="#build-an-api">Build an API</a>
+      </li>
+      <li>
+        <a href="#build-a-web-page">Build a web page</a>
+      </li>
+      <li>
+        <a href="#send-live-updates">Send live updates</a>
+      </li>
+      <li>
+        <a href="#run-slow-work">Run slow work</a>
+      </li>
+      <li>
+        <a href="#control-who-gets-in">Control who gets in</a>
+      </li>
+      <li>
+        <a href="#organize-test-and-deploy-an-app">Organize, test, and deploy an app</a>
+      </li>
+      <li>
+        <a href="#build-with-ai">Build with AI</a>
+      </li>
+      <li>
+        <a href="#run-an-app-you-already-have">Run an app you already have</a>
+      </li>
+    </ul>
+  </nav>
+</div>
+<dialog id="search" aria-label="Search">
+  <input type="search" class="input" placeholder="Search the documentation" aria-label="Search the documentation"/>
+  <ul></ul>
+</dialog>
+</body>
+</html>

@@ -11,35 +11,24 @@ nest_router(router, path, other, layers = list())
 
 ## Arguments
 
-- router:
+|  |  |
+|----|----|
+| `router` | A [`router()`](router.md). |
+| `path` | String. The path to add in front, or `"/"` for none. |
+| `other` | A [`router()`](router.md). |
+| `layers` | List of functions that run before every route in `other`, and
+before the route's own layers. A route with a `cache` and a directory of
+files can't have layers, so add those to `router`. |
 
-  A
-  [`router()`](https://josiahparry.github.io/doorbell/reference/router.md).
+## Details
 
-- path:
-
-  String. The path to add in front, or `"/"` for none.
-
-- other:
-
-  A
-  [`router()`](https://josiahparry.github.io/doorbell/reference/router.md).
-
-- layers:
-
-  List of functions that run before every route in `other`, and before
-  the route's own layers. A route with a `cache` and a directory of
-  files can't have layers, so add those to `router`.
+The routes keep what `other` has: its layers, state and error
+handler. They also get those of `router`. If both routers have a value,
+the routes see the one from `other`.
 
 ## Value
 
 The router, with the routes added.
-
-## Details
-
-The routes keep what `other` has: its layers, state and error handler.
-They also get those of `router`. If both routers have a value, the
-routes see the one from `other`.
 
 ## Examples
 
@@ -50,16 +39,10 @@ users <- router() |>
 
 # Answers /users and /users/7
 router() |> nest_router("/users", users)
-#> <router>
-#>   GET    /users
-#>   GET    /users/{id}
 
 # Every route in `users` needs the token
 check_token <- function(req) {
   if (!identical(req$header("x-token"), "secret")) abort_request(401)
 }
 router() |> nest_router("/users", users, layers = list(check_token))
-#> <router>
-#>   GET    /users  # 1 layer
-#>   GET    /users/{id}  # 1 layer
 ```

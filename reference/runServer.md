@@ -10,26 +10,16 @@ runServer(host, port, app, interruptIntervalMs = NULL)
 
 ## Arguments
 
-- host:
-
-  String. Address to listen on, such as `"127.0.0.1"`.
-
-- port:
-
-  Integer. Port to listen on, or `0` for any free port.
-
-- app:
-
-  List or environment. The application.
-
-- interruptIntervalMs:
-
-  Not used.
+|  |  |
+|----|----|
+| `host` | String. Address to listen on, such as `"127.0.0.1"`. |
+| `port` | Integer. Port to listen on, or `0` for any free port. |
+| `app` | List or environment. The application. |
+| `interruptIntervalMs` | Not used. |
 
 ## Value
 
-`NULL`, invisibly, after
-[`interrupt()`](https://josiahparry.github.io/doorbell/reference/service.md).
+`NULL`, invisibly, after [`interrupt()`](service.md).
 
 ## Examples
 

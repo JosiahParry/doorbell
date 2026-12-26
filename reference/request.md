@@ -1,22 +1,19 @@
 # Requests
 
-A [`route()`](https://josiahparry.github.io/doorbell/reference/route.md)
-handler or layer that names a `req` argument receives the request.
-doorbell reads a part of it when you ask for it.
+A [`route()`](route.md) handler or layer that names a `req` argument receives the
+request. doorbell reads a part of it when you ask for it.
 
 ## Details
 
 - `req$params`: the path parameters, as a named list of strings
 
-- `req$query`: the decoded query string, as a named list. A repeated key
-  gives a longer vector.
+- `req$query`: the decoded query string, as a named list. A repeated key gives
+  a longer vector.
 
 - `req$body`: the decoded body. See below.
 
-- `req$session`: what
-  [`set_session()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md)
-  stored about the visitor, as a named list. It needs
-  [`add_sessions()`](https://josiahparry.github.io/doorbell/reference/add_sessions.md).
+- `req$session`: what [`set_session()`](add_sessions.md) stored about the visitor, as a named
+  list. It needs [`add_sessions()`](add_sessions.md).
 
 - `req$method()`: the HTTP method, such as `"GET"`
 
@@ -28,7 +25,7 @@ doorbell reads a part of it when you ask for it.
 
 - `req$cookies()`: the cookies, as a named list
 
-- `req$query_string()`: the query string with its `?`, or `""`
+- `req$query_string()`: the query string with its `⁠?⁠`, or `""`
 
 - `req$body_raw()`: the body, as a raw vector
 
@@ -42,27 +39,22 @@ doorbell reads a part of it when you ask for it.
 
 The `Content-Type` decides what `req$body` is:
 
-- JSON: the R object from
-  [`yyjsonr::read_json_raw()`](https://coolbutuseless.github.io/package/yyjsonr/reference/read_json_raw.html).
-  An object is a named list, an array of numbers or strings is a vector,
-  and an array of objects is a data frame. `$` fails on a vector, so
-  check `is.list(req$body)` first.
+- JSON: the R object from [`yyjsonr::read_json_raw()`](https://rdrr.io/pkg/yyjsonr/man/read_json_raw.html). An object is a named
+  list, an array of numbers or strings is a vector, and an array of objects is
+  a data frame. `$` fails on a vector, so check `is.list(req$body)` first.
 
-- a form: a named list. A text field is a string, and a repeated field
-  is a longer vector. A file is a list of `name`, `type` and `content`,
-  a raw vector. A field with several files is a list of those.
+- a form: a named list. A text field is a string, and a repeated field is a
+  longer vector. A file is a list of `name`, `type` and `content`, a raw
+  vector. A field with several files is a list of those.
 
 - text: a string
 
-- a type from
-  [`register_content_type()`](https://josiahparry.github.io/doorbell/reference/register_content_type.md):
-  what your function returns
+- a type from [`register_content_type()`](register_content_type.md): what your function returns
 
 - anything else: a raw vector
 
-An empty body gives `NULL`. A body that doesn't match its `Content-Type`
-stops the request with status 400, and so does JSON with more than 500
-levels.
+An empty body gives `NULL`. A body that doesn't match its `Content-Type` stops
+the request with status 400, and so does JSON with more than 500 levels.
 
 ## Examples
 
@@ -76,10 +68,4 @@ router() |>
     photo <- req$body$photo
     paste(photo$name, "has", length(photo$content), "bytes")
   })
-#> <router>
-#>   GET    /
-#>   GET    /users/{id}
-#>   GET    /search
-#>   POST   /sum
-#>   POST   /photo
 ```

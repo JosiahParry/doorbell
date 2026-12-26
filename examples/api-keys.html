@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>api-keys.R | doorbell</title>
+<link rel="alternate" type="text/markdown" href="api-keys.md">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../basecoat.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" data-root="../"></script>
+<script src="../basecoat.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-container">
+    <a class="site-brand" href="../index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>doorbell</title>
+  <style>
+    .s0 { fill: #000000; }
+    .s1 { fill: none; stroke: #000000; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) {
+      .s0 { fill: #ffffff; }
+      .s1 { stroke: #ffffff; }
+    }
+  </style>
+  <g transform="translate(9 10)">
+    <path class="s0" fill-rule="evenodd" d="M48 40A8 8 0 0 1 56 48V128A8 8 0 0 1 40 128V48A8 8 0 0 1 48 40Z M51 54A3 3 0 1 0 45 54A3 3 0 1 0 51 54Z M51 122A3 3 0 1 0 45 122A3 3 0 1 0 51 122Z"/>
+    <path class="s1" stroke-width="10" d="M56 64H170"/>
+    <circle class="s0" cx="176" cy="64" r="7"/>
+    <path class="s1" stroke-width="7" d="M56 112C100 112 120 92 120 78C120 65 101 65 101 77C101 85 111 87 113 80"/>
+    <circle class="s1" stroke-width="4" cx="150" cy="77" r="6"/>
+    <path class="s0" fill-rule="evenodd" d="M150 84C128 84 124 104 122 124C120 146 112 156 102 164V168H198V164C188 156 180 146 178 124C176 104 172 84 150 84Z M125 134H175V137H125Z M124 141H176V144H124Z"/>
+    <rect class="s0" x="98" y="164" width="104" height="10" rx="5"/>
+    <circle class="s0" cx="150" cy="186" r="9"/>
+  </g>
+</svg>
+      doorbell
+    </a>
+    <span class="badge" data-variant="secondary">0.1.0</span>
+    <nav class="site-nav">
+      <a href="../articles/index.html" class="btn" data-variant="ghost" data-size="sm">Guides</a>
+      <a href="../reference/index.html" class="btn" data-variant="ghost" data-size="sm">Reference</a>
+      <a href="../examples/index.html" class="btn" data-variant="secondary" data-size="sm" aria-current="page">Examples</a>
+      <a href="../news.html" class="btn" data-variant="ghost" data-size="sm">News</a>
+    </nav>
+    <button type="button" id="search-button" class="btn action-button" data-variant="outline" data-size="sm">
+      Search
+      <kbd class="kbd">/</kbd>
+    </button>
+    <a href="https://github.com/JosiahParry/doorbell" class="btn" data-variant="ghost" data-size="sm">GitHub</a>
+    <button type="button" data-slot="theme-switcher" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode" data-side="bottom" data-align="end" onclick="window.basecoat.theme.toggle()" class="btn size-8" data-variant="outline" data-size="icon">
+      <span class="hidden dark:block"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg></span>
+      <span class="block dark:hidden"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="site-container site-shell" data-sidebar>
+  <nav class="site-sidebar">
+    <p class="rail-title">Build an API</p>
+    <ul>
+      <li>
+        <a href="api.html">api.R</a>
+      </li>
+      <li>
+        <a href="predict.html">predict.R</a>
+      </li>
+      <li>
+        <a href="duckdb.html">duckdb.R</a>
+      </li>
+      <li>
+        <a href="proxy.html">proxy.R</a>
+      </li>
+      <li>
+        <a href="webhook.html">webhook.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Build a web page</p>
+    <ul>
+      <li>
+        <a href="crud.html">crud.R</a>
+      </li>
+      <li>
+        <a href="upload.html">upload.R</a>
+      </li>
+      <li>
+        <a href="plot.html">plot.R</a>
+      </li>
+      <li>
+        <a href="htmx.html">htmx.R</a>
+      </li>
+      <li>
+        <a href="errors.html">errors.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Send live updates</p>
+    <ul>
+      <li>
+        <a href="dashboard.html">dashboard.R</a>
+      </li>
+      <li>
+        <a href="chat.html">chat.R</a>
+      </li>
+      <li>
+        <a href="websocket.html">websocket.R</a>
+      </li>
+      <li>
+        <a href="whiteboard.html">whiteboard.R</a>
+      </li>
+      <li>
+        <a href="stream.html">stream.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Run slow work</p>
+    <ul>
+      <li>
+        <a href="mirai.html">mirai.R</a>
+      </li>
+      <li>
+        <a href="jobs.html">jobs.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Control who gets in</p>
+    <ul>
+      <li>
+        <a href="sign-in.html">sign-in.R</a>
+      </li>
+      <li>
+        <a href="oidc.html">oidc</a>
+      </li>
+      <li>
+        <a href="api-keys.html" aria-current="page">api-keys.R</a>
+      </li>
+      <li>
+        <a href="rate-limit.html">rate-limit.R</a>
+      </li>
+      <li>
+        <a href="layers.html">layers.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Organize, test, and deploy an app</p>
+    <ul>
+      <li>
+        <a href="project.html">project</a>
+      </li>
+    </ul>
+    <p class="rail-title">Build with AI</p>
+    <ul>
+      <li>
+        <a href="llm-chat.html">llm-chat.R</a>
+      </li>
+      <li>
+        <a href="llm-extract.html">llm-extract.R</a>
+      </li>
+      <li>
+        <a href="llm-fake-model.html">llm-fake-model.R</a>
+      </li>
+      <li>
+        <a href="mcp.html">mcp.R</a>
+      </li>
+      <li>
+        <a href="mcp-mcptools.html">mcp-mcptools.R</a>
+      </li>
+    </ul>
+    <p class="rail-title">Run an app you already have</p>
+    <ul>
+      <li>
+        <a href="shiny.html">shiny.R</a>
+      </li>
+      <li>
+        <a href="plumber2.html">plumber2.R</a>
+      </li>
+    </ul>
+  </nav>
+  <main class="site-main"><h1>api-keys.R</h1>
+  <p class="lead">API keys. The app shows a key once and stores only its hash, so nobody can read the keys from the database.</p>
+  <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># API keys. The app shows a key once and stores only its hash, so nobody can</span></span>
+<span><span class="co"># read the keys from the database.</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co">#   Rscript -e 'source(system.file("examples/api-keys.R", package = "doorbell"))'</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co"># The app prints a key for Ann when it starts. Use it here:</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co">#   curl -i localhost:8080/me</span></span>
+<span><span class="co">#   curl -i localhost:8080/me -H 'authorization: Bearer key_...'</span></span>
+<span><span class="co">#</span></span>
+<span><span class="co"># The packages: install.packages(c("DBI", "RSQLite", "openssl")).</span></span>
+<span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">db</span> <span class="op">&lt;-</span> <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbConnect.html">dbConnect</a></span><span class="op">(</span><span class="fu">RSQLite</span><span class="fu">::</span><span class="fu"><a href="https://rsqlite.r-dbi.org/reference/SQLite.html">SQLite</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">":memory:"</span><span class="op">)</span></span>
+<span><span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span><span class="va">db</span>, <span class="st">"CREATE TABLE keys (hash TEXT PRIMARY KEY, owner TEXT)"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># A fast hash is fine for a long random key. A password needs a slow one, such</span></span>
+<span><span class="co"># as sodium::password_store().</span></span>
+<span><span class="va">hash_key</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">key</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="fu">openssl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openssl/man/hash.html">sha256</a></span><span class="op">(</span><span class="va">key</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">create_key</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span>, <span class="va">owner</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">key</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span><span class="st">"key_"</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="fu">openssl</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/openssl/man/rand_bytes.html">rand_bytes</a></span><span class="op">(</span><span class="fl">24</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">""</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span></span>
+<span>    <span class="va">db</span>,</span>
+<span>    <span class="st">"INSERT INTO keys (hash, owner) VALUES ($1, $2)"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="fu">hash_key</span><span class="op">(</span><span class="va">key</span><span class="op">)</span>, <span class="va">owner</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="va">key</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">find_owner</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">header</span> <span class="op">&lt;-</span> <span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html">%||%</a></span> <span class="st">""</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html">startsWith</a></span><span class="op">(</span><span class="va">header</span>, <span class="st">"Bearer "</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbGetQuery.html">dbGetQuery</a></span><span class="op">(</span></span>
+<span>      <span class="va">state</span><span class="op">$</span><span class="va">db</span>,</span>
+<span>      <span class="st">"SELECT owner FROM keys WHERE hash = $1"</span>,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="fu">hash_key</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/grep.html">sub</a></span><span class="op">(</span><span class="st">"^Bearer "</span>, <span class="st">""</span>, <span class="va">header</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span><span class="op">$</span><span class="va">owner</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">key_owners_only</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="fu">find_owner</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>error <span class="op">=</span> <span class="st">"Send a valid key"</span><span class="op">)</span>, status <span class="op">=</span> <span class="fl">401L</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="../reference/set_header.html">set_header</a></span><span class="op">(</span><span class="st">"WWW-Authenticate"</span>, <span class="st">"Bearer"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="co"># To end a key, delete its row. The next request with it gets a 401 response.</span></span>
+<span><span class="va">delete_keys</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu">DBI</span><span class="fu">::</span><span class="fu"><a href="https://dbi.r-dbi.org/reference/dbExecute.html">dbExecute</a></span><span class="op">(</span></span>
+<span>    <span class="va">state</span><span class="op">$</span><span class="va">db</span>,</span>
+<span>    <span class="st">"DELETE FROM keys WHERE owner = $1"</span>,</span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="fu">find_owner</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span>  <span class="cn">NULL</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_state.html">add_state</a></span><span class="op">(</span>db <span class="op">=</span> <span class="va">db</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/health"</span>, <span class="st">"ok"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
+<span>    <span class="st">"/me"</span>,</span>
+<span>    \<span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>owner <span class="op">=</span> <span class="fu">find_owner</span><span class="op">(</span><span class="va">req</span>, <span class="va">state</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>    layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">key_owners_only</span><span class="op">)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">key_owners_only</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="st">"/keys"</span>, <span class="va">delete_keys</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">key_owners_only</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/message.html">message</a></span><span class="op">(</span><span class="st">"Ann's key: "</span>, <span class="fu">create_key</span><span class="op">(</span><span class="va">db</span>, <span class="st">"ann"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
+  <p>
+    <a href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples/api-keys.R">View on GitHub</a>
+  </p>
+</main>
+</div>
+<dialog id="search" aria-label="Search">
+  <input type="search" class="input" placeholder="Search the documentation" aria-label="Search the documentation"/>
+  <ul></ul>
+</dialog>
+</body>
+</html>

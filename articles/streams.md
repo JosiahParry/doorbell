@@ -1,7 +1,8 @@
 # Streams and event channels
 
-``` r
+Send events to browsers as they happen, and large responses in parts.
 
+```r
 library(doorbell)
 
 page <- '<!doctype html>
@@ -34,7 +35,7 @@ serve(app, port = 8080)
 
 Open `http://127.0.0.1:8080` in two windows, and send an order:
 
-``` sh
+```sh
 curl localhost:8080/orders -d item=tea
 ```
 
@@ -43,27 +44,24 @@ It appears in both.
 ## Which one to use
 
 | You want to | Use |
-|----|----|
-| tell every client the same thing | [`event_channel()`](https://josiahparry.github.io/doorbell/reference/event_channel.md) |
-| send one client its own events, such as progress | [`stream_events()`](https://josiahparry.github.io/doorbell/reference/stream_events.md) |
-| send a large or endless response | [`stream_response()`](https://josiahparry.github.io/doorbell/reference/stream_response.md) |
-| receive messages from the client too | [WebSockets](https://josiahparry.github.io/doorbell/articles/websockets.md) |
+| --- | --- |
+| tell every client the same thing | `event_channel()` |
+| send one client its own events, such as progress | `stream_events()` |
+| send a large or endless response | `stream_response()` |
+| receive messages from the client too | [WebSockets](websockets.md) |
 
-Prefer events over WebSockets if only the server sends. A browser
-reconnects by itself, and the client can still send with ordinary
-requests.
+Prefer events over WebSockets if only the server sends.
+A browser reconnects by itself, and the client can still send with ordinary requests.
 
 ## Event channels
 
-Pass the channel to a route instead of a function. `publish()` sends an
-event to every client. R does that work once, and Rust delivers it,
-whether there is one client or ten thousand.
+Pass the channel to a route instead of a function.
+`publish()` sends an event to every client.
+R does that work once, and Rust delivers it, whether there is one client or ten thousand.
 
-You can publish from anywhere in the app: a handler, a timer, or the
-console.
+You can publish from anywhere in the app: a handler, a timer, or the console.
 
-``` r
-
+```r
 publish_time <- function() {
   orders$publish(format(Sys.time()), event = "time")
   later::later(publish_time, 1)
@@ -74,16 +72,14 @@ publish_time()
 A client that falls more than 256 events behind misses the oldest ones.
 `event_channel(capacity = 1000)` changes that number.
 
-A channel doesn’t keep old events. A client sees what you publish after
-it connects, so load the current values with an ordinary request first.
+A channel doesn't keep old events.
+A client sees what you publish after it connects, so load the current values with an ordinary request first.
 
 ## Events for one client
 
-[`stream_events()`](https://josiahparry.github.io/doorbell/reference/stream_events.md)
-calls your function with a `stream` for that client:
+`stream_events()` calls your function with a `stream` for that client:
 
-``` r
-
+```r
 show_progress <- function() {
   stream_events(function(stream) {
     step <- 0L
@@ -104,7 +100,7 @@ router() |>
   serve(port = 8080)
 ```
 
-``` sh
+```sh
 curl -N localhost:8080/progress
 #> event: progress
 #> data: {"step":1}
@@ -117,19 +113,14 @@ curl -N localhost:8080/progress
 #>
 ```
 
-Never wait with [`Sys.sleep()`](https://rdrr.io/r/base/Sys.sleep.html)
-in a stream, because it stops R for everybody. Schedule the next step
-with [`later::later()`](https://later.r-lib.org/reference/later.html),
-and stop when `stream$is_open()` is `FALSE`.
+Never wait with `Sys.sleep()` in a stream, because it stops R for everybody.
+Schedule the next step with `later::later()`, and stop when `stream$is_open()` is `FALSE`.
 
 ## Large responses
 
-[`stream_response()`](https://josiahparry.github.io/doorbell/reference/stream_response.md)
-sends bytes or text in parts, so R never keeps the whole response in
-memory:
+`stream_response()` sends bytes or text in parts, so R never keeps the whole response in memory:
 
-``` r
-
+```r
 export_rows <- function() {
   stream_response(content_type = "text/csv", function(stream) {
     row <- 0
@@ -152,10 +143,10 @@ router() |>
   serve(port = 8080)
 ```
 
-``` sh
+```sh
 curl -s localhost:8080/rows | wc -l | tr -d ' '
 #> 100000
 ```
 
-`stream$buffered()` counts the bytes that the client hasn’t received.
+`stream$buffered()` counts the bytes that the client hasn't received.
 Without that check, a slow client fills the memory of the server.

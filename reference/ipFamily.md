@@ -10,9 +10,9 @@ ipFamily(ip)
 
 ## Arguments
 
-- ip:
-
-  String. An IP address.
+|      |                        |
+|------|------------------------|
+| `ip` | String. An IP address. |
 
 ## Value
 
@@ -22,9 +22,6 @@ ipFamily(ip)
 
 ``` r
 ipFamily("127.0.0.1")
-#> [1] 4
 ipFamily("::1")
-#> [1] 6
 ipFamily("localhost")
-#> [1] -1
 ```

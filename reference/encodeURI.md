@@ -1,8 +1,8 @@
 # Encode and decode URLs
 
 These match the JavaScript functions with the same names. `encodeURI()`
-doesn't encode the characters that separate the parts of a URL, such as
-`/`, `?`, `&`, and `#`, and `decodeURI()` doesn't decode them.
+doesn't encode the characters that separate the parts of a URL, such as `/`,
+`⁠?⁠`, `&`, and `⁠#⁠`, and `decodeURI()` doesn't decode them.
 
 ## Usage
 
@@ -18,9 +18,9 @@ decodeURIComponent(value)
 
 ## Arguments
 
-- value:
-
-  Character vector.
+|         |                   |
+|---------|-------------------|
+| `value` | Character vector. |
 
 ## Value
 
@@ -30,9 +30,6 @@ A UTF-8 character vector.
 
 ``` r
 encodeURI("/caf\u00e9?x=a b")
-#> [1] "/caf%C3%A9?x=a%20b"
 encodeURIComponent("a/b")
-#> [1] "a%2Fb"
 decodeURIComponent("a%2Fb")
-#> [1] "a/b"
 ```

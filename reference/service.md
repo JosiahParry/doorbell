@@ -1,9 +1,8 @@
 # Process requests
 
-`service()` answers waiting requests, delivers WebSocket messages and
-runs [`later::later()`](https://later.r-lib.org/reference/later.html)
-callbacks. R does this by itself when the console is idle. Call
-`service()` when R is busy running your code.
+`service()` answers waiting requests, delivers WebSocket messages and runs
+[`later::later()`](https://rdrr.io/pkg/later/man/later.html) callbacks. R does this by itself when the console is idle.
+Call `service()` when R is busy running your code.
 
 ## Usage
 
@@ -15,23 +14,19 @@ interrupt()
 
 ## Arguments
 
-- timeoutMs:
+|  |  |
+|----|----|
+| `timeoutMs` | Number. Milliseconds to wait for a request. `0` or `Inf`
+processes requests until you call `interrupt()`, and `NA` doesn't wait. |
 
-  Number. Milliseconds to wait for a request. `0` or `Inf` processes
-  requests until you call `interrupt()`, and `NA` doesn't wait.
+## Details
+
+`interrupt()` makes `service(0)`, [`serve()`](serve.md) or [`runServer()`](runServer.md) return.
 
 ## Value
 
 `service()` returns `TRUE`, invisibly. `interrupt()` returns `NULL`,
 invisibly.
-
-## Details
-
-`interrupt()` makes `service(0)`,
-[`serve()`](https://josiahparry.github.io/doorbell/reference/serve.md)
-or
-[`runServer()`](https://josiahparry.github.io/doorbell/reference/runServer.md)
-return.
 
 ## Examples
 
@@ -39,7 +34,6 @@ return.
 server <- router() |>
   route_get("/", "Hello") |>
   serve(port = 0, block = FALSE)
-#> Serving on <http://127.0.0.1:46665>
 for (i in 1:3) {
   Sys.sleep(0.01)
   service(NA)

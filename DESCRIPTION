@@ -24,7 +24,7 @@ Imports:
     later (>= 1.4.1),
     promises,
     R6,
-    rlang (>= 1.1.0),
+    rlang (>= 1.2.0),
     stats,
     utils,
     yyjsonr

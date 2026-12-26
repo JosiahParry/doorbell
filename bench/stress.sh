@@ -3,12 +3,13 @@
 #   sh bench/stress.sh
 set -u
 
-PORT=18900
+PORT="${PORT:-18900}"
+DOORBELL_SOURCE="$(Rscript bench/build.R)"
+export DOORBELL_SOURCE
 URL="http://127.0.0.1:$PORT"
 TMP="$(mktemp -d)"
 trap 'pkill -f "server.R --args router $PORT" 2>/dev/null; rm -rf "$TMP"' EXIT
 
-R CMD INSTALL --no-test-load . >/dev/null 2>&1
 Rscript bench/server.R router "$PORT" service >/dev/null 2>&1 &
 until curl -s -o /dev/null "$URL/"; do sleep 0.2; done
 PID=$(pgrep -f "server.R --args router $PORT" | head -1)

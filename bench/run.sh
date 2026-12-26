@@ -6,7 +6,9 @@ set -eu
 
 N="${1:-20000}"
 C="${2:-32}"
-PORT=18765
+PORT="${PORT:-18765}"
+DOORBELL_SOURCE="$(Rscript bench/build.R)"
+export DOORBELL_SOURCE
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 head -c 10240 /dev/zero > "$TMP/body.bin"

@@ -5,6 +5,12 @@
 # requests); `later` spins the later event loop, which is what an idle R
 # console does.
 
+# run.sh and stress.sh set this to a build with optimizations.
+build <- Sys.getenv("DOORBELL_SOURCE")
+if (nzchar(build)) {
+  pkgload::load_all(build, compile = FALSE, quiet = TRUE)
+}
+
 args <- commandArgs(trailingOnly = TRUE)
 impl <- args[[1]]
 port <- as.integer(args[[2]])
@@ -43,17 +49,16 @@ app <- list(
 )
 
 if (impl == "router") {
-  text <- function(body) ns$response(body, content_type = "text/plain")
   news <- ns$event_channel(capacity = 4096L)
   app_router <- ns$router() |>
-    ns$route("GET", "/", function(req) text("Hello world!")) |>
+    ns$route("GET", "/", \() "Hello world!") |>
     ns$route("GET", "/header", function(req) {
       ua <- req$header("user-agent")
-      text(if (is.null(ua)) "none" else ua)
+      if (is.null(ua)) "none" else ua
     }) |>
-    ns$route("GET", "/big", function(req) text(payload)) |>
+    ns$route("GET", "/big", \() payload) |>
     ns$route("POST", "/echo", function(req) {
-      text(as.character(req$body_length()))
+      as.character(req$body_length())
     }) |>
     ns$route("GET", "/json", function(req) {
       ns$response(
@@ -64,12 +69,12 @@ if (impl == "router") {
     ns$route("GET", "/fixed", "Hello world!") |>
     ns$route("GET", "/news", news) |>
     ns$route("POST", "/publish", function(req) {
-      text(as.character(news$publish(rawToChar(req$body_raw()))))
+      as.character(news$publish(rawToChar(req$body_raw())))
     }) |>
     ns$route(
       "GET",
       "/hello-cached",
-      function(req) text("Hello world!"),
+      \() "Hello world!",
       cache = 60
     ) |>
     ns$route(

@@ -12,6 +12,7 @@ library(doorbell)
 library(basecoat)
 library(htmltools)
 
+# All visitors share these rows, so everybody sees what one person saves.
 cars <- data.frame(name = rownames(mtcars), mpg = mtcars$mpg, saved = FALSE)
 
 # The pieces of HTML ----------------------------------------------------------

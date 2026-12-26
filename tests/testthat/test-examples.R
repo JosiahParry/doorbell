@@ -28,6 +28,10 @@ test_that("api.R adds, finishes and deletes tasks", {
   expect_identical(ask(s, "/tasks/1", "DELETE")$status, 204L)
   expect_identical(ask(s, "/tasks/1")$status, 404L)
   expect_identical(ask(s, "/tasks", "POST", json, "{}")$status, 422L)
+  for (i in 2:11) {
+    ask(s, "/tasks", "POST", json, "{\"title\":\"Tea\"}")
+  }
+  expect_identical(yyjsonr::read_json_str(ask(s, "/tasks")$body)$id, 2:11)
 })
 
 test_that("chat.R serves the page and accepts messages", {
@@ -36,6 +40,8 @@ test_that("chat.R serves the page and accepts messages", {
   form <- c("content-type" = "application/x-www-form-urlencoded")
   expect_identical(ask(s, "/messages", "POST", form, "text=hi")$status, 204L)
   expect_identical(ask(s, "/messages", "POST", form, "a=1")$status, 400L)
+  two <- "text=a&text=b"
+  expect_identical(ask(s, "/messages", "POST", form, two)$status, 400L)
 })
 
 test_that("stream.R sends every row", {
@@ -61,6 +67,8 @@ test_that("sign-in.R lets members in", {
   r <- sign_in("rose")
   expect_identical(r$headers$location, "/sign-in?wrong=1")
   expect_null(r$headers$`set-cookie`)
+  json <- c("content-type" = "application/json")
+  expect_identical(ask(s, "/sign-in", "POST", json, "[1]")$status, 422L)
   r <- sign_in("tulip")
   expect_identical(r$headers$location, "/")
   cookie <- c(cookie = sub(";.*", "", r$headers$`set-cookie`))

@@ -10,7 +10,7 @@
 
 library(doorbell)
 
-tasks <- new.env()
+tasks <- list()
 next_id <- 1L
 
 # What the documentation shows. The handlers send the errors too.
@@ -27,7 +27,7 @@ find_task <- function(req) {
 }
 
 list_tasks <- function(req) {
-  all <- unname(mget(sort(ls(tasks)), envir = tasks))
+  all <- unname(tasks)
   if (identical(req$query$open, "true")) {
     all <- Filter(\(task) !task$done, all)
   }
@@ -40,7 +40,7 @@ add_task <- function(req) {
     abort_request(422L, no_title)
   }
   task <- list(id = next_id, title = body$title, done = FALSE)
-  assign(as.character(next_id), task, envir = tasks)
+  tasks[[as.character(next_id)]] <<- task
   next_id <<- next_id + 1L
   response(task, status = 201L) |>
     set_header("Location", paste0("/tasks/", task$id))
@@ -49,13 +49,13 @@ add_task <- function(req) {
 finish_task <- function(req) {
   task <- find_task(req)
   task$done <- TRUE
-  assign(req$params$id, task, envir = tasks)
+  tasks[[req$params$id]] <<- task
   task
 }
 
 delete_task <- function(req) {
   find_task(req)
-  rm(list = req$params$id, envir = tasks)
+  tasks[[req$params$id]] <<- NULL
 }
 
 show_error <- function(req, error) {

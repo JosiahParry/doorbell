@@ -48,7 +48,7 @@ find_conversation <- function(req) {
 # Keep the question, and send the HTML for it and for the answer to come.
 ask_question <- function(req) {
   conversation <- find_conversation(req)
-  text <- req$body$text
+  text <- if (is.list(req$body)) req$body$text
   if (!rlang::is_string(text) || !nzchar(text) || nchar(text) > 4000) {
     abort_request(422L, "Write a question of up to 4,000 characters.\n")
   }

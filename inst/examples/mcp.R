@@ -20,7 +20,7 @@ library(ellmer)
 
 # A model chooses the arguments, so check them.
 find_cars <- function(min_mpg) {
-  if (!is.numeric(min_mpg)) {
+  if (!is.numeric(min_mpg) || length(min_mpg) != 1) {
     stop("`min_mpg` must be a number")
   }
   cars <- rownames(mtcars)[mtcars$mpg >= min_mpg]

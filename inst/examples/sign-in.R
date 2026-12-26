@@ -44,7 +44,15 @@ find_user <- function(db, email, password) {
 
 # The only place that reads the user from the database.
 sign_in <- function(req, state) {
-  user <- find_user(state$db, req$body$email %||% "", req$body$password %||% "")
+  form <- req$body
+  if (
+    !is.list(form) ||
+      !rlang::is_string(form$email) ||
+      !rlang::is_string(form$password)
+  ) {
+    abort_request(422L)
+  }
+  user <- find_user(state$db, form$email, form$password)
   if (is.null(user)) {
     return(redirect("/sign-in?wrong=1", status = 303L))
   }

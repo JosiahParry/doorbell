@@ -47,7 +47,7 @@ chat <- event_channel()
 
 send_message <- function(req) {
   body <- req$body
-  if (!is.list(body) || is.null(body$text)) {
+  if (!is.list(body) || !rlang::is_string(body$text)) {
     abort_request(400L)
   }
   chat$publish(body$text)

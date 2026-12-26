@@ -22,6 +22,10 @@ read_upload <- function(req) {
     stop("Choose a file first.")
   }
   # An upload is a list of `name`, `type`, and `content`, a raw vector.
+  # R can't put a zero byte in a string, and text files have none.
+  if (any(file$content == 0)) {
+    stop("This is not a text file.")
+  }
   text <- rawToChar(file$content)
   if (!validUTF8(text)) {
     stop("Save the file as UTF-8.")

@@ -26,6 +26,8 @@ car_row <- function(i) {
       class = "flex justify-end",
       bc_button(
         if (car$saved) "Saved" else "Save",
+        # htmx keeps the focus on a new element with the same id.
+        id = paste0("save-", i),
         variant = if (car$saved) "secondary" else "outline",
         `hx-post` = paste0("/cars/", i, "/save"),
         `hx-target` = "closest tr",

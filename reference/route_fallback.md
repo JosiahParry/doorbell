@@ -33,4 +33,5 @@ router() |>
   route_fallback(\(req) response(paste("No page at", req$path()), 404L))
 #> <router>
 #>   GET    /  # fixed response
+#>   *      any other path  # fallback
 ```

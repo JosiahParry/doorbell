@@ -17,7 +17,33 @@ Use response() to choose the status, the headers, or the format."><meta property
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
-      <ul class="navbar-nav me-auto"><li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+      <ul class="navbar-nav me-auto"><li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
+  <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/get-started.html">Get started</a></li>
+    <li><a class="dropdown-item" href="../articles/routing.html">Routing and requests</a></li>
+    <li><a class="dropdown-item" href="../articles/responses.html">Responses and errors</a></li>
+    <li><a class="dropdown-item" href="../articles/layers-and-state.html">Layers and state</a></li>
+    <li><a class="dropdown-item" href="../articles/sessions.html">Sessions and sign-in</a></li>
+    <li><a class="dropdown-item" href="../articles/static-files.html">Static files</a></li>
+    <li><a class="dropdown-item" href="../articles/api-documentation.html">API documentation</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Send live data</h6></li>
+    <li><a class="dropdown-item" href="../articles/streams.html">Streams and event channels</a></li>
+    <li><a class="dropdown-item" href="../articles/websockets.html">WebSockets</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Keep it fast</h6></li>
+    <li><a class="dropdown-item" href="../articles/async.html">Async work</a></li>
+    <li><a class="dropdown-item" href="../articles/caching.html">Caching and speed</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Test and deploy</h6></li>
+    <li><a class="dropdown-item" href="../articles/testing.html">Test an app</a></li>
+    <li><a class="dropdown-item" href="../articles/deploy.html">Deploy an app</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Coming from other packages</h6></li>
+    <li><a class="dropdown-item" href="../articles/other-frameworks.html">Run other frameworks</a></li>
+    <li><a class="dropdown-item" href="../articles/from-plumber.html">Coming from plumber</a></li>
+  </ul></li>
+<li class="active nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
 <li class="nav-item"><a class="external-link nav-link" href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples">Examples</a></li>
 <li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
       </ul><ul class="navbar-nav"><li class="nav-item"><form class="form-inline" role="search">
@@ -116,7 +142,8 @@ the body, or from the extension of a file.</p></dd>
 <p>With one, doorbell writes the body in that format. It can write JSON and
 HTML, and what you add with <code><a href="register_content_type.html">register_content_type()</a></code>. It sends text and raw
 vectors as they are, so you can also write the body yourself. In JSON, a
-vector of length one is a single value. Use <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">I()</a></code> to make it an array.</p>
+vector of length one is a single value. Use <code><a href="https://rdrr.io/r/base/AsIs.html" class="external-link">base::I()</a></code> to make it an array.
+<code>1L</code> becomes <code>1</code>, and <code>1</code> becomes <code>1.0</code>. A data frame loses its row names.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

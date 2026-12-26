@@ -77,7 +77,9 @@ HTML, and what you add with
 [`register_content_type()`](https://josiahparry.github.io/doorbell/reference/register_content_type.md).
 It sends text and raw vectors as they are, so you can also write the
 body yourself. In JSON, a vector of length one is a single value. Use
-[`I()`](https://rdrr.io/r/base/AsIs.html) to make it an array.
+[`base::I()`](https://rdrr.io/r/base/AsIs.html) to make it an array.
+`1L` becomes `1`, and `1` becomes `1.0`. A data frame loses its row
+names.
 
 ## See also
 

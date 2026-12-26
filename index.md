@@ -59,7 +59,7 @@ create_user <- function(req) {
 }
 ```
 
-A form can carry files. Each one is a list of `name`, `type` and
+A form can include files. Each one is a list of `name`, `type` and
 `content`:
 
 ``` r
@@ -68,13 +68,18 @@ router() |>
   route_post("/files", function(req) {
     report <- req$body$report
     list(name = report$name, bytes = length(report$content))
-  })
+  }) |>
+  serve(port = 8080)
 ```
 
 ``` sh
+printf 'month,total\nMay,12\n' > sales.csv
 curl localhost:8080/files -F report=@sales.csv
-#> {"name":"sales.csv","bytes":2048}
+#> {"name":"sales.csv","bytes":19}
 ```
+
+Add `add_openapi("My API")` for a page at `/docs` that documents the
+routes, and an OpenAPI document for other tools.
 
 ## Cache a slow handler
 
@@ -146,7 +151,7 @@ gives handlers and layers values such as a database connection, in
 ``` r
 
 members_only <- function(req) {
-  if (is.null(req$session$user_id)) redirect("/sign-in")
+  if (is.null(req$session$user)) redirect("/sign-in")
 }
 
 sign_in <- function(req, state) {
@@ -154,12 +159,11 @@ sign_in <- function(req, state) {
   if (is.null(user)) {
     return(redirect("/sign-in?wrong=1"))
   }
-  redirect("/account") |> set_session(user_id = user$id)
+  redirect("/account") |> set_session(user = user[c("id", "name")])
 }
 
-account <- function(req, state) {
-  user <- find_user(state$db, req$session$user_id)
-  paste("Hello,", user$name)
+account <- function(req) {
+  paste("Hello,", req$session$user$name)
 }
 
 router() |>
@@ -171,8 +175,17 @@ router() |>
   serve()
 ```
 
-`find_user()` and `check_password()` are yours to write. `sign-in.R` in
-the examples is a complete app.
+The page with the form at `/sign-in`, the connection `db`, and
+`check_password()` are yours to write. `sign-in.R` in the examples is a
+complete app.
+
+The app reads the user once, at sign-in, and the session remembers them.
+A session can’t be revoked, so look the user up again where that
+matters, such as in a layer for admin pages.
+
+[`add_oidc()`](https://josiahparry.github.io/doorbell/reference/add_oidc.md)
+signs people in with Google, Okta, Keycloak, and other identity
+providers.
 
 ## Run an app you already have
 
@@ -204,7 +217,16 @@ process:
 | Static file             | 25,000 |            136,400 |         138,700 |
 | Cached response         |        |                    |         135,400 |
 
-`bench/run.sh` runs these measurements.
+`IMPLS='httpuv doorbell router' sh bench/run.sh` runs these
+measurements, except the cached response.
+
+## Learn more
+
+The [guides](https://josiahparry.github.io/doorbell/articles/index.html)
+explain each part, from [Get
+started](https://josiahparry.github.io/doorbell/articles/get-started.html)
+to [Deploy an
+app](https://josiahparry.github.io/doorbell/articles/deploy.html).
 
 ## Examples
 

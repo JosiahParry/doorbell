@@ -39,7 +39,7 @@ return.
 server <- router() |>
   route_get("/", "Hello") |>
   serve(port = 0, block = FALSE)
-#> Serving on <http://127.0.0.1:38747>
+#> Serving on <http://127.0.0.1:44513>
 for (i in 1:3) {
   Sys.sleep(0.01)
   service(NA)

@@ -43,4 +43,5 @@ router() |>
   route_get("/cars/{name}", \(req, state) state$cars[req$params$name, ])
 #> <router>
 #>   GET    /cars/{name}
+#>   + state: cars
 ```

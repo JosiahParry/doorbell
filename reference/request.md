@@ -43,7 +43,10 @@ doorbell reads a part of it when you ask for it.
 The `Content-Type` decides what `req$body` is:
 
 - JSON: the R object from
-  [`yyjsonr::read_json_raw()`](https://coolbutuseless.github.io/package/yyjsonr/reference/read_json_raw.html)
+  [`yyjsonr::read_json_raw()`](https://coolbutuseless.github.io/package/yyjsonr/reference/read_json_raw.html).
+  An object is a named list, an array of numbers or strings is a vector,
+  and an array of objects is a data frame. `$` fails on a vector, so
+  check `is.list(req$body)` first.
 
 - a form: a named list. A text field is a string, and a repeated field
   is a longer vector. A file is a list of `name`, `type` and `content`,

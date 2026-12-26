@@ -54,4 +54,5 @@ router() |>
   set_error_handler(show_error)
 #> <router>
 #>   GET    /
+#>   + error handler
 ```

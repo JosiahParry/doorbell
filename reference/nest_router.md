@@ -40,7 +40,7 @@ routes see the one from `other`.
 ``` r
 users <- router() |>
   route_get("/", \() list("ann", "ben")) |>
-  route_get("/{id}", \(id) list(id = id))
+  route_get("/{id}", \(req) list(id = req$params$id))
 
 # Answers /users and /users/7
 router() |> nest_router("/users", users)

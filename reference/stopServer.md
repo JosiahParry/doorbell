@@ -33,7 +33,7 @@ listServers()
 
 ``` r
 server <- router() |> serve(port = 0, block = FALSE)
-#> Serving on <http://127.0.0.1:45175>
+#> Serving on <http://127.0.0.1:38903>
 length(listServers())
 #> [1] 1
 stopServer(server)

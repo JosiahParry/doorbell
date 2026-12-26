@@ -150,5 +150,5 @@ check_token <- function(req) {
 router() |>
   route_get("/report", \() mtcars, layers = list(check_token))
 #> <router>
-#>   GET    /report
+#>   GET    /report  # 1 layer
 ```

@@ -1,6 +1,23 @@
 <urlset xmlns = 'http://www.sitemaps.org/schemas/sitemap/0.9'>
 <url><loc>https://josiahparry.github.io/doorbell/404.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/AGENTS.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/LICENSE-text.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/api-documentation.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/async.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/caching.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/deploy.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/from-plumber.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/get-started.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/index.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/layers-and-state.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/other-frameworks.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/responses.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/routing.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/sessions.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/static-files.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/streams.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/testing.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/articles/websockets.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/authors.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/index.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/news/index.html</loc></url>

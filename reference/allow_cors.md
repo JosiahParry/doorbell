@@ -58,4 +58,5 @@ router() |>
   allow_cors("https://example.com")
 #> <router>
 #>   GET    /cars
+#>   + CORS for https://example.com
 ```

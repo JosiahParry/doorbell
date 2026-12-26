@@ -44,6 +44,14 @@ rebuild_site <- function(repository) {
   message("Building the site for ", repository)
 }
 
+# An error in later::later() stops the server, so catch it.
+try_rebuild <- function(repository) {
+  tryCatch(
+    rebuild_site(repository),
+    error = \(e) message("The build failed: ", conditionMessage(e))
+  )
+}
+
 # Answer first and work later, because senders give up after a few seconds.
 receive_event <- function(req) {
   body <- req$body
@@ -51,7 +59,7 @@ receive_event <- function(req) {
   if (!rlang::is_string(repository)) {
     abort_request(422L, list(error = "`repository.name` is missing"))
   }
-  later::later(\() rebuild_site(repository))
+  later::later(\() try_rebuild(repository))
   response(list(status = "accepted"), status = 202L)
 }
 

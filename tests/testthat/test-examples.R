@@ -203,7 +203,8 @@ test_that("jobs.R reports the progress of a job", {
 test_that("webhook.R checks the signature", {
   skip_if_not_installed("openssl")
   withr::local_envvar(WEBHOOK_SECRET = "tulip")
-  s <- local_app(load_example("webhook"))
+  app <- load_example("webhook")
+  s <- local_app(app)
   send <- function(body, signed = body, key = "tulip") {
     hash <- paste(openssl::sha256(charToRaw(signed), key = key), collapse = "")
     signature <- c("x-hub-signature-256" = paste0("sha256=", hash))
@@ -211,6 +212,9 @@ test_that("webhook.R checks the signature", {
   }
   body <- "{\"repository\":{\"name\":\"doorbell\"}}"
   expect_message(expect_identical(send(body)$status, 202L), "doorbell")
+  env <- environment(app$routes[[1]]$handler)
+  env$rebuild_site <- \(repository) stop("no disk space")
+  expect_message(send(body), "no disk space")
   expect_identical(send(body, key = "rose")$status, 401L)
   expect_identical(send(body, signed = "{}")$status, 401L)
   expect_identical(send("{}")$status, 422L)

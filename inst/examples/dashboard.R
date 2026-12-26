@@ -25,13 +25,19 @@ measure <- function(last) {
 # The last minute, so that a new visitor sees a full chart at once.
 history <- list(list(orders = 40, wait = 12, stock = 500))
 
+# An error in later::later() stops the server, so catch it and try again after
+# a second.
 update <- function() {
+  tryCatch(send_numbers(), error = \(e) message(conditionMessage(e)))
+  later::later(update, 1)
+}
+
+send_numbers <- function() {
   history <<- tail(c(history, list(measure(history[[length(history)]]))), 60)
   updates$publish(lapply(
     c(orders = "orders", wait = "wait", stock = "stock"),
     \(name) I(vapply(history, `[[`, 0, name))
   ))
-  later::later(update, 1)
 }
 update()
 

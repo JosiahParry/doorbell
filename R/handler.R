@@ -253,8 +253,16 @@ error_reply <- function(error, place = "a handler") {
   response("500 Internal Server Error\n", status = 500L)
 }
 
+# What response() gives a list.
+json_header <- list(`Content-Type` = "application/json")
+
 # Send whatever a handler returned.
 reply <- function(ptr, value, handler, params) {
+  # The same as `as_response()` for a list, without the response in between.
+  if (is.list(value) && !is.object(value) && length(handler$types) == 0L) {
+    .Call(wrap__HttpRequest__send, ptr, 200L, json_header, write_json(value))
+    return(invisible())
+  }
   if (
     is.object(value) ||
       !(is.character(value) || is.raw(value)) ||

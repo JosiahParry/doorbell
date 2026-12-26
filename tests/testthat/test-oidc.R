@@ -163,6 +163,13 @@ test_that("a refusal by the provider signs nobody in", {
     "invalid_scope"
   )
   expect_identical(r$status, 502L)
+  # A visitor can't write their own line in the log.
+  path <- start(s, jar, provider)
+  expect_message(
+    browse(s, sub("code=[^&]*", "error=a%0Adoorbell:%20b", path), jar),
+    "sign-in: a\\ndoorbell: b",
+    fixed = TRUE
+  )
   provider$fail <- "invalid_client"
   expect_message(r <- browse(s, path, jar), "invalid_client")
   expect_identical(r$status, 500L)

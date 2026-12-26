@@ -121,7 +121,8 @@ add_oidc <- function(
       return(redirect(after_sign_out) |> set_session(oidc = NULL))
     }
     if (!is_string(req$query$code)) {
-      message("doorbell: the provider refused a sign-in: ", error)
+      # The visitor can change it, so it can't start a new line in the log.
+      message("doorbell: the provider refused a sign-in: ", encodeString(error))
       abort_request(502L, "The provider refused the sign-in.\n")
     }
 

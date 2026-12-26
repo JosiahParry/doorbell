@@ -9,6 +9,8 @@
 
 ## New features
 
+* Start apps from a _server.yml file.
+* Print the URL and open the browser from serve().
 * Add add_oidc() to sign people in with OpenID Connect.
 
 ## Bug fixes

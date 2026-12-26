@@ -1,4 +1,4 @@
-# Sign in with OpenID Connect: the authorization code flow with PKCE.
+# Sign in with OpenID Connect. add_oidc() does the work.
 #
 # In a copy of this folder, start Keycloak, which is an identity provider:
 #
@@ -12,135 +12,16 @@
 # For another provider, set OIDC_ISSUER and OIDC_CLIENT_ID, and register
 # http://127.0.0.1:8000/callback there as a redirect URL.
 #
-# The packages: install.packages(c("httr2", "jose", "openssl")) and
+# The packages: install.packages(c("httr2", "jose")) and
 # pak::pak("ricochet-rs/basecoat").
 
 library(doorbell)
 library(basecoat)
 library(htmltools)
 
-app_url <- Sys.getenv("APP_URL", "http://127.0.0.1:8000")
-issuer <- Sys.getenv("OIDC_ISSUER", "http://127.0.0.1:8180/realms/doorbell")
-client_id <- Sys.getenv("OIDC_CLIENT_ID", "doorbell-example")
-callback_url <- paste0(app_url, "/callback")
-
-# The provider ----------------------------------------------------------------
-
-# Send a request, and read the JSON in the answer. httr2 turns an error status
-# into an R error.
-fetch_json <- function(request) {
-  httr2::req_perform(request) |>
-    httr2::resp_body_raw() |>
-    yyjsonr::read_json_raw(arr_of_objs_to_df = FALSE)
-}
-
-# The provider describes its URLs in this document.
-provider <- httr2::request(issuer) |>
-  httr2::req_url_path_append(".well-known/openid-configuration") |>
-  fetch_json()
-stopifnot(identical(provider$issuer, issuer))
-
-# 256 random bits, in the characters that a URL can have.
-random_text <- function() {
-  jose::base64url_encode(openssl::rand_bytes(32))
-}
-
-# The claims in an ID token, once its signature and contents are right.
-check_id_token <- function(token, nonce) {
-  key_id <- jose::jwt_split(token)$header$kid
-  keys <- fetch_json(httr2::request(provider$jwks_uri))$keys
-  key <- Filter(\(key) identical(key$kid, key_id), keys)
-  if (length(key) != 1) {
-    stop("The provider has no key ", key_id)
-  }
-  # This also refuses an expired token.
-  claims <- jose::jwt_decode_sig(token, jose::read_jwk(key[[1]]))
-  stopifnot(
-    identical(claims$iss, issuer),
-    client_id %in% claims$aud,
-    is.null(claims$azp) || identical(claims$azp, client_id),
-    identical(claims$nonce, nonce)
-  )
-  claims
-}
-
-# Signing in and out ----------------------------------------------------------
-
-# PKCE: the provider gets the hash of `verifier` now, and `verifier` itself in
-# finish_sign_in(). Someone who steals the code from the callback URL can't use
-# it, because only this browser's encrypted session has `verifier`.
-sign_in <- function() {
-  pkce <- httr2::oauth_flow_auth_code_pkce()
-  state <- random_text()
-  nonce <- random_text()
-  url <- httr2::url_modify_query(
-    provider$authorization_endpoint,
-    response_type = "code",
-    client_id = client_id,
-    redirect_uri = callback_url,
-    scope = "openid profile email",
-    state = state,
-    nonce = nonce,
-    code_challenge = pkce$challenge,
-    code_challenge_method = pkce$method
-  )
-  redirect(url) |>
-    clear_session() |>
-    set_session(verifier = pkce$verifier, state = state, nonce = nonce)
-}
-
-finish_sign_in <- function(req) {
-  started <- req$session
-  # `state` proves that this browser started the sign-in.
-  if (is.null(started$state) || !identical(req$query$state, started$state)) {
-    abort_request(400L, "This sign-in expired. Go back and try again.\n")
-  }
-  # Such as when someone presses Cancel.
-  if (is.null(req$query$code)) {
-    return(redirect("/") |> clear_session())
-  }
-  tokens <- httr2::request(provider$token_endpoint) |>
-    httr2::req_body_form(
-      grant_type = "authorization_code",
-      code = req$query$code,
-      redirect_uri = callback_url,
-      client_id = client_id,
-      code_verifier = started$verifier
-    ) |>
-    fetch_json()
-  check_id_token(tokens$id_token, started$nonce)
-  redirect("/profile") |>
-    clear_session() |>
-    set_session(id_token = tokens$id_token)
-}
-
-# This ends the session here, and at the provider if it has a URL for that.
-sign_out <- function(req) {
-  if (is.null(provider$end_session_endpoint)) {
-    return(redirect("/", status = 303L) |> clear_session())
-  }
-  url <- httr2::url_modify_query(
-    provider$end_session_endpoint,
-    client_id = client_id,
-    id_token_hint = req$session$id_token,
-    post_logout_redirect_uri = paste0(app_url, "/")
-  )
-  redirect(url, status = 303L) |>
-    clear_session()
-}
-
-# Claims about the person who is signed in, or NULL. finish_sign_in() checked
-# the token, and nobody can change an encrypted session.
-current_user <- function(req) {
-  token <- req$session$id_token
-  if (!is.null(token)) jose::jwt_split(token)$payload
-}
-
 signed_in_only <- function(req) {
-  if (is.null(current_user(req))) redirect("/sign-in")
+  if (is.null(req$session$user)) redirect("/sign-in")
 }
-
-# The pages -------------------------------------------------------------------
 
 user_avatar <- function(user, size = "default") {
   name <- user$name %||% user$sub
@@ -153,7 +34,7 @@ user_avatar <- function(user, size = "default") {
 }
 
 page <- function(req, title, ...) {
-  user <- current_user(req)
+  user <- req$session$user
   path <- req$path()
   account <- if (is.null(user)) {
     tags$a(class = "btn", href = "/sign-in", "Sign in")
@@ -185,7 +66,7 @@ page <- function(req, title, ...) {
 }
 
 landing <- function(req) {
-  user <- current_user(req)
+  user <- req$session$user
   page(
     req,
     "Home",
@@ -208,7 +89,7 @@ landing <- function(req) {
 }
 
 profile <- function(req) {
-  user <- current_user(req)
+  user <- req$session$user
   rows <- lapply(names(user), function(name) {
     value <- user[[name]]
     if (name %in% c("exp", "iat", "auth_time")) {
@@ -216,7 +97,10 @@ profile <- function(req) {
     }
     tags$tr(
       tags$td(tags$code(name)),
-      tags$td(class = "break-all", paste(unlist(value), collapse = ", "))
+      tags$td(
+        style = "white-space: normal; word-break: break-all",
+        paste(unlist(value), collapse = ", ")
+      )
     )
   })
   page(
@@ -245,11 +129,14 @@ profile <- function(req) {
 
 app <- router() |>
   add_sessions() |>
+  add_oidc(
+    issuer = Sys.getenv("OIDC_ISSUER", "http://127.0.0.1:8180/realms/doorbell"),
+    client_id = Sys.getenv("OIDC_CLIENT_ID", "doorbell-example"),
+    app_url = "http://127.0.0.1:8000",
+    after_sign_in = "/profile"
+  ) |>
   route_get("/", landing) |>
   route_get("/profile", profile, layers = list(signed_in_only)) |>
-  route_get("/sign-in", sign_in) |>
-  route_get("/callback", finish_sign_in) |>
-  route_post("/sign-out", sign_out, layers = list(signed_in_only)) |>
   route_static("/images", "images") |>
   route_static("/basecoat", system.file("basecoat", package = "basecoat"))
 

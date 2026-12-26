@@ -11,3 +11,6 @@ tests/testthat/testthat-problems.rds
 .Rproj.user
 .Rhistory
 /docs/
+.vale/*
+!.vale/Ricochet/
+!.vale/config/

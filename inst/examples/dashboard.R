@@ -25,8 +25,7 @@ measure <- function(last) {
 # The last minute, so that a new visitor sees a full chart at once.
 history <- list(list(orders = 40, wait = 12, stock = 500))
 
-# An error in later::later() stops the server, so catch it and try again after
-# a second.
+# Catch an error, so that the next update still comes a second later.
 update <- function() {
   tryCatch(send_numbers(), error = \(e) message(conditionMessage(e)))
   later::later(update, 1)

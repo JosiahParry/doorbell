@@ -17,39 +17,29 @@ impl Gzipped {
     pub fn get(&self, body: &Bytes, content_type: Option<&str>) -> Option<&Bytes> {
         self.0
             .get_or_init(|| {
-                if body.len() < MIN_BYTES || !compressible(content_type) {
+                if body.len() < MIN_BYTES {
                     return None;
                 }
-                gzip(body).ok()
+                let ct = content_type.unwrap_or_default().to_ascii_lowercase();
+                let is_compressed = ct.starts_with("image/")
+                    || ct.starts_with("video/")
+                    || ct.starts_with("audio/")
+                    || ct.starts_with("font/woff")
+                    || ct.starts_with("text/event-stream")
+                    || ct.contains("zip")
+                    || ct.contains("compressed");
+                if is_compressed && !ct.starts_with("image/svg") {
+                    return None;
+                }
+                let mut enc = flate2::write::GzEncoder::new(
+                    Vec::with_capacity(body.len() / 3),
+                    flate2::Compression::default(),
+                );
+                enc.write_all(body).ok()?;
+                enc.finish().ok().map(Bytes::from)
             })
             .as_ref()
     }
-}
-
-fn gzip(body: &[u8]) -> std::io::Result<Bytes> {
-    let mut enc = flate2::write::GzEncoder::new(
-        Vec::with_capacity(body.len() / 3),
-        flate2::Compression::default(),
-    );
-    enc.write_all(body)?;
-    Ok(Bytes::from(enc.finish()?))
-}
-
-fn compressible(content_type: Option<&str>) -> bool {
-    let Some(ct) = content_type else {
-        return true;
-    };
-    let ct = ct.to_ascii_lowercase();
-    if ct.starts_with("image/svg") {
-        return true;
-    }
-    !(ct.starts_with("image/")
-        || ct.starts_with("video/")
-        || ct.starts_with("audio/")
-        || ct.starts_with("font/woff")
-        || ct.starts_with("text/event-stream")
-        || ct.contains("zip")
-        || ct.contains("compressed"))
 }
 
 /// Does the request accept gzip?

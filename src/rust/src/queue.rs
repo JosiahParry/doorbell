@@ -4,12 +4,9 @@
 //! task writes one byte per burst of events to a socket, the "doorbell", that
 //! `later::later_fd()` watches.
 
-use std::{
-    sync::{
-        atomic::{fence, AtomicBool, Ordering},
-        Arc, Mutex, OnceLock,
-    },
-    time::Duration,
+use std::sync::{
+    atomic::{fence, AtomicBool, Ordering},
+    Arc, Mutex, OnceLock,
 };
 
 use tokio::{
@@ -17,11 +14,7 @@ use tokio::{
     sync::{mpsc, Notify},
 };
 
-use crate::{
-    request::RequestInner,
-    runtime::{lock, runtime},
-    ws::WsConn,
-};
+use crate::{request::RequestInner, runtime::runtime, ws::WsConn};
 
 pub enum Event {
     /// Headers arrived and the app wants to see them before the body.
@@ -76,22 +69,6 @@ pub enum Event {
     },
 }
 
-impl Event {
-    /// The client of a read-only request left before R started on it.
-    pub fn is_abandoned(&self) -> bool {
-        match self {
-            Event::Headers { req, .. }
-            | Event::Request { req, .. }
-            | Event::Full { req, .. }
-            | Event::Route { req, .. } => {
-                let waits = lock(&req.reply).as_ref().is_some_and(|tx| !tx.is_closed());
-                req.method.is_safe() && !waits
-            }
-            _ => false,
-        }
-    }
-}
-
 pub enum WsPayload {
     Text(String),
     Binary(bytes::Bytes),
@@ -104,13 +81,13 @@ type BellStream = tokio::net::TcpStream;
 
 pub struct Events {
     tx: mpsc::UnboundedSender<Event>,
-    rx: Mutex<mpsc::UnboundedReceiver<Event>>,
-    notify: Arc<Notify>,
-    bell: BellStream,
+    pub rx: Mutex<mpsc::UnboundedReceiver<Event>>,
+    pub notify: Arc<Notify>,
+    pub bell: BellStream,
     /// R is blocked on the channel, so the doorbell is not needed.
-    waiting: AtomicBool,
+    pub waiting: AtomicBool,
     /// The doorbell may hold unread bytes.
-    rung: Arc<AtomicBool>,
+    pub rung: Arc<AtomicBool>,
 }
 
 static EVENTS: OnceLock<Events> = OnceLock::new();
@@ -124,7 +101,18 @@ pub fn events() -> std::io::Result<&'static Events> {
     let rt = runtime()?;
     let (tx, rx) = mpsc::unbounded_channel();
     let notify = Arc::new(Notify::new());
-    let (bell_read, mut bell_write) = rt.block_on(bell_pair())?;
+    #[cfg(unix)]
+    let pair = async { tokio::net::UnixStream::pair() };
+    #[cfg(windows)]
+    let pair = async {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+        let addr = listener.local_addr()?;
+        let (w, r) = tokio::join!(tokio::net::TcpStream::connect(addr), listener.accept());
+        let w = w?;
+        w.set_nodelay(true)?;
+        Ok::<_, std::io::Error>((r?.0, w))
+    };
+    let (bell_read, mut bell_write) = rt.block_on(pair)?;
     let n = notify.clone();
     let rung = Arc::new(AtomicBool::new(false));
     let r = rung.clone();
@@ -150,21 +138,6 @@ pub fn events() -> std::io::Result<&'static Events> {
         .ok_or_else(|| std::io::Error::other("event channel unavailable"))
 }
 
-#[cfg(unix)]
-async fn bell_pair() -> std::io::Result<(BellStream, BellStream)> {
-    tokio::net::UnixStream::pair()
-}
-
-#[cfg(windows)]
-async fn bell_pair() -> std::io::Result<(BellStream, BellStream)> {
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    let addr = listener.local_addr()?;
-    let (w, r) = tokio::join!(tokio::net::TcpStream::connect(addr), listener.accept());
-    let w = w?;
-    w.set_nodelay(true)?;
-    Ok((r?.0, w))
-}
-
 /// Send an event to R. Callable from any thread. Returns `false` if the
 /// channel was never created (no server has started).
 pub fn send(ev: Event) -> bool {
@@ -179,89 +152,5 @@ pub fn send(ev: Event) -> bool {
             true
         }
         _ => false,
-    }
-}
-
-/// Under load the next event usually arrives within microseconds; catching
-/// it here is far cheaper than parking the thread and being woken.
-///
-/// `DOORBELL_SPIN_US` sets for how many microseconds. The default is long
-/// enough to catch the next message of a WebSocket conversation.
-fn spin_recv(rx: &mut mpsc::UnboundedReceiver<Event>) -> Option<Event> {
-    static SPIN: OnceLock<Duration> = OnceLock::new();
-    let spin_for = *SPIN.get_or_init(|| {
-        let us = std::env::var("DOORBELL_SPIN_US")
-            .ok()
-            .and_then(|s| s.parse::<u64>().ok())
-            .unwrap_or(200);
-        Duration::from_micros(us)
-    });
-    if spin_for.is_zero() {
-        return None;
-    }
-    let start = std::time::Instant::now();
-    while start.elapsed() < spin_for {
-        if let Ok(ev) = rx.try_recv() {
-            return Some(ev);
-        }
-        std::hint::spin_loop();
-    }
-    None
-}
-
-impl Events {
-    /// Take up to `max` events, waiting up to `timeout` for the first one.
-    /// Runs on R's main thread.
-    pub fn take(&self, timeout: Duration, max: usize) -> Vec<Event> {
-        if self.rung.swap(false, Ordering::AcqRel) {
-            let mut buf = [0u8; 256];
-            while self.bell.try_read(&mut buf).is_ok_and(|n| n > 0) {}
-        }
-        let mut rx = lock(&self.rx);
-        let mut out = Vec::new();
-        let first = match rx.try_recv() {
-            Ok(ev) => Some(ev),
-            Err(_) if timeout.is_zero() => None,
-            Err(_) => spin_recv(&mut rx).or_else(|| {
-                self.waiting.store(true, Ordering::Release);
-                let ev = runtime().ok().and_then(|rt| {
-                    rt.block_on(async {
-                        tokio::time::timeout(timeout, rx.recv())
-                            .await
-                            .ok()
-                            .flatten()
-                    })
-                });
-                self.waiting.store(false, Ordering::Release);
-                fence(Ordering::SeqCst);
-                ev.or_else(|| rx.try_recv().ok())
-            }),
-        };
-        match first {
-            Some(ev) => out.push(ev),
-            None => return out,
-        }
-        while out.len() < max {
-            match rx.try_recv() {
-                Ok(ev) => out.push(ev),
-                Err(_) => break,
-            }
-        }
-        if !rx.is_empty() {
-            self.notify.notify_one();
-        }
-        out
-    }
-
-    #[cfg(unix)]
-    pub fn bell_fd(&self) -> i32 {
-        use std::os::fd::AsRawFd;
-        self.bell.as_raw_fd()
-    }
-
-    #[cfg(windows)]
-    pub fn bell_fd(&self) -> i32 {
-        use std::os::windows::io::AsRawSocket;
-        self.bell.as_raw_socket() as i32
     }
 }

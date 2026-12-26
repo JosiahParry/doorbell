@@ -43,26 +43,6 @@ fn map_strings(x: Strings, f: impl Fn(&str) -> String) -> Strings {
         .collect()
 }
 
-/// Decode everything except escapes of reserved characters, which
-/// `decodeURI` must leave as they are.
-fn decode_keep_reserved(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut start = 0;
-    for (i, _) in s.match_indices('%') {
-        let reserved = s
-            .get(i + 1..i + 3)
-            .and_then(|h| u8::from_str_radix(h, 16).ok())
-            .is_some_and(|b| RESERVED.contains(&b));
-        if reserved && i >= start {
-            out.push_str(&percent_decode_str(&s[start..i]).decode_utf8_lossy());
-            out.push_str(&s[i..i + 3]);
-            start = i + 3;
-        }
-    }
-    out.push_str(&percent_decode_str(&s[start..]).decode_utf8_lossy());
-    out
-}
-
 fn is_ascii(text: &Robj) -> bool {
     text.as_str_iter().is_none_or(|mut v| v.all(str::is_ascii))
 }
@@ -178,7 +158,24 @@ fn encode_uri_component(value: Strings) -> Strings {
 /// @noRd
 #[extendr]
 fn decode_uri(value: Strings) -> Strings {
-    map_strings(value, decode_keep_reserved)
+    map_strings(value, |s| {
+        // Escapes of reserved characters stay as they are.
+        let mut out = String::with_capacity(s.len());
+        let mut start = 0;
+        for (i, _) in s.match_indices('%') {
+            let reserved = s
+                .get(i + 1..i + 3)
+                .and_then(|h| u8::from_str_radix(h, 16).ok())
+                .is_some_and(|b| RESERVED.contains(&b));
+            if reserved && i >= start {
+                out.push_str(&percent_decode_str(&s[start..i]).decode_utf8_lossy());
+                out.push_str(&s[i..i + 3]);
+                start = i + 3;
+            }
+        }
+        out.push_str(&percent_decode_str(&s[start..]).decode_utf8_lossy());
+        out
+    })
 }
 
 /// Expects UTF-8 input; see `decodeURIComponent()` in R/utils.R.

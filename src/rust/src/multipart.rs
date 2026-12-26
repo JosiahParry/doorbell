@@ -11,60 +11,6 @@ struct Part<'a> {
     content: &'a [u8],
 }
 
-/// `None` if the body doesn't follow the format.
-fn parse_parts<'a>(body: &'a [u8], boundary: &str) -> Option<Vec<Part<'a>>> {
-    let opening = format!("--{boundary}");
-    let delimiter = format!("\r\n{opening}");
-    let start = if body.starts_with(opening.as_bytes()) {
-        opening.len()
-    } else {
-        memmem::find(body, delimiter.as_bytes())? + delimiter.len()
-    };
-    let mut rest = &body[start..];
-    let mut parts = Vec::new();
-    while !rest.starts_with(b"--") {
-        let line = memmem::find(rest, b"\r\n")?;
-        if !rest[..line].iter().all(|b| b" \t".contains(b)) {
-            return None;
-        }
-        // Keeps the line break, so that a part without headers also ends with
-        // an empty line.
-        rest = &rest[line..];
-        let head = memmem::find(rest, b"\r\n\r\n")?;
-        let content = &rest[head + 4..];
-        let end = memmem::find(content, delimiter.as_bytes())?;
-        let mut part = parse_head(std::str::from_utf8(&rest[..head]).ok()?)?;
-        part.content = &content[..end];
-        parts.push(part);
-        rest = &content[end + delimiter.len()..];
-    }
-    Some(parts)
-}
-
-fn parse_head<'a>(head: &str) -> Option<Part<'a>> {
-    let mut part = Part::default();
-    let mut named = false;
-    for line in head.split("\r\n") {
-        let Some((name, value)) = line.split_once(':') else {
-            continue;
-        };
-        if name.eq_ignore_ascii_case("content-disposition") {
-            part.field = parameter(value, "name")?;
-            part.filename = parameter(value, "filename");
-            named = true;
-        } else if name.eq_ignore_ascii_case("content-type") {
-            part.media_type = Some(value.trim().to_string());
-        }
-    }
-    named.then_some(part)
-}
-
-/// Can a quote before `rest` close the value? Otherwise it is an escaped quote.
-fn ends_value(rest: &str) -> bool {
-    let rest = rest.trim_start();
-    rest.is_empty() || rest.starts_with(';')
-}
-
 /// One parameter of a header value, such as `name="photo"`.
 fn parameter(value: &str, wanted: &str) -> Option<String> {
     let mut rest = value.split_once(';')?.1;
@@ -74,7 +20,13 @@ fn parameter(value: &str, wanted: &str) -> Option<String> {
         let (text, next) = match after.strip_prefix('"') {
             Some(quoted) => {
                 let mut end = quoted.find('"')?;
-                while quoted[..end].ends_with('\\') && !ends_value(&quoted[end + 1..]) {
+                while quoted[..end].ends_with('\\') {
+                    // A quote that can close the value ends it. Otherwise it is
+                    // an escaped quote.
+                    let rest = quoted[end + 1..].trim_start();
+                    if rest.is_empty() || rest.starts_with(';') {
+                        break;
+                    }
                     end += 1 + quoted[end + 1..].find('"')?;
                 }
                 (quoted[..end].replace("\\\"", "\""), &quoted[end + 1..])
@@ -107,7 +59,49 @@ struct RPart {
 fn parse_multipart(body: Raw, content_type: &str) -> Result<List> {
     let bad = || Error::Other("the body is not a valid multipart form".into());
     let boundary = parameter(content_type, "boundary").ok_or_else(bad)?;
-    let parts = parse_parts(body.as_slice(), &boundary).ok_or_else(bad)?;
+    let body = body.as_slice();
+    let opening = format!("--{boundary}");
+    let delimiter = format!("\r\n{opening}");
+    let start = if body.starts_with(opening.as_bytes()) {
+        opening.len()
+    } else {
+        memmem::find(body, delimiter.as_bytes()).ok_or_else(bad)? + delimiter.len()
+    };
+    let mut rest = &body[start..];
+    let mut parts = Vec::new();
+    while !rest.starts_with(b"--") {
+        let line = memmem::find(rest, b"\r\n").ok_or_else(bad)?;
+        if !rest[..line].iter().all(|b| b" \t".contains(b)) {
+            return Err(bad());
+        }
+        // Keeps the line break, so that a part without headers also ends with
+        // an empty line.
+        rest = &rest[line..];
+        let head = memmem::find(rest, b"\r\n\r\n").ok_or_else(bad)?;
+        let content = &rest[head + 4..];
+        let end = memmem::find(content, delimiter.as_bytes()).ok_or_else(bad)?;
+        let head = std::str::from_utf8(&rest[..head]).map_err(|_| bad())?;
+        let mut part = Part::default();
+        let mut named = false;
+        for line in head.split("\r\n") {
+            let Some((name, value)) = line.split_once(':') else {
+                continue;
+            };
+            if name.eq_ignore_ascii_case("content-disposition") {
+                part.field = parameter(value, "name").ok_or_else(bad)?;
+                part.filename = parameter(value, "filename");
+                named = true;
+            } else if name.eq_ignore_ascii_case("content-type") {
+                part.media_type = Some(value.trim().to_string());
+            }
+        }
+        if !named {
+            return Err(bad());
+        }
+        part.content = &content[..end];
+        parts.push(part);
+        rest = &content[end + delimiter.len()..];
+    }
     let optional = |x: Option<String>| x.map_or_else(|| Robj::from(()), Robj::from);
     Ok(List::from_values(parts.into_iter().map(|part| RPart {
         field: part.field,

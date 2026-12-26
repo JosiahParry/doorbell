@@ -7,10 +7,7 @@ use crate::{
 };
 use bytes::Bytes;
 use hyper::{
-    header::{
-        HeaderName, HeaderValue, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE,
-        SET_COOKIE, VARY,
-    },
+    header::{HeaderName, HeaderValue, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE},
     Response, StatusCode,
 };
 use moka::future::Cache;
@@ -23,7 +20,7 @@ pub const CACHE_HEADER: &str = "x-doorbell-cache";
 /// A response in a form that can be replayed any number of times.
 pub struct CachedResponse {
     status: StatusCode,
-    headers: Vec<(HeaderName, HeaderValue)>,
+    pub headers: Vec<(HeaderName, HeaderValue)>,
     body: Bytes,
     content_type: Option<String>,
     /// Already encoded by the app, so never gzipped again.
@@ -32,18 +29,6 @@ pub struct CachedResponse {
 }
 
 impl CachedResponse {
-    /// `None` unless the response is a 2xx that any client may receive.
-    pub fn from_spec(spec: &ResponseSpec) -> Option<Self> {
-        if !(200..300).contains(&spec.status) {
-            return None;
-        }
-        let mut copy = Self::fixed(spec)?;
-        // fiery adds its session cookie to every new client's response.
-        copy.headers
-            .retain(|(n, v)| n != SET_COOKIE || !v.as_bytes().starts_with(b"fiery_id="));
-        copy.is_shareable().then_some(copy)
-    }
-
     /// `None` for files and streams, which have no body in memory.
     pub fn fixed(spec: &ResponseSpec) -> Option<Self> {
         let status = StatusCode::from_u16(spec.status).ok()?;
@@ -78,21 +63,6 @@ impl CachedResponse {
             content_type,
             encoded,
             gzipped: Gzipped::default(),
-        })
-    }
-
-    /// A response that sets a cookie, forbids storing or varies by request
-    /// belongs to the client that asked for it.
-    fn is_shareable(&self) -> bool {
-        self.headers.iter().all(|(name, value)| {
-            let value = String::from_utf8_lossy(value.as_bytes()).to_ascii_lowercase();
-            let mut tokens = value.split(',').map(str::trim);
-            match *name {
-                SET_COOKIE => false,
-                CACHE_CONTROL => !tokens.any(|t| matches!(t, "no-store" | "no-cache" | "private")),
-                VARY => tokens.all(|t| matches!(t, "accept" | "accept-encoding")),
-                _ => true,
-            }
         })
     }
 

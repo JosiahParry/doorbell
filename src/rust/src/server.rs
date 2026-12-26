@@ -1,18 +1,25 @@
 use std::{
     convert::Infallible,
+    ffi::OsStr,
     future::Future,
     net::SocketAddr,
-    sync::{Arc, Mutex},
-    time::Duration,
+    path::{Component, Path, PathBuf},
+    sync::{atomic::Ordering, Arc, Mutex, PoisonError, RwLock},
+    time::{Duration, Instant, SystemTime},
 };
 
 use extendr_api::prelude::*;
-use http_body_util::BodyExt;
+use futures_util::stream::unfold;
+use http_body_util::{BodyExt, StreamBody};
 
 use bytes::{Bytes, BytesMut};
 use hyper::{
-    body::Incoming,
-    header::{HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, ORIGIN, UPGRADE},
+    body::{Frame, Incoming},
+    header::{
+        HeaderName, HeaderValue, ACCEPT, ACCEPT_RANGES, ALLOW, AUTHORIZATION, CACHE_CONTROL,
+        CONTENT_LENGTH, CONTENT_TYPE, IF_MODIFIED_SINCE, LAST_MODIFIED, ORIGIN, RANGE, SET_COOKIE,
+        TRANSFER_ENCODING, UPGRADE, VARY,
+    },
     http::{request::Parts, Extensions},
     server::conn::http1,
     HeaderMap, Method, Request, Response, StatusCode, Version,
@@ -35,14 +42,18 @@ use tower_http::{
 use crate::{
     cache::{CachedResponse, RouteCache, HIT, MISS},
     error::{Error, Result},
-    precompressed::accepts_gzip,
+    filecache::{self, CachedFile, Entry, Found},
+    precompressed::{accepts_gzip, gzip_headers, Gzipped},
     queue::{self, Event},
     request::{DropGuard, Reply, RequestInner},
-    response::{error_response, status_response, Body, ResponseSpec},
-    router::{long_time, method_not_allowed, HttpRouter, Match, RouteTable, Target},
+    response::{empty, error_response, full, status_response, Body, ResponseSpec},
+    router::{decode_params, long_time, normalize_escapes, HttpRouter, Match, RouteTable, Target},
     runtime::{lock, runtime},
     sse,
-    statics::{StaticConfig, StaticOptions, StaticPath, Statics},
+    statics::{
+        decorate, matches_etag, serve_file, StaticConfig, StaticOptions, StaticPath, Statics,
+        IGNORES_CASE,
+    },
     stream::Streaming,
     ws::{self, WsTarget},
 };
@@ -85,237 +96,6 @@ async fn ask(ev: Event, req: &RequestInner) -> Option<Reply> {
         return None;
     }
     rx.await.ok()
-}
-
-async fn handle(
-    req: Request<Incoming>,
-    ctx: Arc<ConnCtx>,
-) -> std::result::Result<Response<Body>, Infallible> {
-    let server = &ctx.server;
-    let (parts, body) = req.into_parts();
-    let gzip = server.gzip && accepts_gzip(&parts.headers);
-
-    let statics = server.statics.snapshot();
-    if let Some(resp) = crate::statics::serve(&statics, &parts, gzip).await {
-        return Ok(resp);
-    }
-
-    let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
-
-    if let Some(router) = &server.router {
-        if !server.app {
-            return Ok(routed(router, parts, body, &ctx).await);
-        }
-        // In front of an app: answer what Rust can, pass the rest along.
-        let head = parts.method == Method::HEAD;
-        let cacheable = is_cacheable(&parts);
-        match router.lookup(&parts.method, parts.uri.path()) {
-            Match::Found(Target::Fixed(fixed), _) => return Ok(fixed.response(head, None, gzip)),
-            Match::Found(Target::Channel { tx, .. }, _) => return Ok(subscribe(&tx)),
-            Match::Found(Target::Pass { cache: Some(cache) }, _) if cacheable && !upgrade => {
-                if let Some(hit) = cache.get(&cache_key(&parts)).await {
-                    return Ok(hit.response(head, HIT, gzip));
-                }
-                if !head {
-                    let inner = Arc::new(RequestInner::new(&parts, server.id, ctx.local, ctx.peer));
-                    let resp = cached(&cache, &parts, gzip, || {
-                        ask_app(inner.clone(), server.clone())
-                    })
-                    .await;
-                    return Ok(resp);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    let inner = Arc::new(RequestInner::new(
-        &parts,
-        ctx.server.id,
-        ctx.local,
-        ctx.peer,
-    ));
-
-    // Without a body there is nothing to wait for between the headers and
-    // the request, so R runs `onHeaders` and `call` in one trip.
-    if server.on_headers && !upgrade && !has_body(&parts.headers) {
-        inner.set_body(Bytes::new());
-        let ev = Event::Full {
-            server: server.id,
-            req: inner.clone(),
-        };
-        return Ok(match ask(ev, &inner).await {
-            Some(Reply::Respond(spec)) => spec.into_response().await,
-            Some(Reply::Proceed) => error_response(500, "no response from application"),
-            None => error_response(500, "request was dropped"),
-        });
-    }
-
-    let mut guard = None;
-    if server.on_headers {
-        let ev = Event::Headers {
-            server: server.id,
-            req: inner.clone(),
-        };
-        match ask(ev, &inner).await {
-            Some(Reply::Respond(spec)) => return Ok(spec.into_response().await),
-            Some(Reply::Proceed) => guard = Some(DropGuard::new(&inner)),
-            None => return Ok(error_response(500, "request was dropped")),
-        }
-    }
-
-    if upgrade {
-        let req = Request::from_parts(parts, body);
-        let target = WsTarget {
-            route: 0,
-            params: Vec::new(),
-            guard,
-        };
-        return Ok(ws::upgrade(req, inner, server.clone(), target));
-    }
-
-    let bytes = match read_body(body, &parts.headers, server.max_body).await {
-        Ok(b) => b,
-        Err(resp) => return Ok(resp),
-    };
-    inner.set_body(bytes);
-    if let Some(guard) = guard {
-        guard.disarm();
-    }
-
-    let ev = Event::Request {
-        server: server.id,
-        req: inner.clone(),
-    };
-    Ok(match ask(ev, &inner).await {
-        Some(Reply::Respond(spec)) => spec.into_response().await,
-        Some(Reply::Proceed) => error_response(500, "no response from application"),
-        None => error_response(500, "request was dropped"),
-    })
-}
-
-/// Serve a request through the route table. Only R-handled routes reach R.
-async fn routed(
-    router: &RouteTable,
-    parts: Parts,
-    body: Incoming,
-    ctx: &ConnCtx,
-) -> Response<Body> {
-    let gzip = ctx.server.gzip && accepts_gzip(&parts.headers);
-    // R strings can't hold a NUL.
-    if parts.uri.path().contains("%00") || parts.uri.query().is_some_and(|q| q.contains("%00")) {
-        return status_response(400);
-    }
-    let mut wants_socket = false;
-    if let Some((socket, params)) = router.socket(parts.uri.path()) {
-        if ws::is_upgrade(&parts.headers) {
-            if !socket.allows(parts.headers.get(ORIGIN)) {
-                return status_response(403);
-            }
-            let inner = Arc::new(RequestInner::new(
-                &parts,
-                ctx.server.id,
-                ctx.local,
-                ctx.peer,
-            ));
-            let mut guard = None;
-            if socket.gated {
-                if let Some(refusal) = ask_gate(socket.id, params.clone(), &inner).await {
-                    return refusal;
-                }
-                guard = Some(DropGuard::new(&inner));
-            }
-            let target = WsTarget {
-                route: socket.id,
-                params,
-                guard,
-            };
-            let req = Request::from_parts(parts, body);
-            return ws::upgrade(req, inner, ctx.server.clone(), target);
-        }
-        wants_socket = true;
-    }
-    let (id, cache, params) = match router.lookup(&parts.method, parts.uri.path()) {
-        Match::NotFound if wants_socket => {
-            let mut resp = status_response(426);
-            resp.headers_mut()
-                .insert(UPGRADE, HeaderValue::from_static("websocket"));
-            return resp;
-        }
-        Match::NotFound => return status_response(404),
-        Match::MethodNotAllowed(allowed) => return method_not_allowed(&allowed),
-        Match::Found(Target::Fixed(fixed), _) => {
-            return fixed.response(parts.method == Method::HEAD, None, gzip)
-        }
-        Match::Found(Target::Channel { tx, gate }, params) => {
-            if gate > 0 {
-                let inner = Arc::new(RequestInner::new(
-                    &parts,
-                    ctx.server.id,
-                    ctx.local,
-                    ctx.peer,
-                ));
-                if let Some(refusal) = ask_gate(gate, params, &inner).await {
-                    return refusal;
-                }
-            }
-            return subscribe(&tx);
-        }
-        Match::Found(Target::R { id, cache }, params) => (id, cache, params),
-        Match::Found(Target::Pass { .. }, _) => return status_response(404),
-    };
-    let head = parts.method == Method::HEAD;
-    let cacheable = is_cacheable(&parts);
-    // Cache hits skip building the request entirely.
-    if let (Some(c), true) = (&cache, cacheable) {
-        if let Some(hit) = c.get(&cache_key(&parts)).await {
-            return hit.response(head, HIT, gzip);
-        }
-    }
-    let inner = Arc::new(RequestInner::new(
-        &parts,
-        ctx.server.id,
-        ctx.local,
-        ctx.peer,
-    ));
-    let bytes = match read_body(body, &parts.headers, ctx.server.max_body).await {
-        Ok(b) => b,
-        Err(resp) => return resp,
-    };
-    inner.set_body(bytes);
-
-    match cache {
-        Some(cache) if cacheable && !head => {
-            cached(&cache, &parts, gzip, || {
-                ask_route(id, params.clone(), inner.clone())
-            })
-            .await
-        }
-        _ => match ask_route(id, params, inner).await {
-            Some(spec) => spec.into_response().await,
-            None => error_response(500, "request was dropped"),
-        },
-    }
-}
-
-/// A plain request to a path that only takes WebSocket connections.
-/// Run an httpuv-style app on a bodyless request and wait for its response.
-async fn ask_app(inner: Arc<RequestInner>, server: Arc<ServerShared>) -> Option<ResponseSpec> {
-    let ev = if server.on_headers {
-        Event::Full {
-            server: server.id,
-            req: inner.clone(),
-        }
-    } else {
-        Event::Request {
-            server: server.id,
-            req: inner.clone(),
-        }
-    };
-    match ask(ev, &inner).await? {
-        Reply::Respond(spec) => Some(spec),
-        Reply::Proceed => Some(ResponseSpec::error(500, "no response from application")),
-    }
 }
 
 /// Let R handler `id` look at a request before its connection opens. Returns
@@ -373,7 +153,35 @@ where
         let response = fetch();
         async move {
             let spec = response.await.ok_or(())?;
-            match CachedResponse::from_spec(&spec) {
+            // Only a 2xx that any client may receive.
+            let copy = (200..300)
+                .contains(&spec.status)
+                .then(|| CachedResponse::fixed(&spec))
+                .flatten()
+                .map(|mut copy| {
+                    // fiery adds its session cookie to every new client's response.
+                    copy.headers.retain(|(n, v)| {
+                        n != SET_COOKIE || !v.as_bytes().starts_with(b"fiery_id=")
+                    });
+                    copy
+                })
+                // A response that sets a cookie, forbids storing or varies by
+                // request belongs to the client that asked for it.
+                .filter(|copy| {
+                    copy.headers.iter().all(|(name, value)| {
+                        let value = String::from_utf8_lossy(value.as_bytes()).to_ascii_lowercase();
+                        let mut tokens = value.split(',').map(str::trim);
+                        match *name {
+                            SET_COOKIE => false,
+                            CACHE_CONTROL => {
+                                !tokens.any(|t| matches!(t, "no-store" | "no-cache" | "private"))
+                            }
+                            VARY => tokens.all(|t| matches!(t, "accept" | "accept-encoding")),
+                            _ => true,
+                        }
+                    })
+                });
+            match copy {
                 Some(c) => Ok(Arc::new(c)),
                 None => {
                     *lock(&slot) = Some(spec);
@@ -402,7 +210,19 @@ where
 
 /// An event-stream response fed by a broadcast channel.
 fn subscribe(tx: &broadcast::Sender<Bytes>) -> Response<Body> {
-    let mut resp = Response::new(sse::channel_body(tx.subscribe()));
+    let frames = unfold(tx.subscribe(), |mut rx| async move {
+        match tokio::time::timeout(sse::KEEPALIVE, rx.recv()).await {
+            Ok(Ok(bytes)) => Some((Ok(Frame::data(bytes)), rx)),
+            Ok(Err(broadcast::error::RecvError::Lagged(n))) => {
+                let note = sse::format_comment(&format!("dropped {n} events"));
+                Some((Ok(Frame::data(note)), rx))
+            }
+            Ok(Err(broadcast::error::RecvError::Closed)) => None,
+            Err(_) => Some((sse::keepalive_frame(), rx)),
+        }
+    });
+    let body = BodyExt::boxed_unsync(StreamBody::new(frames));
+    let mut resp = Response::new(body);
     for (name, value) in sse::SSE_HEADERS {
         resp.headers_mut()
             .insert(name, HeaderValue::from_static(value));
@@ -501,7 +321,566 @@ where
         let svc = ServiceBuilder::new()
             .option_layer(cors)
             .layer(CompressionLayer::new().compress_when(compress_when))
-            .service_fn(move |req| handle(req, ctx.clone()));
+            .service_fn(move |req: Request<Incoming>| {
+                let ctx = ctx.clone();
+                async move {
+                    let server = &ctx.server;
+                    let (parts, body) = req.into_parts();
+                    let gzip = server.gzip && accepts_gzip(&parts.headers);
+
+                    let statics = server
+                        .statics
+                        .0
+                        .read()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .clone();
+                    // Try to answer from a static path. `None` means the request belongs to R.
+                    if !statics.paths.is_empty() && !ws::is_upgrade(&parts.headers) {
+                        let answer = async {
+                            let decoded = percent_encoding::percent_decode_str(parts.uri.path())
+                                .decode_utf8_lossy();
+                            // The path without empty and `.` segments, so that every spelling of a path
+                            // finds the same static path. `None` if it has a `..` segment.
+                            let path = if decoded.split('/').any(|segment| segment == "..") {
+                                None
+                            } else {
+                                let mut out = String::with_capacity(decoded.len());
+                                for segment in
+                                    decoded.split('/').filter(|s| !matches!(*s, "" | "."))
+                                {
+                                    out.push('/');
+                                    out.push_str(segment);
+                                }
+                                if out.is_empty() {
+                                    out.push('/');
+                                }
+                                Some(out)
+                            };
+
+                            // Find the static path with the longest URL prefix (on `/` boundaries).
+                            let url_path = path.as_deref().unwrap_or(&decoded);
+                            if url_path.is_empty() || url_path.contains('\\') {
+                                return None;
+                            }
+                            let trimmed = if url_path.len() > 1 {
+                                url_path.strip_suffix('/').unwrap_or(url_path)
+                            } else {
+                                url_path
+                            };
+                            let mut prefix = trimmed;
+                            let mut rest = "";
+                            let sp = loop {
+                                let key = if prefix.is_empty() { "/" } else { prefix };
+                                let found = statics.paths.get(key).or_else(|| {
+                                    // An excluded or validated path that is `key` in another case. The
+                                    // file system would find the files behind it.
+                                    if !IGNORES_CASE {
+                                        return None;
+                                    }
+                                    statics
+                                        .paths
+                                        .iter()
+                                        .find(|(path, sp)| {
+                                            let is_guard = sp.options.exclude == Some(true)
+                                                || matches!(sp.options.validation, Some(Some(_)));
+                                            is_guard && path.to_lowercase() == key.to_lowercase()
+                                        })
+                                        .map(|(_, sp)| sp)
+                                });
+                                if let Some(sp) = found {
+                                    break sp;
+                                }
+                                if prefix.is_empty() {
+                                    return None;
+                                }
+                                let idx = prefix.rfind('/')?;
+                                rest = &trimmed[idx + 1..];
+                                prefix = &prefix[..idx];
+                            };
+                            let (own, d) = (&sp.options, &statics.defaults);
+                            let o = &StaticOptions {
+                                indexhtml: own.indexhtml.or(d.indexhtml),
+                                fallthrough: own.fallthrough.or(d.fallthrough),
+                                html_charset: own
+                                    .html_charset
+                                    .clone()
+                                    .or_else(|| d.html_charset.clone()),
+                                headers: own.headers.clone().or_else(|| d.headers.clone()),
+                                validation: own.validation.clone().or_else(|| d.validation.clone()),
+                                exclude: own.exclude.or(d.exclude),
+                            };
+                            if o.exclude == Some(true) {
+                                return None;
+                            }
+                            let fallthrough = o.fallthrough == Some(true);
+
+                            if let Some(Some((name, expected))) = &o.validation {
+                                let ok = parts.headers.get(name.as_str()).is_some_and(|v| {
+                                    constant_time_eq::constant_time_eq(
+                                        v.as_bytes(),
+                                        expected.as_bytes(),
+                                    )
+                                });
+                                if !ok {
+                                    return Some(status_response(403));
+                                }
+                            }
+                            if parts.method != Method::GET && parts.method != Method::HEAD {
+                                return (!fallthrough).then(|| status_response(400));
+                            }
+                            let has_body = parts
+                                .headers
+                                .get(CONTENT_LENGTH)
+                                .is_some_and(|v| v.as_bytes() != b"0")
+                                || parts.headers.contains_key(TRANSFER_ENCODING);
+                            if has_body || path.is_none() {
+                                return (!fallthrough).then(|| status_response(400));
+                            }
+
+                            // The file for the path, or its `index.html`.
+                            let indexhtml = o.indexhtml == Some(true);
+                            let found = async {
+                                // Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
+                                let is_alias = |name: &OsStr| {
+                                    let name = name.to_string_lossy();
+                                    cfg!(windows)
+                                        && (name.ends_with(['.', ' ']) || name.contains(':'))
+                                };
+                                // Pushing an absolute path would replace `sp.dir`.
+                                let inside = Path::new(rest).components().all(
+                                    |c| matches!(c, Component::Normal(name) if !is_alias(name)),
+                                );
+                                if !inside {
+                                    return None;
+                                }
+                                let path = if rest.is_empty() {
+                                    sp.dir.clone()
+                                } else {
+                                    sp.dir.join(rest)
+                                };
+                                let key = filecache::Key { path, indexhtml };
+                                let c = &*filecache::CACHE;
+
+                                let existing = c
+                                    .entries
+                                    .read()
+                                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                    .get(&key)
+                                    .cloned();
+                                if let Some(e) = &existing {
+                                    let mut checked = lock(&e.checked);
+                                    if checked.elapsed() < filecache::REVALIDATE {
+                                        return Some(filecache::found(e));
+                                    }
+                                    *checked = Instant::now();
+                                }
+
+                                let resolved = async {
+                                    let meta = tokio::fs::metadata(&key.path).await.ok()?;
+                                    if meta.is_file() {
+                                        return Some((key.path.clone(), meta));
+                                    }
+                                    if meta.is_dir() && indexhtml {
+                                        let index = key.path.join("index.html");
+                                        let meta = tokio::fs::metadata(&index).await.ok()?;
+                                        return meta.is_file().then_some((index, meta));
+                                    }
+                                    None
+                                }
+                                .await;
+                                let Some((path, meta)) = resolved else {
+                                    let old = c
+                                        .entries
+                                        .write()
+                                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                        .remove(&key);
+                                    if let Some(old) = old {
+                                        c.release(&old);
+                                    }
+                                    return None;
+                                };
+                                let len = meta.len();
+                                let mtime = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
+                                if let Some(e) = &existing {
+                                    if e.path == path && e.len == len && e.mtime == mtime {
+                                        return Some(filecache::found(e));
+                                    }
+                                }
+
+                                let file = async {
+                                    if len > filecache::MAX_FILE {
+                                        return None;
+                                    }
+                                    let n = len as usize;
+                                    if c.total.fetch_add(n, Ordering::AcqRel) + n
+                                        > filecache::MAX_TOTAL
+                                    {
+                                        c.total.fetch_sub(n, Ordering::AcqRel);
+                                        return None;
+                                    }
+                                    let Ok(bytes) = tokio::fs::read(&path).await else {
+                                        c.total.fetch_sub(n, Ordering::AcqRel);
+                                        return None;
+                                    };
+                                    Some(Arc::new(CachedFile {
+                                        path: path.clone(),
+                                        bytes: Bytes::from(bytes),
+                                        content_type: filecache::media_type(&path),
+                                        last_modified: filecache::http_date(mtime),
+                                        mtime,
+                                        gzipped: Gzipped::default(),
+                                    }))
+                                }
+                                .await;
+                                let entry = Arc::new(Entry {
+                                    path,
+                                    len,
+                                    mtime,
+                                    file,
+                                    checked: Mutex::new(Instant::now()),
+                                });
+                                let result = filecache::found(&entry);
+                                let old = c
+                                    .entries
+                                    .write()
+                                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                                    .insert(key, entry);
+                                if let Some(old) = old {
+                                    c.release(&old);
+                                }
+                                Some(result)
+                            }
+                            .await;
+                            match found {
+                                Some(Found::Cached(f)) if !parts.headers.contains_key(RANGE) => {
+                                    // Answer from memory. Range requests never get here.
+                                    let is_current = || {
+                                        parts
+                                            .headers
+                                            .get(IF_MODIFIED_SINCE)
+                                            .and_then(|v| v.to_str().ok())
+                                            .and_then(|s| httpdate::parse_http_date(s).ok())
+                                            // HTTP dates have whole-second precision.
+                                            .is_some_and(|since| {
+                                                match f.mtime.duration_since(since) {
+                                                    Ok(newer) => newer < Duration::from_secs(1),
+                                                    Err(_) => true,
+                                                }
+                                            })
+                                    };
+                                    let not_modified =
+                                        matches_etag(&parts.headers, o).unwrap_or_else(is_current);
+
+                                    let mut resp = Response::new(empty());
+                                    let h = resp.headers_mut();
+                                    if let Some(date) = &f.last_modified {
+                                        h.insert(LAST_MODIFIED, date.clone());
+                                    }
+                                    if not_modified {
+                                        *resp.status_mut() = StatusCode::NOT_MODIFIED;
+                                    } else {
+                                        let gz = if gzip {
+                                            f.gzipped.get(&f.bytes, Some(f.content_type))
+                                        } else {
+                                            None
+                                        };
+                                        let bytes = gz.unwrap_or(&f.bytes);
+                                        h.insert(
+                                            CONTENT_TYPE,
+                                            HeaderValue::from_static(f.content_type),
+                                        );
+                                        h.insert(ACCEPT_RANGES, HeaderValue::from_static("bytes"));
+                                        h.insert(CONTENT_LENGTH, HeaderValue::from(bytes.len()));
+                                        if gz.is_some() {
+                                            gzip_headers(h);
+                                        }
+                                        if parts.method != Method::HEAD {
+                                            *resp.body_mut() = full(bytes.clone());
+                                        }
+                                    }
+                                    Some(decorate(resp, o))
+                                }
+                                Some(Found::Cached(f)) => {
+                                    Some(serve_file(&f.path, o, &parts).await)
+                                }
+                                Some(Found::OnDisk(path)) => {
+                                    Some(serve_file(&path, o, &parts).await)
+                                }
+                                None if fallthrough => None,
+                                None => Some(status_response(404)),
+                            }
+                        }
+                        .await;
+                        if let Some(resp) = answer {
+                            return Ok(resp);
+                        }
+                    }
+
+                    let upgrade = server.websockets && ws::is_upgrade(&parts.headers);
+
+                    if let Some(router) = &server.router {
+                        if !server.app {
+                            // Only R-handled routes reach R.
+                            return Ok(async {
+                                // R strings can't hold a NUL.
+                                if parts.uri.path().contains("%00")
+                                    || parts.uri.query().is_some_and(|q| q.contains("%00"))
+                                {
+                                    return status_response(400);
+                                }
+                                let mut wants_socket = false;
+                                let path = normalize_escapes(parts.uri.path());
+                                if let Ok(m) = router.sockets.at(&path) {
+                                    let socket = m.value;
+                                    if ws::is_upgrade(&parts.headers) {
+                                        // Browsers always send `Origin`, and other clients can send anything.
+                                        let allowed = socket.origins.is_empty()
+                                            || parts.headers.get(ORIGIN).is_none_or(|o| {
+                                                socket
+                                                    .origins
+                                                    .iter()
+                                                    .any(|a| a.as_bytes() == o.as_bytes())
+                                            });
+                                        if !allowed {
+                                            return status_response(403);
+                                        }
+                                        let inner = Arc::new(RequestInner::new(
+                                            &parts,
+                                            ctx.server.id,
+                                            ctx.local,
+                                            ctx.peer,
+                                        ));
+                                        let params = decode_params(&m.params);
+                                        let mut guard = None;
+                                        if socket.gated {
+                                            if let Some(refusal) =
+                                                ask_gate(socket.id, params.clone(), &inner).await
+                                            {
+                                                return refusal;
+                                            }
+                                            guard = Some(DropGuard::new(&inner));
+                                        }
+                                        let target = WsTarget {
+                                            route: socket.id,
+                                            params,
+                                            guard,
+                                        };
+                                        let req = Request::from_parts(parts, body);
+                                        return ws::upgrade(req, inner, ctx.server.clone(), target);
+                                    }
+                                    wants_socket = true;
+                                }
+                                let (id, cache, params) = match router
+                                    .lookup(&parts.method, parts.uri.path())
+                                {
+                                    Match::NotFound if wants_socket => {
+                                        let mut resp = status_response(426);
+                                        resp.headers_mut()
+                                            .insert(UPGRADE, HeaderValue::from_static("websocket"));
+                                        return resp;
+                                    }
+                                    Match::NotFound => return status_response(404),
+                                    Match::MethodNotAllowed(allowed) => {
+                                        let mut resp = status_response(405);
+                                        let list = allowed
+                                            .iter()
+                                            .map(Method::as_str)
+                                            .collect::<Vec<_>>()
+                                            .join(", ");
+                                        if let Ok(v) = HeaderValue::from_str(&list) {
+                                            resp.headers_mut().insert(ALLOW, v);
+                                        }
+                                        return resp;
+                                    }
+                                    Match::Found(Target::Fixed(fixed), _) => {
+                                        return fixed.response(
+                                            parts.method == Method::HEAD,
+                                            None,
+                                            gzip,
+                                        )
+                                    }
+                                    Match::Found(Target::Channel { tx, gate }, params) => {
+                                        if gate > 0 {
+                                            let inner = Arc::new(RequestInner::new(
+                                                &parts,
+                                                ctx.server.id,
+                                                ctx.local,
+                                                ctx.peer,
+                                            ));
+                                            if let Some(refusal) =
+                                                ask_gate(gate, params, &inner).await
+                                            {
+                                                return refusal;
+                                            }
+                                        }
+                                        return subscribe(&tx);
+                                    }
+                                    Match::Found(Target::R { id, cache }, params) => {
+                                        (id, cache, params)
+                                    }
+                                    Match::Found(Target::Pass { .. }, _) => {
+                                        return status_response(404)
+                                    }
+                                };
+                                let head = parts.method == Method::HEAD;
+                                let cacheable = is_cacheable(&parts);
+                                // Cache hits skip building the request entirely.
+                                if let (Some(c), true) = (&cache, cacheable) {
+                                    if let Some(hit) = c.get(&cache_key(&parts)).await {
+                                        return hit.response(head, HIT, gzip);
+                                    }
+                                }
+                                let inner = Arc::new(RequestInner::new(
+                                    &parts,
+                                    ctx.server.id,
+                                    ctx.local,
+                                    ctx.peer,
+                                ));
+                                let bytes = match read_body(
+                                    body,
+                                    &parts.headers,
+                                    ctx.server.max_body,
+                                )
+                                .await
+                                {
+                                    Ok(b) => b,
+                                    Err(resp) => return resp,
+                                };
+                                inner.set_body(bytes);
+
+                                match cache {
+                                    Some(cache) if cacheable && !head => {
+                                        cached(&cache, &parts, gzip, || {
+                                            ask_route(id, params.clone(), inner.clone())
+                                        })
+                                        .await
+                                    }
+                                    _ => match ask_route(id, params, inner).await {
+                                        Some(spec) => spec.into_response().await,
+                                        None => error_response(500, "request was dropped"),
+                                    },
+                                }
+                            }
+                            .await);
+                        }
+                        // In front of an app: answer what Rust can, pass the rest along.
+                        let head = parts.method == Method::HEAD;
+                        let cacheable = is_cacheable(&parts);
+                        match router.lookup(&parts.method, parts.uri.path()) {
+                            Match::Found(Target::Fixed(fixed), _) => {
+                                return Ok(fixed.response(head, None, gzip))
+                            }
+                            Match::Found(Target::Channel { tx, .. }, _) => {
+                                return Ok(subscribe(&tx))
+                            }
+                            Match::Found(Target::Pass { cache: Some(cache) }, _)
+                                if cacheable && !upgrade =>
+                            {
+                                if let Some(hit) = cache.get(&cache_key(&parts)).await {
+                                    return Ok(hit.response(head, HIT, gzip));
+                                }
+                                if !head {
+                                    let inner = Arc::new(RequestInner::new(
+                                        &parts, server.id, ctx.local, ctx.peer,
+                                    ));
+                                    let resp = cached(&cache, &parts, gzip, || {
+                                        let (inner, server) = (inner.clone(), server.clone());
+                                        async move {
+                                            let ev = if server.on_headers {
+                                                Event::Full {
+                                                    server: server.id,
+                                                    req: inner.clone(),
+                                                }
+                                            } else {
+                                                Event::Request {
+                                                    server: server.id,
+                                                    req: inner.clone(),
+                                                }
+                                            };
+                                            match ask(ev, &inner).await? {
+                                                Reply::Respond(spec) => Some(spec),
+                                                Reply::Proceed => Some(ResponseSpec::error(
+                                                    500,
+                                                    "no response from application",
+                                                )),
+                                            }
+                                        }
+                                    })
+                                    .await;
+                                    return Ok(resp);
+                                }
+                            }
+                            _ => {}
+                        }
+                    }
+
+                    let inner = Arc::new(RequestInner::new(
+                        &parts,
+                        ctx.server.id,
+                        ctx.local,
+                        ctx.peer,
+                    ));
+
+                    // Without a body there is nothing to wait for between the headers and
+                    // the request, so R runs `onHeaders` and `call` in one trip.
+                    if server.on_headers && !upgrade && !has_body(&parts.headers) {
+                        inner.set_body(Bytes::new());
+                        let ev = Event::Full {
+                            server: server.id,
+                            req: inner.clone(),
+                        };
+                        return Ok(match ask(ev, &inner).await {
+                            Some(Reply::Respond(spec)) => spec.into_response().await,
+                            Some(Reply::Proceed) => {
+                                error_response(500, "no response from application")
+                            }
+                            None => error_response(500, "request was dropped"),
+                        });
+                    }
+
+                    let mut guard = None;
+                    if server.on_headers {
+                        let ev = Event::Headers {
+                            server: server.id,
+                            req: inner.clone(),
+                        };
+                        match ask(ev, &inner).await {
+                            Some(Reply::Respond(spec)) => return Ok(spec.into_response().await),
+                            Some(Reply::Proceed) => guard = Some(DropGuard::new(&inner)),
+                            None => return Ok(error_response(500, "request was dropped")),
+                        }
+                    }
+
+                    if upgrade {
+                        let req = Request::from_parts(parts, body);
+                        let target = WsTarget {
+                            route: 0,
+                            params: Vec::new(),
+                            guard,
+                        };
+                        return Ok(ws::upgrade(req, inner, server.clone(), target));
+                    }
+
+                    let bytes = match read_body(body, &parts.headers, server.max_body).await {
+                        Ok(b) => b,
+                        Err(resp) => return Ok(resp),
+                    };
+                    inner.set_body(bytes);
+                    if let Some(guard) = guard {
+                        guard.disarm();
+                    }
+
+                    let ev = Event::Request {
+                        server: server.id,
+                        req: inner.clone(),
+                    };
+                    Ok::<_, Infallible>(match ask(ev, &inner).await {
+                        Some(Reply::Respond(spec)) => spec.into_response().await,
+                        Some(Reply::Proceed) => error_response(500, "no response from application"),
+                        None => error_response(500, "request was dropped"),
+                    })
+                }
+            });
         let svc = TowerToHyperService::new(svc);
         let conn = http1::Builder::new()
             .keep_alive(true)
@@ -533,8 +912,24 @@ fn build_statics(paths: &Robj, options: &Robj) -> Result<StaticConfig> {
             if url.is_empty() {
                 return Err(Error::StaticPath("all static paths must be named".into()));
             }
+            // A `staticPath` object: `list(path = , options = )`.
+            let sp = List::try_from(&sp)
+                .map_err(|_| Error::StaticPath("expected a staticPath object".into()))?;
+            let mut dir = None;
+            let mut options = StaticOptions::default();
+            for (name, v) in sp.iter() {
+                match name {
+                    "path" => dir = v.as_str().map(PathBuf::from),
+                    "options" => options = StaticOptions::from_robj(&v)?,
+                    _ => {}
+                }
+            }
+            let dir = dir.ok_or_else(|| Error::StaticPath("staticPath needs a `path`".into()))?;
+            if dir.as_os_str().is_empty() && options.exclude != Some(true) {
+                return Err(Error::StaticPath("static path must not be empty".into()));
+            }
             cfg.paths
-                .insert(url.to_string(), StaticPath::from_robj(&sp)?);
+                .insert(url.to_string(), StaticPath { dir, options });
         }
     }
     Ok(cfg)
@@ -556,7 +951,7 @@ impl Settings {
     fn into_shared(self) -> Arc<ServerShared> {
         Arc::new(ServerShared {
             id: self.id,
-            statics: Statics::new(self.statics),
+            statics: Statics(RwLock::new(Arc::new(self.statics))),
             on_headers: self.on_headers,
             websockets: self.websockets,
             gzip: self.gzip,
@@ -598,7 +993,40 @@ impl HttpServer {
             max_body: body_limit(max_body),
             cors: cors_layer(&cors)?,
         };
-        Ok(start_tcp(settings, host, port)?)
+        let rt = runtime().map_err(Error::from)?;
+        queue::events().map_err(Error::from)?;
+        let port_u16 =
+            u16::try_from(port).map_err(|_| Error::Server(format!("invalid port {port}")))?;
+        let listener = rt
+            .block_on(tokio::net::TcpListener::bind((host, port_u16)))
+            .map_err(|e| Error::Server(format!("Failed to create server: {e}")))?;
+        let local = listener.local_addr().map_err(Error::from)?;
+        let shared = settings.into_shared();
+        let (done_tx, done_rx) = oneshot::channel();
+        let s = shared.clone();
+        rt.spawn(async move {
+        loop {
+            tokio::select! {
+                _ = s.shutdown.cancelled() => break,
+                accepted = listener.accept() => {
+                    let Ok((stream, peer)) = accepted else {
+                        tokio::time::sleep(ACCEPT_RETRY).await;
+                        continue;
+                    };
+                    let _ = stream.set_nodelay(true);
+                    let local = stream.local_addr().ok();
+                    serve_connection(stream, ConnCtx { server: s.clone(), local, peer: Some(peer) });
+                }
+            }
+        }
+        drop(listener);
+        let _ = done_tx.send(());
+    });
+        Ok(HttpServer {
+            shared,
+            port: i32::from(local.port()),
+            stopped: Some(done_rx),
+        })
     }
 
     /// Bind a Unix domain socket and start serving.
@@ -628,7 +1056,119 @@ impl HttpServer {
             max_body: body_limit(max_body),
             cors: cors_layer(&cors)?,
         };
-        Ok(start_pipe(settings, name, mask)?)
+        #[cfg(unix)]
+        {
+            let rt = runtime().map_err(Error::from)?;
+            queue::events().map_err(Error::from)?;
+            // Replace a socket left by a previous run, but no other file and no socket
+            // that a server still uses.
+            use std::{
+                os::unix::fs::{FileTypeExt, MetadataExt},
+                path::Path,
+            };
+            if std::fs::symlink_metadata(name).is_ok_and(|m| m.file_type().is_socket()) {
+                match std::os::unix::net::UnixStream::connect(name) {
+                    Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
+                        std::fs::remove_file(name).map_err(Error::from)?;
+                    }
+                    _ => {
+                        return Err(Error::Server(format!(
+                            "Failed to create server: `{name}` is in use"
+                        ))
+                        .into())
+                    }
+                }
+            }
+            let inode = |path: &Path| {
+                std::fs::symlink_metadata(path)
+                    .map(|m| (m.dev(), m.ino()))
+                    .ok()
+            };
+            let listener = {
+                let _enter = rt.enter();
+                let old = (mask >= 0).then(|| unsafe { libc::umask(mask as libc::mode_t) });
+                let l = tokio::net::UnixListener::bind(name);
+                if let Some(old) = old {
+                    unsafe { libc::umask(old) };
+                }
+                l.map_err(|e| Error::Server(format!("Failed to create server: {e}")))?
+            };
+            let shared = settings.into_shared();
+            let (done_tx, done_rx) = oneshot::channel();
+            let s = shared.clone();
+            // R may change its working directory before the server stops.
+            let path = std::path::absolute(name).map_err(Error::from)?;
+            let created = inode(&path);
+            rt.spawn(async move {
+        loop {
+            tokio::select! {
+                _ = s.shutdown.cancelled() => break,
+                accepted = listener.accept() => {
+                    let Ok((stream, _)) = accepted else {
+                        tokio::time::sleep(ACCEPT_RETRY).await;
+                        continue;
+                    };
+                    serve_connection(stream, ConnCtx { server: s.clone(), local: None, peer: None });
+                }
+            }
+        }
+        drop(listener);
+        if inode(&path) == created {
+            let _ = tokio::fs::remove_file(path).await;
+        }
+        let _ = done_tx.send(());
+    });
+            Ok(HttpServer {
+                shared,
+                port: 0,
+                stopped: Some(done_rx),
+            })
+        }
+        // A named pipe server (`\\.\pipe\name`). Each pipe instance serves one
+        // client, so a fresh instance is created before each connection is handed
+        // off. `mask` has no Windows equivalent and is ignored, as in httpuv.
+        #[cfg(windows)]
+        {
+            let _ = mask;
+            use tokio::net::windows::named_pipe::ServerOptions;
+
+            let rt = runtime().map_err(Error::from)?;
+            queue::events().map_err(Error::from)?;
+            let create_err =
+                |e: std::io::Error| Error::Server(format!("Failed to create server: {e}"));
+            let mut pipe = {
+                let _enter = rt.enter();
+                ServerOptions::new()
+                    .first_pipe_instance(true)
+                    .create(name)
+                    .map_err(create_err)?
+            };
+            let shared = settings.into_shared();
+            let (done_tx, done_rx) = oneshot::channel();
+            let s = shared.clone();
+            let name = name.to_string();
+            rt.spawn(async move {
+        loop {
+            tokio::select! {
+                _ = s.shutdown.cancelled() => break,
+                connected = pipe.connect() => {
+                    let Ok(next) = ServerOptions::new().create(&name) else { break };
+                    let client = std::mem::replace(&mut pipe, next);
+                    if connected.is_ok() {
+                        serve_connection(client, ConnCtx { server: s.clone(), local: None, peer: None });
+                    }
+                }
+            }
+        }
+        drop(pipe);
+        let _ = done_tx.send(());
+    });
+            Ok(HttpServer {
+                shared,
+                port: 0,
+                stopped: Some(done_rx),
+            })
+        }
     }
 
     fn id(&self) -> i32 {
@@ -669,158 +1209,30 @@ impl HttpServer {
 
     fn set_static_options(&self, options: Robj) -> extendr_api::Result<()> {
         let opts = StaticOptions::from_robj(&options).map_err(extendr_api::Error::from)?;
-        self.shared.statics.modify(|cfg| cfg.defaults.update(&opts));
+        self.shared.statics.modify(|cfg| {
+            // Overwrite the fields that are set in `opts`.
+            let defaults = &mut cfg.defaults;
+            if opts.indexhtml.is_some() {
+                defaults.indexhtml = opts.indexhtml;
+            }
+            if opts.fallthrough.is_some() {
+                defaults.fallthrough = opts.fallthrough;
+            }
+            if opts.html_charset.is_some() {
+                defaults.html_charset = opts.html_charset.clone();
+            }
+            if opts.headers.is_some() {
+                defaults.headers = opts.headers.clone();
+            }
+            if opts.validation.is_some() {
+                defaults.validation = opts.validation.clone();
+            }
+            if opts.exclude.is_some() {
+                defaults.exclude = opts.exclude;
+            }
+        });
         Ok(())
     }
-}
-
-fn start_tcp(settings: Settings, host: &str, port: i32) -> Result<HttpServer> {
-    let rt = runtime()?;
-    queue::events()?;
-    let port_u16 =
-        u16::try_from(port).map_err(|_| Error::Server(format!("invalid port {port}")))?;
-    let listener = rt
-        .block_on(tokio::net::TcpListener::bind((host, port_u16)))
-        .map_err(|e| Error::Server(format!("Failed to create server: {e}")))?;
-    let local = listener.local_addr()?;
-    let shared = settings.into_shared();
-    let (done_tx, done_rx) = oneshot::channel();
-    let s = shared.clone();
-    rt.spawn(async move {
-        loop {
-            tokio::select! {
-                _ = s.shutdown.cancelled() => break,
-                accepted = listener.accept() => {
-                    let Ok((stream, peer)) = accepted else {
-                        tokio::time::sleep(ACCEPT_RETRY).await;
-                        continue;
-                    };
-                    let _ = stream.set_nodelay(true);
-                    let local = stream.local_addr().ok();
-                    serve_connection(stream, ConnCtx { server: s.clone(), local, peer: Some(peer) });
-                }
-            }
-        }
-        drop(listener);
-        let _ = done_tx.send(());
-    });
-    Ok(HttpServer {
-        shared,
-        port: i32::from(local.port()),
-        stopped: Some(done_rx),
-    })
-}
-
-#[cfg(unix)]
-fn start_pipe(settings: Settings, name: &str, mask: i32) -> Result<HttpServer> {
-    let rt = runtime()?;
-    queue::events()?;
-    // Replace a socket left by a previous run, but no other file and no socket
-    // that a server still uses.
-    use std::{
-        os::unix::fs::{FileTypeExt, MetadataExt},
-        path::Path,
-    };
-    if std::fs::symlink_metadata(name).is_ok_and(|m| m.file_type().is_socket()) {
-        match std::os::unix::net::UnixStream::connect(name) {
-            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
-                std::fs::remove_file(name)?;
-            }
-            _ => {
-                return Err(Error::Server(format!(
-                    "Failed to create server: `{name}` is in use"
-                )))
-            }
-        }
-    }
-    let inode = |path: &Path| {
-        std::fs::symlink_metadata(path)
-            .map(|m| (m.dev(), m.ino()))
-            .ok()
-    };
-    let listener = {
-        let _enter = rt.enter();
-        let old = (mask >= 0).then(|| unsafe { libc::umask(mask as libc::mode_t) });
-        let l = tokio::net::UnixListener::bind(name);
-        if let Some(old) = old {
-            unsafe { libc::umask(old) };
-        }
-        l.map_err(|e| Error::Server(format!("Failed to create server: {e}")))?
-    };
-    let shared = settings.into_shared();
-    let (done_tx, done_rx) = oneshot::channel();
-    let s = shared.clone();
-    // R may change its working directory before the server stops.
-    let path = std::path::absolute(name)?;
-    let created = inode(&path);
-    rt.spawn(async move {
-        loop {
-            tokio::select! {
-                _ = s.shutdown.cancelled() => break,
-                accepted = listener.accept() => {
-                    let Ok((stream, _)) = accepted else {
-                        tokio::time::sleep(ACCEPT_RETRY).await;
-                        continue;
-                    };
-                    serve_connection(stream, ConnCtx { server: s.clone(), local: None, peer: None });
-                }
-            }
-        }
-        drop(listener);
-        if inode(&path) == created {
-            let _ = tokio::fs::remove_file(path).await;
-        }
-        let _ = done_tx.send(());
-    });
-    Ok(HttpServer {
-        shared,
-        port: 0,
-        stopped: Some(done_rx),
-    })
-}
-
-/// A named pipe server (`\\.\pipe\name`). Each pipe instance serves one
-/// client, so a fresh instance is created before each connection is handed
-/// off. `mask` has no Windows equivalent and is ignored, as in httpuv.
-#[cfg(windows)]
-fn start_pipe(settings: Settings, name: &str, _mask: i32) -> Result<HttpServer> {
-    use tokio::net::windows::named_pipe::ServerOptions;
-
-    let rt = runtime()?;
-    queue::events()?;
-    let create_err = |e: std::io::Error| Error::Server(format!("Failed to create server: {e}"));
-    let mut pipe = {
-        let _enter = rt.enter();
-        ServerOptions::new()
-            .first_pipe_instance(true)
-            .create(name)
-            .map_err(create_err)?
-    };
-    let shared = settings.into_shared();
-    let (done_tx, done_rx) = oneshot::channel();
-    let s = shared.clone();
-    let name = name.to_string();
-    rt.spawn(async move {
-        loop {
-            tokio::select! {
-                _ = s.shutdown.cancelled() => break,
-                connected = pipe.connect() => {
-                    let Ok(next) = ServerOptions::new().create(&name) else { break };
-                    let client = std::mem::replace(&mut pipe, next);
-                    if connected.is_ok() {
-                        serve_connection(client, ConnCtx { server: s.clone(), local: None, peer: None });
-                    }
-                }
-            }
-        }
-        drop(pipe);
-        let _ = done_tx.send(());
-    });
-    Ok(HttpServer {
-        shared,
-        port: 0,
-        stopped: Some(done_rx),
-    })
 }
 
 extendr_module! {

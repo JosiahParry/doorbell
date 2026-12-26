@@ -8,6 +8,7 @@ use extendr_api::{prelude::*, Result};
 use crate::{
     queue::{Event, WsPayload},
     request::{HttpRequest, RequestInner},
+    runtime::lock,
     ws::WsHandle,
 };
 
@@ -108,8 +109,16 @@ impl TryFrom<Vec<Event>> for Batch {
         let mut stream_close = Vec::new();
 
         for ev in events {
-            if ev.is_abandoned() {
-                continue;
+            // The client of a read-only request left before R started on it.
+            if let Event::Headers { req, .. }
+            | Event::Request { req, .. }
+            | Event::Full { req, .. }
+            | Event::Route { req, .. } = &ev
+            {
+                let waits = lock(&req.reply).as_ref().is_some_and(|tx| !tx.is_closed());
+                if req.method.is_safe() && !waits {
+                    continue;
+                }
             }
             match ev {
                 Event::Headers { server, req } => headers.push(server, req),

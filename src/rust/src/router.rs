@@ -5,10 +5,7 @@ use std::{borrow::Cow, collections::HashMap, sync::Arc, time::Duration};
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
-use hyper::{
-    header::{HeaderValue, ALLOW},
-    Method, Response,
-};
+use hyper::Method;
 use matchit::InsertError;
 use percent_encoding::{percent_decode_str, percent_encode, AsciiSet, CONTROLS};
 use tokio::sync::broadcast;
@@ -16,7 +13,7 @@ use tokio::sync::broadcast;
 use crate::{
     cache::{route_cache, CachedResponse, RouteCache},
     error::Error,
-    response::{status_response, Body, ResponseSpec},
+    response::ResponseSpec,
     sse::SseChannel,
 };
 
@@ -55,22 +52,14 @@ pub struct Socket {
     /// Ask that handler before the connection opens?
     pub gated: bool,
     /// Sites whose pages may connect. Empty means any.
-    origins: Vec<String>,
-}
-
-impl Socket {
-    /// Browsers always send `Origin`, and other clients can send anything.
-    pub fn allows(&self, origin: Option<&HeaderValue>) -> bool {
-        self.origins.is_empty()
-            || origin.is_none_or(|o| self.origins.iter().any(|a| a.as_bytes() == o.as_bytes()))
-    }
+    pub origins: Vec<String>,
 }
 
 #[derive(Clone, Default)]
 pub struct RouteTable {
     by_method: HashMap<Method, matchit::Router<Target>>,
     /// WebSocket routes, by path.
-    sockets: matchit::Router<Socket>,
+    pub sockets: matchit::Router<Socket>,
     /// R handler for requests no route matched.
     fallback: Option<i32>,
 }
@@ -112,13 +101,6 @@ impl RouteTable {
             None => Match::NotFound,
         }
     }
-
-    /// The WebSocket handler for a path, and its path parameters.
-    pub fn socket(&self, path: &str) -> Option<(&Socket, Vec<(String, String)>)> {
-        let path = normalize_escapes(path);
-        let m = self.sockets.at(&path).ok()?;
-        Some((m.value, decode_params(&m.params)))
-    }
 }
 
 fn bad_route(path: &str, error: InsertError) -> Error {
@@ -149,7 +131,7 @@ const ESCAPED: &AsciiSet = &CONTROLS
 
 /// One spelling for each path: `/caf%c3%a9`, `/caf%C3%A9` and `/café` are the
 /// same, and so are `/a%2Db` and `/a-b`.
-fn normalize_escapes(path: &str) -> Cow<'_, str> {
+pub fn normalize_escapes(path: &str) -> Cow<'_, str> {
     if path.is_ascii() && !path.contains('%') {
         return Cow::Borrowed(path);
     }
@@ -181,7 +163,7 @@ fn encode_route(path: &str) -> String {
     out
 }
 
-fn decode_params(params: &matchit::Params) -> Vec<(String, String)> {
+pub fn decode_params(params: &matchit::Params) -> Vec<(String, String)> {
     params
         .iter()
         .map(|(k, v)| {
@@ -189,19 +171,6 @@ fn decode_params(params: &matchit::Params) -> Vec<(String, String)> {
             (k.to_string(), v.into_owned())
         })
         .collect()
-}
-
-pub fn method_not_allowed(allowed: &[Method]) -> Response<Body> {
-    let mut resp = status_response(405);
-    let list = allowed
-        .iter()
-        .map(Method::as_str)
-        .collect::<Vec<_>>()
-        .join(", ");
-    if let Ok(v) = HeaderValue::from_str(&list) {
-        resp.headers_mut().insert(ALLOW, v);
-    }
-    resp
 }
 
 /// The cache accepts at most 1000 years, and `Inf` means "always".

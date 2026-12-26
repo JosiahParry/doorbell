@@ -11,20 +11,13 @@ use std::{
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
-use futures_util::stream;
-use http_body_util::{BodyExt, StreamBody};
 use hyper::body::Frame;
 use tokio::sync::{broadcast, mpsc};
 
-use crate::{
-    response::{scalar_to_string, Body},
-    runtime::runtime,
-    stream::{self as rstream, CloseGuard},
-    util::to_utf8,
-};
+use crate::{response::scalar_to_string, runtime::runtime, util::to_utf8};
 
 /// Idle time before a keep-alive comment, so proxies keep the connection.
-const KEEPALIVE: Duration = Duration::from_secs(15);
+pub const KEEPALIVE: Duration = Duration::from_secs(15);
 const KEEPALIVE_COMMENT: &[u8] = b":\n\n";
 
 pub const SSE_HEADERS: [(&str, &str); 3] = [
@@ -68,7 +61,7 @@ fn format_event(data: &str, event: Option<&str>, id: Option<&str>, retry: Option
     Bytes::from(out)
 }
 
-fn format_comment(text: &str) -> Bytes {
+pub fn format_comment(text: &str) -> Bytes {
     let mut out = String::with_capacity(text.len() + 4);
     for line in lines(text) {
         out.push_str(": ");
@@ -98,80 +91,21 @@ fn data_text(data: &Robj) -> Result<String> {
         .ok_or_else(|| Error::Other("`data` must be text".into()))
 }
 
-type Frames = std::result::Result<Frame<Bytes>, std::io::Error>;
+pub type Frames = std::result::Result<Frame<Bytes>, std::io::Error>;
 
-fn keepalive_frame() -> Frames {
+pub fn keepalive_frame() -> Frames {
     Ok(Frame::data(Bytes::from_static(KEEPALIVE_COMMENT)))
-}
-
-fn stream_body(
-    rx: mpsc::UnboundedReceiver<Bytes>,
-    guard: CloseGuard,
-    buffered: Arc<AtomicUsize>,
-) -> Body {
-    let frames = stream::unfold((rx, guard), move |(mut rx, guard)| {
-        let buffered = buffered.clone();
-        async move {
-            match tokio::time::timeout(KEEPALIVE, rx.recv()).await {
-                Ok(Some(bytes)) => {
-                    buffered.fetch_sub(bytes.len(), Ordering::Relaxed);
-                    Some((Ok(Frame::data(bytes)), (rx, guard)))
-                }
-                Ok(None) => None,
-                Err(_) => Some((keepalive_frame(), (rx, guard))),
-            }
-        }
-    });
-    BodyExt::boxed_unsync(StreamBody::new(frames))
-}
-
-/// A body subscribed to a broadcast channel. Never involves R.
-pub fn channel_body(rx: broadcast::Receiver<Bytes>) -> Body {
-    let frames = stream::unfold(rx, |mut rx| async move {
-        match tokio::time::timeout(KEEPALIVE, rx.recv()).await {
-            Ok(Ok(bytes)) => Some((Ok(Frame::data(bytes)), rx)),
-            Ok(Err(broadcast::error::RecvError::Lagged(n))) => {
-                let note = format_comment(&format!("dropped {n} events"));
-                Some((Ok(Frame::data(note)), rx))
-            }
-            Ok(Err(broadcast::error::RecvError::Closed)) => None,
-            Err(_) => Some((keepalive_frame(), rx)),
-        }
-    });
-    BodyExt::boxed_unsync(StreamBody::new(frames))
-}
-
-/// Create the stream for an SSE response: the body for hyper and the handle
-/// for R.
-pub fn open(server: i32) -> (Body, SseStream) {
-    let (tx, rx) = mpsc::unbounded_channel();
-    let open = Arc::new(AtomicBool::new(true));
-    let buffered = Arc::new(AtomicUsize::new(0));
-    let id = rstream::next_id();
-    let guard = CloseGuard {
-        server,
-        id,
-        open: open.clone(),
-    };
-    let handle = SseStream {
-        id,
-        tx: Some(tx),
-        open,
-        buffered: buffered.clone(),
-        callbacks: Vec::new(),
-    };
-    (stream_body(rx, guard, buffered), handle)
 }
 
 /// One client's event stream, as seen from R.
 /// @noRd
 #[extendr]
 pub struct SseStream {
-    id: u64,
-    tx: Option<mpsc::UnboundedSender<Bytes>>,
-    open: Arc<AtomicBool>,
-    buffered: Arc<AtomicUsize>,
-    callbacks: Vec<Robj>,
+    pub(crate) id: u64,
+    pub(crate) tx: Option<mpsc::UnboundedSender<Bytes>>,
+    pub(crate) open: Arc<AtomicBool>,
+    pub(crate) buffered: Arc<AtomicUsize>,
+    pub(crate) callbacks: Vec<Robj>,
 }
 
 impl SseStream {

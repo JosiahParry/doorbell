@@ -3,11 +3,10 @@
 
 use std::{
     collections::HashMap,
-    ffi::OsStr,
-    path::{Component, Path, PathBuf},
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicUsize, Ordering},
-        Arc, Mutex, OnceLock, RwLock,
+        Arc, LazyLock, Mutex, RwLock,
     },
     time::{Duration, Instant, SystemTime},
 };
@@ -15,13 +14,13 @@ use std::{
 use bytes::Bytes;
 use hyper::header::HeaderValue;
 
-use crate::{precompressed::Gzipped, runtime::lock};
+use crate::precompressed::Gzipped;
 
-const REVALIDATE: Duration = Duration::from_secs(1);
+pub const REVALIDATE: Duration = Duration::from_secs(1);
 /// Files larger than this are always streamed from disk.
-const MAX_FILE: u64 = 1024 * 1024;
+pub const MAX_FILE: u64 = 1024 * 1024;
 /// Total bytes kept in memory across all cached files.
-const MAX_TOTAL: usize = 64 * 1024 * 1024;
+pub const MAX_TOTAL: usize = 64 * 1024 * 1024;
 
 pub struct CachedFile {
     pub path: PathBuf,
@@ -55,108 +54,29 @@ pub enum Found {
     OnDisk(PathBuf),
 }
 
-struct Entry {
-    path: PathBuf,
-    len: u64,
-    mtime: SystemTime,
-    file: Option<Arc<CachedFile>>,
-    checked: Mutex<Instant>,
+pub struct Entry {
+    pub path: PathBuf,
+    pub len: u64,
+    pub mtime: SystemTime,
+    pub file: Option<Arc<CachedFile>>,
+    pub checked: Mutex<Instant>,
 }
 
 #[derive(Hash, PartialEq, Eq)]
-struct Key {
-    path: PathBuf,
-    indexhtml: bool,
+pub struct Key {
+    pub path: PathBuf,
+    pub indexhtml: bool,
 }
 
 #[derive(Default)]
-struct Cache {
-    entries: RwLock<HashMap<Key, Arc<Entry>>>,
-    total: AtomicUsize,
+pub struct Cache {
+    pub entries: RwLock<HashMap<Key, Arc<Entry>>>,
+    pub total: AtomicUsize,
 }
 
-fn cache() -> &'static Cache {
-    static CACHE: OnceLock<Cache> = OnceLock::new();
-    CACHE.get_or_init(Cache::default)
-}
+pub static CACHE: LazyLock<Cache> = LazyLock::new(Cache::default);
 
-/// Find the file for `dir/rest` (or its `index.html` when `indexhtml`).
-/// `None` means there is no such file.
-pub async fn find(dir: &Path, rest: &str, indexhtml: bool) -> Option<Found> {
-    // Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
-    let is_alias = |name: &OsStr| {
-        let name = name.to_string_lossy();
-        cfg!(windows) && (name.ends_with(['.', ' ']) || name.contains(':'))
-    };
-    // Pushing an absolute path would replace `dir`.
-    let inside = Path::new(rest)
-        .components()
-        .all(|c| matches!(c, Component::Normal(name) if !is_alias(name)));
-    if !inside {
-        return None;
-    }
-    let path = if rest.is_empty() {
-        dir.to_path_buf()
-    } else {
-        dir.join(rest)
-    };
-    let key = Key { path, indexhtml };
-    let c = cache();
-
-    let existing = c
-        .entries
-        .read()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .get(&key)
-        .cloned();
-    if let Some(e) = &existing {
-        let mut checked = lock(&e.checked);
-        if checked.elapsed() < REVALIDATE {
-            return Some(found(e));
-        }
-        *checked = Instant::now();
-    }
-
-    let Some((path, meta)) = resolve(&key.path, indexhtml).await else {
-        let old = c
-            .entries
-            .write()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .remove(&key);
-        if let Some(old) = old {
-            c.release(&old);
-        }
-        return None;
-    };
-    let len = meta.len();
-    let mtime = meta.modified().unwrap_or(SystemTime::UNIX_EPOCH);
-    if let Some(e) = &existing {
-        if e.path == path && e.len == len && e.mtime == mtime {
-            return Some(found(e));
-        }
-    }
-
-    let file = c.load(&path, len, mtime).await;
-    let entry = Arc::new(Entry {
-        path,
-        len,
-        mtime,
-        file,
-        checked: Mutex::new(Instant::now()),
-    });
-    let result = found(&entry);
-    let old = c
-        .entries
-        .write()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .insert(key, entry);
-    if let Some(old) = old {
-        c.release(&old);
-    }
-    Some(result)
-}
-
-fn found(e: &Entry) -> Found {
+pub fn found(e: &Entry) -> Found {
     match &e.file {
         Some(f) => Found::Cached(f.clone()),
         None => Found::OnDisk(e.path.clone()),
@@ -164,45 +84,9 @@ fn found(e: &Entry) -> Found {
 }
 
 impl Cache {
-    async fn load(&self, path: &Path, len: u64, mtime: SystemTime) -> Option<Arc<CachedFile>> {
-        if len > MAX_FILE {
-            return None;
-        }
-        let n = len as usize;
-        if self.total.fetch_add(n, Ordering::AcqRel) + n > MAX_TOTAL {
-            self.total.fetch_sub(n, Ordering::AcqRel);
-            return None;
-        }
-        let Ok(bytes) = tokio::fs::read(path).await else {
-            self.total.fetch_sub(n, Ordering::AcqRel);
-            return None;
-        };
-        Some(Arc::new(CachedFile {
-            path: path.to_path_buf(),
-            bytes: Bytes::from(bytes),
-            content_type: media_type(path),
-            last_modified: http_date(mtime),
-            mtime,
-            gzipped: Gzipped::default(),
-        }))
-    }
-
-    fn release(&self, e: &Entry) {
+    pub fn release(&self, e: &Entry) {
         if let Some(f) = &e.file {
             self.total.fetch_sub(f.bytes.len(), Ordering::AcqRel);
         }
     }
-}
-
-async fn resolve(path: &Path, indexhtml: bool) -> Option<(PathBuf, std::fs::Metadata)> {
-    let meta = tokio::fs::metadata(path).await.ok()?;
-    if meta.is_file() {
-        return Some((path.to_path_buf(), meta));
-    }
-    if meta.is_dir() && indexhtml {
-        let index = path.join("index.html");
-        let meta = tokio::fs::metadata(&index).await.ok()?;
-        return meta.is_file().then_some((index, meta));
-    }
-    None
 }

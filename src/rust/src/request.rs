@@ -2,7 +2,7 @@ use std::{
     collections::HashMap,
     net::SocketAddr,
     sync::{
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
         Arc, Mutex,
     },
     time::Instant,
@@ -10,18 +10,21 @@ use std::{
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
+use futures_util::stream::unfold;
+use http_body_util::{BodyExt, StreamBody};
 use hyper::{
+    body::Frame,
     header::{HeaderName, HeaderValue},
     HeaderMap, Method,
 };
-use tokio::sync::oneshot;
+use tokio::sync::{mpsc, oneshot};
 
 use crate::{
     queue::{self, Event},
     response::{BodySpec, ResponseSpec},
     runtime::lock,
     sse::{self, SseStream},
-    stream::{self, ResponseStream},
+    stream::{self, CloseGuard, ResponseStream},
 };
 
 /// What R decided to do with a request.
@@ -416,12 +419,40 @@ impl HttpRequest {
                 spec.headers.push((name.into(), value.into()));
             }
         }
-        let (body, mut stream) = sse::open(self.inner.server);
-        spec.body = BodySpec::Stream(body);
+        let (tx, rx) = mpsc::unbounded_channel();
+        let open = Arc::new(AtomicBool::new(true));
+        let buffered = Arc::new(AtomicUsize::new(0));
+        let id = stream::next_id();
+        let guard = CloseGuard {
+            server: self.inner.server,
+            id,
+            open: open.clone(),
+        };
+        let mut handle = SseStream {
+            id,
+            tx: Some(tx),
+            open,
+            buffered: buffered.clone(),
+            callbacks: Vec::new(),
+        };
+        let frames = unfold((rx, guard), move |(mut rx, guard)| {
+            let buffered = buffered.clone();
+            async move {
+                match tokio::time::timeout(sse::KEEPALIVE, rx.recv()).await {
+                    Ok(Some(bytes)) => {
+                        buffered.fetch_sub(bytes.len(), Ordering::Relaxed);
+                        Some((Ok(Frame::data(bytes)), (rx, guard)))
+                    }
+                    Ok(None) => None,
+                    Err(_) => Some((sse::keepalive_frame(), (rx, guard))),
+                }
+            }
+        });
+        spec.body = BodySpec::Stream(BodyExt::boxed_unsync(StreamBody::new(frames)));
         if !self.inner.reply(Reply::Respond(spec)) {
-            stream.close();
+            handle.close();
         }
-        Ok(stream)
+        Ok(handle)
     }
 
     /// Answer with a streamed body and return its handle. `response` gives
@@ -429,12 +460,37 @@ impl HttpRequest {
     /// written.
     fn start_stream(&self, response: Robj) -> Result<ResponseStream> {
         let mut spec = ResponseSpec::from_robj(&response)?;
-        let (body, mut stream) = stream::open(self.inner.server);
-        spec.body = BodySpec::Stream(body);
+        let (tx, rx) = mpsc::unbounded_channel();
+        let open = Arc::new(AtomicBool::new(true));
+        let buffered = Arc::new(AtomicUsize::new(0));
+        let id = stream::next_id();
+        let guard = CloseGuard {
+            server: self.inner.server,
+            id,
+            open: open.clone(),
+        };
+        let mut handle = ResponseStream {
+            id,
+            tx: Some(tx),
+            open,
+            buffered: buffered.clone(),
+            callbacks: Vec::new(),
+        };
+        let frames = unfold(
+            (rx, guard, buffered),
+            |(mut rx, guard, buffered)| async move {
+                let bytes = rx.recv().await?;
+                buffered.fetch_sub(bytes.len(), Ordering::Relaxed);
+                let frame: std::result::Result<Frame<Bytes>, std::io::Error> =
+                    Ok(Frame::data(bytes));
+                Some((frame, (rx, guard, buffered)))
+            },
+        );
+        spec.body = BodySpec::Stream(BodyExt::boxed_unsync(StreamBody::new(frames)));
         if !self.inner.reply(Reply::Respond(spec)) {
-            stream.close();
+            handle.close();
         }
-        Ok(stream)
+        Ok(handle)
     }
 
     /// After `onHeaders`: continue reading the body.

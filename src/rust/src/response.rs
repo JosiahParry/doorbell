@@ -130,37 +130,61 @@ impl ResponseSpec {
         if !(100.0..=999.0).contains(&status) {
             return Err(Error::Response(format!("invalid status code {status}")));
         }
+        // From a named list or a named character vector. Entries without a name or
+        // a scalar value are skipped.
+        let named = headers
+            .names()
+            .into_iter()
+            .flat_map(|names| names.enumerate())
+            .filter(|(_, name)| !name.is_empty());
+        let headers: Vec<(String, String)> = if let Ok(list) = List::try_from(headers) {
+            named
+                .filter_map(|(i, name)| {
+                    let value = scalar_to_string(&list.elt(i).ok()?)?;
+                    Some((name.to_string(), value))
+                })
+                .collect()
+        } else if let Some(values) = to_utf8(headers).as_str_vector() {
+            named
+                .filter_map(|(i, name)| Some((name.to_string(), values.get(i)?.to_string())))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        check_headers(&headers)?;
+
+        // A string, a raw vector, `NULL`, or `list(file =, owned =)`.
+        let body = if body.is_null() {
+            BodySpec::Empty
+        } else if let Some(text) = to_utf8(body).as_str_vector() {
+            BodySpec::Bytes(join_lines(&text))
+        } else if let Ok(raw) = Raw::try_from(body) {
+            BodySpec::Bytes(Bytes::copy_from_slice(raw.as_slice()))
+        } else if let Ok(list) = List::try_from(body) {
+            let mut path = None;
+            let mut owned = false;
+            for (name, value) in list.iter() {
+                match name {
+                    "file" => path = value.as_str().map(PathBuf::from),
+                    "owned" => owned = bool::try_from(&value).unwrap_or(false),
+                    _ => {}
+                }
+            }
+            let path =
+                path.ok_or_else(|| Error::Response("list `body` must contain `file`".into()))?;
+            let remove = owned.then(|| RemoveOnDrop(path.clone()));
+            BodySpec::File { path, remove }
+        } else {
+            return Err(Error::Response(
+                "`body` must be a string, raw vector, NULL, or list(file = )".into(),
+            ));
+        };
         Ok(ResponseSpec {
             status: status as u16,
-            headers: parse_headers(headers)?,
-            body: parse_body(body)?,
+            headers,
+            body,
         })
     }
-}
-
-/// Headers from a named list or a named character vector. Entries without a
-/// name or a scalar value are skipped.
-fn parse_headers(headers: &Robj) -> Result<Vec<(String, String)>> {
-    let Some(names) = headers.names() else {
-        return Ok(Vec::new());
-    };
-    let named = names.enumerate().filter(|(_, name)| !name.is_empty());
-    let parsed: Vec<(String, String)> = if let Ok(list) = List::try_from(headers) {
-        named
-            .filter_map(|(i, name)| {
-                let value = scalar_to_string(&list.elt(i).ok()?)?;
-                Some((name.to_string(), value))
-            })
-            .collect()
-    } else if let Some(values) = to_utf8(headers).as_str_vector() {
-        named
-            .filter_map(|(i, name)| Some((name.to_string(), values.get(i)?.to_string())))
-            .collect()
-    } else {
-        Vec::new()
-    };
-    check_headers(&parsed)?;
-    Ok(parsed)
 }
 
 pub fn check_headers(headers: &[(String, String)]) -> Result<()> {
@@ -175,36 +199,6 @@ pub fn check_headers(headers: &[(String, String)]) -> Result<()> {
         }
     }
     Ok(())
-}
-
-/// `body` may be a string, a raw vector, `NULL`, or `list(file =, owned =)`.
-fn parse_body(body: &Robj) -> Result<BodySpec> {
-    if body.is_null() {
-        return Ok(BodySpec::Empty);
-    }
-    if let Some(text) = to_utf8(body).as_str_vector() {
-        return Ok(BodySpec::Bytes(join_lines(&text)));
-    }
-    if let Ok(raw) = Raw::try_from(body) {
-        return Ok(BodySpec::Bytes(Bytes::copy_from_slice(raw.as_slice())));
-    }
-    let Ok(list) = List::try_from(body) else {
-        return Err(Error::Response(
-            "`body` must be a string, raw vector, NULL, or list(file = )".into(),
-        ));
-    };
-    let mut path = None;
-    let mut owned = false;
-    for (name, value) in list.iter() {
-        match name {
-            "file" => path = value.as_str().map(PathBuf::from),
-            "owned" => owned = bool::try_from(&value).unwrap_or(false),
-            _ => {}
-        }
-    }
-    let path = path.ok_or_else(|| Error::Response("list `body` must contain `file`".into()))?;
-    let remove = owned.then(|| RemoveOnDrop(path.clone()));
-    Ok(BodySpec::File { path, remove })
 }
 
 pub fn full(b: Bytes) -> Body {
@@ -234,71 +228,62 @@ impl Drop for RemoveOnDrop {
     }
 }
 
-pub(crate) fn stream_body<R>(reader: R, guard: Option<RemoveOnDrop>) -> Body
-where
-    R: tokio::io::AsyncRead + Send + Sync + 'static,
-{
-    let stream = ReaderStream::with_capacity(reader, 64 * 1024).map(move |chunk| {
-        let _keep = &guard;
-        chunk.map(Frame::data)
-    });
-    BodyExt::boxed_unsync(StreamBody::new(stream))
-}
-
 impl ResponseSpec {
     /// Turn the spec into a hyper response. Runs on a tokio worker.
     pub async fn into_response(self) -> Response<Body> {
-        match self.build().await {
-            Ok(r) => r,
-            Err(e) => error_response(500, &e.to_string()),
-        }
-    }
+        let built = async {
+            let status = StatusCode::from_u16(self.status)
+                .map_err(|_| Error::Response(format!("invalid status code {}", self.status)))?;
+            let mut builder = Response::builder().status(status);
+            let mut user_length: Option<HeaderValue> = None;
+            if let Some(h) = builder.headers_mut() {
+                for (name, value) in &self.headers {
+                    let (Ok(n), Some(v)) =
+                        (HeaderName::from_bytes(name.as_bytes()), header_value(value))
+                    else {
+                        continue;
+                    };
+                    if n == CONTENT_LENGTH {
+                        user_length = Some(v);
+                        continue;
+                    }
+                    h.append(n, v);
+                }
+            }
 
-    async fn build(self) -> Result<Response<Body>> {
-        let status = StatusCode::from_u16(self.status)
-            .map_err(|_| Error::Response(format!("invalid status code {}", self.status)))?;
-        let mut builder = Response::builder().status(status);
-        let mut user_length: Option<HeaderValue> = None;
-        if let Some(h) = builder.headers_mut() {
-            for (name, value) in &self.headers {
-                let (Ok(n), Some(v)) =
-                    (HeaderName::from_bytes(name.as_bytes()), header_value(value))
-                else {
-                    continue;
-                };
-                if n == CONTENT_LENGTH {
-                    user_length = Some(v);
-                    continue;
+            let streaming = matches!(self.body, BodySpec::Stream(_));
+            let body = match self.body {
+                BodySpec::Empty => {
+                    // Keep an explicit Content-Length on bodyless replies, e.g. HEAD.
+                    if let (Some(v), Some(h)) = (user_length, builder.headers_mut()) {
+                        h.insert(CONTENT_LENGTH, v);
+                    }
+                    empty()
                 }
-                h.append(n, v);
-            }
-        }
-
-        let streaming = matches!(self.body, BodySpec::Stream(_));
-        let body = match self.body {
-            BodySpec::Empty => {
-                // Keep an explicit Content-Length on bodyless replies, e.g. HEAD.
-                if let (Some(v), Some(h)) = (user_length, builder.headers_mut()) {
-                    h.insert(CONTENT_LENGTH, v);
+                BodySpec::Bytes(b) => full(b),
+                BodySpec::Stream(b) => b,
+                BodySpec::File { path, remove } => {
+                    let file = tokio::fs::File::open(&path).await?;
+                    let len = file.metadata().await?.len();
+                    if let Some(h) = builder.headers_mut() {
+                        h.insert(CONTENT_LENGTH, HeaderValue::from(len));
+                    }
+                    let stream = ReaderStream::with_capacity(file, 64 * 1024).map(move |chunk| {
+                        let _keep = &remove;
+                        chunk.map(Frame::data)
+                    });
+                    BodyExt::boxed_unsync(StreamBody::new(stream))
                 }
-                empty()
+            };
+            let mut resp = builder.body(body)?;
+            if streaming {
+                resp.extensions_mut().insert(Streaming);
             }
-            BodySpec::Bytes(b) => full(b),
-            BodySpec::Stream(b) => b,
-            BodySpec::File { path, remove } => {
-                let file = tokio::fs::File::open(&path).await?;
-                let len = file.metadata().await?.len();
-                if let Some(h) = builder.headers_mut() {
-                    h.insert(CONTENT_LENGTH, HeaderValue::from(len));
-                }
-                stream_body(file, remove)
-            }
+            Ok::<_, Error>(resp)
         };
-        let mut resp = builder.body(body)?;
-        if streaming {
-            resp.extensions_mut().insert(Streaming);
-        }
-        Ok(resp)
+        built
+            .await
+            .unwrap_or_else(|e| error_response(500, &e.to_string()))
     }
 }
 

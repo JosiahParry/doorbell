@@ -8,14 +8,10 @@ use std::sync::{
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
-use futures_util::stream;
-use http_body_util::{BodyExt, StreamBody};
-use hyper::body::Frame;
 use tokio::sync::mpsc;
 
 use crate::{
     queue::{self, Event},
-    response::Body,
     util::to_utf8,
 };
 
@@ -48,49 +44,15 @@ impl Drop for CloseGuard {
     }
 }
 
-fn body(rx: mpsc::UnboundedReceiver<Bytes>, guard: CloseGuard, buffered: Arc<AtomicUsize>) -> Body {
-    let frames = stream::unfold(
-        (rx, guard, buffered),
-        |(mut rx, guard, buffered)| async move {
-            let bytes = rx.recv().await?;
-            buffered.fetch_sub(bytes.len(), Ordering::Relaxed);
-            let frame: std::result::Result<Frame<Bytes>, std::io::Error> = Ok(Frame::data(bytes));
-            Some((frame, (rx, guard, buffered)))
-        },
-    );
-    BodyExt::boxed_unsync(StreamBody::new(frames))
-}
-
-/// Create a streamed response: the body for hyper and the handle for R.
-pub fn open(server: i32) -> (Body, ResponseStream) {
-    let (tx, rx) = mpsc::unbounded_channel();
-    let open = Arc::new(AtomicBool::new(true));
-    let buffered = Arc::new(AtomicUsize::new(0));
-    let id = next_id();
-    let guard = CloseGuard {
-        server,
-        id,
-        open: open.clone(),
-    };
-    let handle = ResponseStream {
-        id,
-        tx: Some(tx),
-        open,
-        buffered: buffered.clone(),
-        callbacks: Vec::new(),
-    };
-    (body(rx, guard, buffered), handle)
-}
-
 /// One client's streamed response, as seen from R.
 /// @noRd
 #[extendr]
 pub struct ResponseStream {
-    id: u64,
-    tx: Option<mpsc::UnboundedSender<Bytes>>,
-    open: Arc<AtomicBool>,
-    buffered: Arc<AtomicUsize>,
-    callbacks: Vec<Robj>,
+    pub(crate) id: u64,
+    pub(crate) tx: Option<mpsc::UnboundedSender<Bytes>>,
+    pub(crate) open: Arc<AtomicBool>,
+    pub(crate) buffered: Arc<AtomicUsize>,
+    pub(crate) callbacks: Vec<Robj>,
 }
 
 #[extendr]

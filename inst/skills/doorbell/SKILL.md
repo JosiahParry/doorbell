@@ -3,13 +3,16 @@ name: doorbell
 description: >
   Build and test web apps and HTTP APIs in R with the doorbell package. Use when
   code calls library(doorbell), router(), route_get(), serve(), event_channel()
-  or mask_shiny(), or when someone wants a fast R API, server-sent events,
-  WebSockets, or to run Shiny, plumber2, fiery or ambiorix on a faster server.
+  or mask_shiny(), or when someone wants a fast R API, a web page from R, sign-in
+  and sessions, OpenAPI documentation, server-sent events, WebSockets, a chat
+  with a language model, an MCP server, or to run Shiny, plumber2, fiery or
+  ambiorix on a faster server.
 ---
 
 # doorbell
 
-doorbell is an HTTP and WebSocket server for R. Rust threads match routes, serve files, cache responses, and deliver events.
+doorbell is an HTTP and WebSocket server for R.
+Rust threads match routes, serve files, cache responses, and deliver events.
 R runs only handlers, one at a time.
 
 ## Start with this
@@ -17,141 +20,154 @@ R runs only handlers, one at a time.
 ```r
 library(doorbell)
 
+get_user <- function(req) {
+  if (req$params$id != "7") {
+    abort_request(404L, list(error = "No such user"))
+  }
+  list(id = 7L, name = "Ann")
+}
+
+add_user <- function(req) {
+  if (!is.list(req$body) || !is.character(req$body$name)) {
+    abort_request(422L, list(error = "`name` must be a string"))
+  }
+  response(req$body, status = 201L)
+}
+
 app <- router() |>
   route_get("/health", "ok") |>
-  route_get("/users/{id}", \(req) list(id = req$params$id)) |>
-  route_post("/users", \(req) response(req$body, status = 201L))
+  route_get("/users/{id}", get_user) |>
+  route_post("/users", add_user)
 
 serve(app, port = 8080)
 ```
 
+`route_get()`, `route_post()`, `route_put()`, `route_patch()`, and `route_delete()` add a route.
+`route()` takes any method, `route_static("/assets", "www")` serves a folder, and `route_fallback()` answers what no route matches.
+`nest_router("/users", users)` puts another router under a path.
+
 ## Handlers
 
-A handler can name `req`, `state`, both or neither, in any order.
-`serve()` rejects any other argument that has no default.
+A handler can name `req`, `state`, both, or neither.
+`serve()` stops with an error for any other argument without a default, so path parameters are in `req$params$id`, never an argument `id`.
 
-| Value | Contents |
+| Read | Contents |
 | --- | --- |
-| `req$params` | named list of the `{name}` parts of the path |
-| `req$query` | named list, where a repeated key gives a longer vector |
-| `req$body` | decoded JSON or form, a string for text, otherwise raw. A file in a form is a list of `name`, `type`, and `content` |
-| `req$session` | what `set_session()` stored, after `add_sessions()` |
-| `req$header("x")`, `req$cookies()`, `req$method()`, `req$path()` | the rest of the request |
-| `state` | the values from `add_state()` |
+| `req$params` | the `{name}` parts of the path, as strings |
+| `req$query` | the query string, as strings. A repeated key gives a longer vector |
+| `req$body` | decoded JSON or form, a string for text, otherwise raw. `NULL` if empty |
+| `req$session` | what `set_session()` stored |
+| `req$header("x")`, `req$cookies()`, `req$method()`, `req$path()` | functions, so call them |
+| `state$db` | what `add_state(db = )` stored |
 
-Path and query values are strings.
-Convert and check them.
-
-| Return value | Response |
+| Return | Response |
 | --- | --- |
 | string | text |
-| list, data frame, number | JSON, with length-one vectors as scalars |
-| `NULL` | empty 204 |
+| list, data frame, number | JSON, where a vector of length one is a single value. `I()` keeps an array |
 | htmltools tags | HTML |
-| promise | the resolved value |
+| `NULL` | empty 204 |
+| promise | its value, later. R answers other requests until then |
 | `response()`, `response_file()`, `redirect()` | as built |
 | `stream_response()`, `stream_events()` | a stream |
 
-- Wrap a value in `I()` to keep a length-one vector as a JSON array.
-- Stop with `abort_request(404L, list(error = "No such user"))`.
-- An error in a handler sends a plain 500 without the message.
-  Use `set_error_handler()` with a function that names `error` to send your own.
-- `register_content_type()` sets how to read and write formats other than JSON, forms, and text.
-- Change responses with `set_header()`, `set_cookie()` and `delete_cookie()`.
+- An HTML string needs `response(html, content_type = "text/html")`.
+- Path, query, and body come from strangers. Convert and check them.
+- `abort_request(status, body)` stops a handler from anywhere, also from a function it calls.
+- Any other error sends a plain 500, and the message goes to the R console only.
+  `set_error_handler()` changes that.
 
-## Keep work off R
+## Layers and state
 
-R handles one request at a time, so a slow handler delays the others.
-
-- Give a value instead of a function for a constant response: `route_get("/health", "ok")`.
-- Cache handlers that don't depend on the user: `route_get("/report", make_report, cache = 60)`.
-  Don't cache a handler that reads cookies.
-- Serve files with `route_static("/assets", "www")`.
-- Return a promise, for example from mirai, for slow work.
-- Broadcast with `event_channel()`, not a loop over clients.
-
-## Layers, state and sessions
+`layers` are functions that run in order before the handler.
+One that returns a `response()` or `redirect()`, or calls `abort_request()`, stops the request.
+doorbell ignores any other value, so don't return the user or `req` from a layer.
 
 ```r
-members_only <- function(req) {
-  if (is.null(req$session$user_id)) redirect("/sign-in")
+check_token <- function(req, state) {
+  if (!identical(req$header("authorization"), paste("Bearer", state$token))) {
+    response(list(error = "Unauthorized"), status = 401L)
+  }
 }
 
-account <- function(req, state) {
-  user <- find_user(state$db, req$session$user_id)
-  paste("Hello,", user$name)
+app <- router() |>
+  add_state(token = "secret") |>
+  route_get("/report", \() mtcars, layers = list(check_token))
+```
+
+`state` holds what every request shares, such as a database connection.
+What belongs to one visitor goes in the session.
+
+## Sessions and sign-in
+
+Look the user up once, when they sign in.
+Store what the pages need, and read it from `req$session`:
+
+```r
+sign_in <- function(req, state) {
+  user <- find_user(state$db, req$body$email, req$body$password)
+  if (is.null(user)) {
+    return(redirect("/sign-in?wrong=1", status = 303L))
+  }
+  redirect("/", status = 303L) |> set_session(user = user)
+}
+
+signed_in_only <- function(req) {
+  if (is.null(req$session$user)) redirect("/sign-in")
 }
 
 app <- router() |>
   add_sessions() |>
-  add_state(db = pool) |>
+  add_state(db = db) |>
   route_post("/sign-in", sign_in) |>
-  route_post("/sign-out", \() redirect("/") |> clear_session()) |>
-  route_get("/account", account, layers = list(members_only))
+  route_post("/sign-out", \() redirect("/sign-in") |> clear_session()) |>
+  route_get(
+    "/",
+    \(req) paste("Hello,", req$session$user$name),
+    layers = list(signed_in_only)
+  )
 ```
 
-- `layers` run in order before the handler, and can name `req` and `state`.
-  A layer that returns a response stops the request, and doorbell ignores any other value.
-- Layers also guard WebSockets and event channels.
-  doorbell sends cached responses without calling R, so a route can't have both `layers` and `cache`.
-- `state` is the same for every request. Values about one visitor belong in the session.
-- `redirect("/") |> set_session(user_id = 7)` signs in.
-  Store an id and look the user up on each request, so that you can remove access.
-- Check passwords with `sodium::password_verify()`.
-  Set `DOORBELL_SESSION_KEY` to a key from `create_session_key()`.
+`find_user()` is yours, and returns a small list such as `list(id = 7, name = "Ann")`.
+For Google, Okta, Keycloak, and other providers, use `add_oidc()`.
+Read `references/sessions.md` before you write either.
 
-## Streams and WebSockets
+## Keep R free
 
-```r
-news <- event_channel()
+One slow handler delays everyone.
 
-app <- router() |>
-  route_get("/news", news) |>
-  route_get("/clock", \() stream_events(\(stream) {
-    tick <- function() {
-      if (stream$is_open()) {
-        stream$send(format(Sys.time()), event = "tick")
-        later::later(tick, 1)
-      }
-    }
-    tick()
-  })) |>
-  route_websocket("/echo", \(ws) {
-    ws$onMessage(\(binary, message) ws$send(message))
-  })
+- Give a value, not a function, for a constant response: `route_get("/health", "ok")`.
+- Cache what is the same for everybody: `route_get("/report", make_report, cache = 60)`.
+  A route can't have both `cache` and `layers`, and must not read cookies.
+- Return a promise for slow work, such as `mirai::mirai()` or `httr2::req_perform_promise()`.
+- Never call `Sys.sleep()`. Use `later::later()`.
+- Send the same event to many clients with `event_channel()`, not a loop.
 
-news$publish("The kettle is on", event = "headline")
-```
+## Choose a reference
 
-A page on any site can open a WebSocket to your server.
-If the handler trusts a cookie, set `origins = "https://example.com"` in `route_websocket()`.
-Check `ws$buffered()` or `stream$buffered()` before you send a lot to a slow client.
+- `references/requests.md`: forms, files, cookies, formats, errors, CORS, and OpenAPI documentation.
+- `references/sessions.md`: passwords, `add_oidc()`, the session key, and how to end access.
+- `references/streams.md`: server-sent events, channels, chunks, WebSockets, and slow work.
+- `references/testing.md`: test handlers and whole apps.
+- `references/deploy.md`: `serve()`, `launch_server()`, `_server.yml`, and options.
+- `references/ai.md`: chat with a language model, get data from text, and serve MCP tools.
+- `references/other-frameworks.md`: Shiny, plumber2, fiery, ambiorix, and httpuv.
 
-Never loop with `Sys.sleep()` in a stream, because it blocks every other request.
-Schedule the next write with `later::later()`.
-
-## Test an app
-
-```r
-server <- serve(app, port = 0, block = FALSE)
-on.exit(server$stop())
-```
-
-The server answers when R is idle or in `later::run_now()`.
-A blocking client such as `curl::curl_fetch_memory()` in the same process never returns from a route that calls R. Send requests with `curl::curl_fetch_multi()` and run the event loop, or start the server in `callr::r_bg()`.
-
-## Existing frameworks
-
-Call `mask_shiny()`, `mask_plumber2()`, `mask_fiery()` or `mask_ambiorix()` before you start the app.
-`mask_shiny(cache_page = 60)` caches the page when `ui` doesn't read the request.
-For plumber2, add `api_cache()`, `api_respond()` and `api_channel()` to the API, or use the `@cache 60` and `@sse` tags.
+`system.file("examples", package = "doorbell")` has complete apps.
+Read the one closest to the task first.
+`?route`, `?request`, and `?response` have every argument.
 
 ## Mistakes to avoid
 
-- `serve(block = FALSE)` at the end of a script lets R exit at once.
-  The default blocks outside an interactive session.
-- `host = "127.0.0.1"` accepts only local connections.
-  Use `"0.0.0.0"` in a container.
-- An open route path such as `"/{*rest}"` needs `{*name}`, not `*`.
-
-Complete apps: `system.file("examples", package = "doorbell")`.
+- `route_get("/users/:id", ...)` and `"/*"` are not patterns. Write `{id}` and `{*rest}`.
+- `\(id)` as a handler fails. Write `\(req) req$params$id`.
+- `req$header` without parentheses is a function, not a value.
+- `serve()` blocks in a script and returns in the console.
+  `serve(block = FALSE)` as the last line of a script ends the app at once.
+- `host = "127.0.0.1"`, the default, accepts connections from the same computer only.
+  A container needs `"0.0.0.0"`.
+- A request to your own server with `curl::curl_fetch_memory()` or `httr2::req_perform()` in the same process waits forever.
+  See `references/testing.md`.
+- `route_static()` serves every file in the folder, including `.Renviron`.
+  Give it a folder with public files only.
+- `sprintf("<p>%s</p>", name)` lets visitors write HTML in your page.
+  Build pages with htmltools tags, which escape text.

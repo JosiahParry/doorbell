@@ -9,6 +9,7 @@ use hyper::{
     header::{HeaderValue, ALLOW},
     Method, Response,
 };
+use matchit::InsertError;
 use percent_encoding::{percent_decode_str, percent_encode, AsciiSet, CONTROLS};
 use tokio::sync::broadcast;
 
@@ -77,12 +78,12 @@ pub struct RouteTable {
 impl RouteTable {
     fn insert(&mut self, method: &str, path: &str, target: Target) -> crate::error::Result<()> {
         let method = Method::from_bytes(method.to_ascii_uppercase().as_bytes())
-            .map_err(|_| Error::Server(format!("invalid method `{method}`")))?;
+            .map_err(|_| Error::Server(format!("Invalid method `{method}`")))?;
         self.by_method
             .entry(method)
             .or_default()
             .insert(encode_route(path), target)
-            .map_err(|e| Error::Server(format!("route `{path}`: {e}")))
+            .map_err(|e| bad_route(path, e))
     }
 
     pub fn lookup(&self, method: &Method, path: &str) -> Match {
@@ -118,6 +119,22 @@ impl RouteTable {
         let m = self.sockets.at(&path).ok()?;
         Some((m.value, decode_params(&m.params)))
     }
+}
+
+fn bad_route(path: &str, error: InsertError) -> Error {
+    let why = match error {
+        InsertError::Conflict { with } if with == encode_route(path) => {
+            "another route has the same method and path".into()
+        }
+        InsertError::Conflict { with } => {
+            format!("it matches the same requests as `{with}`")
+        }
+        InsertError::InvalidParam => "write a parameter as `{name}`".into(),
+        InsertError::InvalidParamSegment => "put a `/` between two parameters".into(),
+        InsertError::InvalidCatchAll => "`{*name}` must come last, after a `/`".into(),
+        other => other.to_string(),
+    };
+    Error::Server(format!("Route `{path}`: {why}"))
 }
 
 /// What a normalized path escapes, besides non-ASCII characters.
@@ -274,7 +291,7 @@ impl HttpRouter {
             .table
             .sockets
             .insert(encode_route(path), Socket { id, gated, origins })
-            .map_err(|e| Error::Server(format!("route `{path}`: {e}")))?)
+            .map_err(|e| bad_route(path, e))?)
     }
 
     /// R handler number `id` answers requests no route matched.

@@ -322,3 +322,21 @@ test_that("R skips a read whose client has left, but not a write", {
   run_until(\() length(calls) > 0)
   expect_identical(calls, "POST")
 })
+
+test_that("a route that can't be added says why", {
+  start <- \(app) serve(app, port = 0, block = FALSE)
+  expect_snapshot(
+    error = TRUE,
+    {
+      start(router() |> route_get("/a", "1") |> route_get("/a", "2"))
+      start(router() |> route_get("/a/{x}", "1") |> route_get("/a/{y}", "2"))
+      start(router() |> route_get("/a/{x", "1"))
+      start(router() |> route_get("/a/{*x}/b", "1"))
+      start(router() |> route_get("/{x}{y}", "1"))
+      start(router() |> route("GE T", "/", "1"))
+      route_static(router(), "/", "no-such-directory")
+    },
+    transform = \(x) sub("(working directory is ).*", "\\1<wd>.", x)
+  )
+  expect_snapshot(. <- route_get(router(), "/users/<id>", "a"))
+})

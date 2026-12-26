@@ -325,6 +325,12 @@ route_static <- function(router, path, dir, ...) {
   check_router(router)
   check_path(path)
   check_string(dir)
+  if (!file.exists(dir)) {
+    cli::cli_abort(c(
+      "Can't find directory {.path {dir}}.",
+      i = "The working directory is {.path {getwd()}}."
+    ))
+  }
   options <- list(...)
   if (is.null(options$fallthrough)) {
     options$fallthrough <- TRUE
@@ -514,7 +520,7 @@ check_path <- function(x, arg = caller_arg(x), call = caller_env()) {
 
 # Other frameworks write `:id` and `*`, which are ordinary text here.
 check_pattern <- function(path) {
-  if (grepl("/(:|\\*)", path)) {
+  if (grepl("/(:|\\*|<)", path)) {
     cli::cli_warn(c(
       "The path {.val {path}} matches only that exact text.",
       i = "Write {.val {{id}}} for a parameter and {.val {{*rest}}} for the
@@ -603,12 +609,18 @@ compile_router <- function(router, call = caller_env()) {
       )
     )
   }
-  for (r in router$routes) {
-    add_to_table(r, router, pages$wrap)
-  }
-  for (r in pages$routes$routes) {
-    add_to_table(r, pages$routes)
-  }
+  withCallingHandlers(
+    {
+      for (r in router$routes) {
+        add_to_table(r, router, pages$wrap)
+      }
+      for (r in pages$routes$routes) {
+        add_to_table(r, pages$routes)
+      }
+    },
+    # An error from 'Rust' has an internal call.
+    simpleError = \(e) cli::cli_abort("{conditionMessage(e)}", call = call)
+  )
   if (!is.null(router$fallback)) {
     fallback <- list(
       type = "handler",

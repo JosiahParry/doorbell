@@ -45,7 +45,8 @@ Suggests:
     sodium,
     testthat (>= 3.0.0),
     websocket,
-    withr
+    withr,
+    yaml
 Config/Needs/check: DBI, RSQLite, ricochet-rs/basecoat
 Config/Needs/website: pkgdown
 Config/rextendr/version: 0.5.0

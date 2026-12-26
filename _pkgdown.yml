@@ -45,6 +45,7 @@ reference:
       - add_oidc
       - allow_cors
       - serve
+      - launch_server
 
   - title: Read requests
     contents:

@@ -13,10 +13,7 @@ Visitors can't read or change it, and there is no session table to keep.
   Without it, every restart signs everybody out.
   Never write the key in the code.
 
-## Look the user up once
-
-Read the user from the database when they sign in, and store what the pages need.
-Don't query the database on each request to learn who is there.
+## End access
 
 A cookie can't be revoked, so a change to a user shows after the next sign-in, or after `max_age` seconds.
 If you must lock somebody out at once, choose one:
@@ -49,10 +46,6 @@ Never leave the hash in the list that goes into the session.
 It adds `GET /sign-in`, `GET /callback`, and `POST /sign-out`, and needs the httr2 and jose packages.
 
 ```r
-signed_in_only <- function(req) {
-  if (is.null(req$session$user)) redirect("/sign-in")
-}
-
 app <- router() |>
   add_sessions() |>
   add_oidc(
@@ -60,14 +53,10 @@ app <- router() |>
     client_id = Sys.getenv("GOOGLE_CLIENT_ID"),
     client_secret = Sys.getenv("GOOGLE_CLIENT_SECRET"),
     app_url = Sys.getenv("APP_URL", "http://127.0.0.1:8080")
-  ) |>
-  route_get(
-    "/",
-    \(req) paste("Hello,", req$session$user$name),
-    layers = list(signed_in_only)
   )
 ```
 
+- Protect routes with the `signed_in_only()` layer from `SKILL.md`.
 - `req$session$user` has the claims: `sub`, `name`, `email`, and `picture`.
   `sub` never changes, so use it as the id in your tables.
 - Allow `{app_url}/callback` as a redirect URL at the provider.

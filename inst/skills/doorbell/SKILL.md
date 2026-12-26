@@ -71,6 +71,7 @@ A handler can name `req`, `state`, both, or neither.
 | `stream_response()`, `stream_events()` | a stream |
 
 - An HTML string needs `response(html, content_type = "text/html")`.
+- doorbell adds no doctype. For a whole page from htmltools, return `tagList(HTML("<!doctype html>"), tags$html(...))`.
 - Path, query, and body come from strangers. Convert and check them.
 - `abort_request(status, body)` stops a handler from anywhere, also from a function it calls.
 - Any other error sends a plain 500, and the message goes to the R console only.
@@ -94,6 +95,9 @@ app <- router() |>
   route_get("/report", \() mtcars, layers = list(check_token))
 ```
 
+Layers belong to a route, not a router.
+Repeat `layers = list(check_token)` on every route that needs it, also in a nested router.
+
 `state` holds what every request shares, such as a database connection.
 What belongs to one visitor goes in the session.
 
@@ -104,7 +108,15 @@ Store what the pages need, and read it from `req$session`:
 
 ```r
 sign_in <- function(req, state) {
-  user <- find_user(state$db, req$body$email, req$body$password)
+  form <- req$body
+  if (
+    !is.list(form) ||
+      !rlang::is_string(form$email) ||
+      !rlang::is_string(form$password)
+  ) {
+    abort_request(422L)
+  }
+  user <- find_user(state$db, form$email, form$password)
   if (is.null(user)) {
     return(redirect("/sign-in?wrong=1", status = 303L))
   }
@@ -128,6 +140,9 @@ app <- router() |>
 ```
 
 `find_user()` is yours, and returns a small list such as `list(id = 7, name = "Ann")`.
+The browser doesn't send the session cookie when another site posts a form, so forms need no token.
+That protects `POST` routes only, so never change data in a `GET` route.
+
 For Google, Okta, Keycloak, and other providers, use `add_oidc()`.
 Read `references/sessions.md` before you write either.
 

@@ -58,7 +58,7 @@ test_that("the app sends JSON", {
 
 - Pass the database to a function that makes the app, `make_app(db)`, so that tests can use a small one in memory.
 - To test a session, send the `set-cookie` value of the first response as `cookie` in the next.
-- Set `follow location` off to see a redirect: `httr2::req_options(followlocation = FALSE)`.
+- To see a redirect, don't follow it: `httr2::req_options(followlocation = FALSE)`.
 
 ## Try an app by hand
 

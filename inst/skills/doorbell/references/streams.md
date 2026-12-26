@@ -89,8 +89,10 @@ app <- router() |>
 ```
 
 A page on any site can open a WebSocket to your server and send your cookies.
-Set `origins` if the handler trusts a session.
+Set `origins` to the address of your own site if the handler trusts a session.
 A browser can't set headers on a WebSocket, so check the session in `layers`, not a token header.
+
+To send to everybody in a room, keep each `ws` in a list and remove it in `ws$onClose()`, as `examples/websocket.R` does.
 
 ## Slow work
 
@@ -109,7 +111,24 @@ fit_model <- function() {
 app <- router() |> route_get("/model", fit_model)
 ```
 
-- `mirai()` sees only what you pass to it by name.
+- `mirai()` sees only what you pass to it by name, as in `mirai::mirai(f(n), f = f, n = n)`.
+- To send results as they arrive, give `stream_events()` a `coro::async()` function:
+
+```r
+show_steps <- function() {
+  stream_events(coro::async(function(stream) {
+    for (i in 1:3) {
+      step <- mirai::mirai({ Sys.sleep(0.2); i^2 }, i = i)
+      result <- coro::await(step)
+      if (!stream$is_open()) {
+        return()
+      }
+      stream$send(result)
+    }
+  }))
+}
+```
+
 - Call other APIs with `httr2::req_perform_promise()`, not `req_perform()`.
 - An error in the promise goes to `set_error_handler()`.
 - For work that takes minutes, answer 202 with the id of a job. See `examples/jobs.R`.

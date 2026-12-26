@@ -99,8 +99,9 @@ new EventSource("/changes").addEventListener("message", (event) => {
   const old = document.getElementById(card.id);
   if (old) old.replaceWith(card); else list.prepend(card);
 });
-document.querySelector("#start").addEventListener("click", () => {
-  fetch("/jobs", { method: "POST" });
+document.querySelector("#start").addEventListener("click", async () => {
+  const response = await fetch("/jobs", { method: "POST" });
+  if (!response.ok) alert(await response.text());
 });
 '
 

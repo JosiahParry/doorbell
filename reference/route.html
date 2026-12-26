@@ -48,17 +48,25 @@ route_delete() call route() with that method."><meta property="og:image" content
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">route</span><span class="op">(</span><span class="va">router</span>, <span class="va">method</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">route</span><span class="op">(</span></span>
+<span>  <span class="va">router</span>,</span>
+<span>  <span class="va">method</span>,</span>
+<span>  <span class="va">path</span>,</span>
+<span>  <span class="va">handler</span>,</span>
+<span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  cache <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  docs <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">route_get</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu">route_get</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="cn">NULL</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">route_post</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">route_post</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">route_put</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">route_put</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">route_patch</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="fu">route_patch</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu">route_delete</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">route_delete</span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -87,6 +95,11 @@ route_delete() call route() with that method."><meta property="og:image" content
 
 <dt id="arg-cache">cache<a class="anchor" aria-label="anchor" href="#arg-cache"></a></dt>
 <dd><p>Number. Seconds to cache responses, or <code>NULL</code>.</p></dd>
+
+
+<dt id="arg-docs">docs<a class="anchor" aria-label="anchor" href="#arg-docs"></a></dt>
+<dd><p><code><a href="describe_route.html">describe_route()</a></code>, or <code>FALSE</code> to leave the route out of what
+<code><a href="add_openapi.html">add_openapi()</a></code> shows.</p></dd>
 
 </dl></div>
     <div class="section level2">

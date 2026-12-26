@@ -6,17 +6,25 @@
 ## Usage
 
 ``` r
-route(router, method, path, handler, layers = list(), cache = NULL)
+route(
+  router,
+  method,
+  path,
+  handler,
+  layers = list(),
+  cache = NULL,
+  docs = NULL
+)
 
-route_get(router, path, handler, layers = list(), cache = NULL)
+route_get(router, path, handler, layers = list(), cache = NULL, docs = NULL)
 
-route_post(router, path, handler, layers = list())
+route_post(router, path, handler, layers = list(), docs = NULL)
 
-route_put(router, path, handler, layers = list())
+route_put(router, path, handler, layers = list(), docs = NULL)
 
-route_patch(router, path, handler, layers = list())
+route_patch(router, path, handler, layers = list(), docs = NULL)
 
-route_delete(router, path, handler, layers = list())
+route_delete(router, path, handler, layers = list(), docs = NULL)
 ```
 
 ## Arguments
@@ -47,6 +55,13 @@ route_delete(router, path, handler, layers = list())
 - cache:
 
   Number. Seconds to cache responses, or `NULL`.
+
+- docs:
+
+  [`describe_route()`](https://josiahparry.github.io/doorbell/reference/describe_route.md),
+  or `FALSE` to leave the route out of what
+  [`add_openapi()`](https://josiahparry.github.io/doorbell/reference/add_openapi.md)
+  shows.
 
 ## Value
 

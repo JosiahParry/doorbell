@@ -8,12 +8,14 @@
 <url><loc>https://josiahparry.github.io/doorbell/reference/WebSocket.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/abort_request.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/add_oidc.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/reference/add_openapi.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/add_sessions.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/add_state.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/allow_cors.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/api_cache.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/as.staticPath.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/as_response.html</loc></url>
+<url><loc>https://josiahparry.github.io/doorbell/reference/describe_route.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/doorbell-package.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/encodeURI.html</loc></url>
 <url><loc>https://josiahparry.github.io/doorbell/reference/event_channel.html</loc></url>

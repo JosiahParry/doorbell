@@ -274,6 +274,13 @@ source(system.file("examples/chat.R", package = "doorbell"))
 
   Start the app that a `_server.yml` file describes
 
+## Document an API
+
+- [`add_openapi()`](https://josiahparry.github.io/doorbell/reference/add_openapi.md)
+  : Document an API
+- [`describe_route()`](https://josiahparry.github.io/doorbell/reference/describe_route.md)
+  : Describe a route
+
 ## Read requests
 
 - [`request`](https://josiahparry.github.io/doorbell/reference/request.md)

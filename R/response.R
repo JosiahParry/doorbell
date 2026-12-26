@@ -312,7 +312,8 @@ set_cookie <- function(
   check_string(domain, allow_null = TRUE)
   check_bool(secure)
   check_bool(http_only)
-  same_site <- arg_match(same_site)
+  # The check costs more than the rest of the function, so skip the default.
+  same_site <- if (missing(same_site)) "Lax" else arg_match(same_site)
   if (!grepl("^[!#$%&'*+.^_`|~0-9A-Za-z-]+$", name)) {
     cli::cli_abort("{.val {name}} is not a valid cookie name.")
   }
@@ -328,9 +329,7 @@ set_cookie <- function(
   cookie <- paste(
     c(
       paste0(name, "=", encodeURIComponent(value)),
-      if (!is.null(max_age)) {
-        paste0("Max-Age=", format(round(max_age), scientific = FALSE))
-      },
+      if (!is.null(max_age)) sprintf("Max-Age=%.0f", max_age),
       paste0("Path=", path),
       if (!is.null(domain)) paste0("Domain=", domain),
       if (secure) "Secure",

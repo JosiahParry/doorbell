@@ -130,8 +130,7 @@ seal_session <- function(response, ptr, sessions) {
   values <- merge_values(old, changes$values)
   values <- values[!vapply(values, is.null, NA)]
   scheme <- ptr$header("x-forwarded-proto") %||% ""
-  secure <- sessions$secure %||%
-    identical(trimws(sub(",.*", "", scheme)), "https")
+  secure <- sessions$secure %||% grepl("^\\s*https\\s*(,|$)", scheme)
   response <- change_response(response, function(x) {
     x$session <- NULL
     x

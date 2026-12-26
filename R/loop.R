@@ -196,11 +196,12 @@ run_routes <- function(events) {
           req$respond(server_stopped)
         } else {
           handler <- routes[[route_ids[[i]]]]
-          reply(req, handler$run(req, events$params[[i]]), handler$recover)
+          params <- events$params[[i]]
+          reply(req, handler$run(req, params), handler, params)
         }
       },
       error = function(e) {
-        try(reply(reqs[[i]], handler$recover(e, reqs[[i]]), error_reply))
+        try(reply_error(reqs[[i]], e, handler, events$params[[i]]))
       }
     )
   }

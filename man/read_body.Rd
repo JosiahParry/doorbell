@@ -10,27 +10,12 @@ read_body(req)
 \item{req}{A \link{request}.}
 }
 \value{
-The \code{Content-Type} decides the result:
-\itemize{
-\item JSON: the R object from \code{\link[yyjsonr:read_json_raw]{yyjsonr::read_json_raw()}}
-\item a form: a named list. A text field is a string, and a repeated field is a
-longer vector. A file is a list of \code{name}, \code{type} and \code{content}, a raw
-vector. A field with several files is a list of those.
-\item text: a string
-\item anything else: a raw vector
-}
-
-An empty body gives \code{NULL}. A body that doesn't match its \code{Content-Type} stops
-the request with status 400, and so does JSON with more than 500 levels.
+The decoded body, which \link{request} describes.
 }
 \description{
-doorbell calls \code{read_body()} when a \code{\link[=route]{route()}} handler names a \code{body}
-argument.
+\code{read_body(req)} is the same as \code{req$body}.
 }
 \examples{
 router() |>
-  route_post("/sum", \(body) list(total = sum(body$values))) |>
-  route_post("/photo", \(body) {
-    paste(body$photo$name, "has", length(body$photo$content), "bytes")
-  })
+  route_post("/sum", \(req) list(total = sum(read_body(req)$values)))
 }

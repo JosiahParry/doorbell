@@ -16,27 +16,31 @@ users <- list(
   )
 )
 
-current_user <- function(session) {
-  if (!is.null(session$user_id)) users[[session$user_id]]
+find_user <- function(req, state) {
+  id <- req$session$user_id
+  if (!is.null(id)) state$users[[id]]
 }
 
-members_only <- function(user) {
-  if (is.null(user)) redirect("/sign-in")
+members_only <- function(req, state) {
+  if (is.null(find_user(req, state))) redirect("/sign-in")
 }
 
-sign_in_page <- function(query) {
-  respond_html(paste0(
+html <- function(...) response(paste0(...), content_type = "text/html")
+
+sign_in_page <- function(req) {
+  html(
     "<!doctype html><title>Sign in</title>",
-    if (!is.null(query$wrong)) "<p>Wrong email or password.</p>",
+    if (!is.null(req$query$wrong)) "<p>Wrong email or password.</p>",
     "<form method=post>",
     "<input name=email type=email placeholder=Email required>",
     "<input name=password type=password placeholder=Password required>",
     "<button>Sign in</button></form>"
-  ))
+  )
 }
 
-sign_in <- function(body) {
-  found <- Filter(\(user) identical(user$email, body$email), users)
+sign_in <- function(req, state) {
+  body <- req$body
+  found <- Filter(\(user) identical(user$email, body$email), state$users)
   ok <- length(found) == 1 &&
     rlang::is_string(body$password) &&
     sodium::password_verify(found[[1]]$password, body$password)
@@ -50,24 +54,21 @@ sign_out <- function() {
   redirect("/sign-in") |> clear_session()
 }
 
-home_page <- function(user) {
-  respond_html(paste0(
+home_page <- function(req, state) {
+  user <- find_user(req, state)
+  html(
     "<!doctype html><title>Home</title><p>Hello, ",
     htmltools::htmlEscape(user$name),
     "</p><form method=post action=/sign-out><button>Sign out</button></form>"
-  ))
+  )
 }
-
-members <- router() |>
-  on_request(members_only) |>
-  route_get("/", home_page)
 
 app <- router() |>
   add_sessions() |>
-  add_context(user = current_user) |>
+  add_state(users = users) |>
   route_get("/sign-in", sign_in_page) |>
   route_post("/sign-in", sign_in) |>
   route_post("/sign-out", sign_out) |>
-  nest_router("/", members)
+  route_get("/", home_page, layers = list(members_only))
 
 serve(app, port = 8080)

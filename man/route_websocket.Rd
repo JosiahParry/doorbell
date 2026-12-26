@@ -4,7 +4,7 @@
 \alias{route_websocket}
 \title{Accept WebSocket connections}
 \usage{
-route_websocket(router, path, handler, origins = "*")
+route_websocket(router, path, handler, origins = "*", layers = list())
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -16,14 +16,16 @@ route_websocket(router, path, handler, origins = "*")
 \item{origins}{Character vector. Sites whose pages may connect, such as
 \code{"https://example.com"}, or \code{"*"} for any. doorbell sends the others a 403
 response, and always accepts clients that aren't browsers.}
+
+\item{layers}{List of functions that run before \code{handler}.}
 }
 \value{
 The router, with the route added.
 }
 \description{
 doorbell calls \code{handler} once per connection, with the arguments it names:
-\code{ws}, a \link{WebSocket}, and those a \code{\link[=route]{route()}} handler can name except \code{body}.
-\code{\link[=on_request]{on_request()}} functions run before the connection opens, and can refuse it.
+\code{ws}, a \link{WebSocket}, and those a \code{\link[=route]{route()}} handler can name. \code{layers} run
+before the connection opens, and can refuse it.
 }
 \details{
 Browsers let any site open a WebSocket to your server and send your cookies
@@ -31,8 +33,8 @@ with it. Set \code{origins} if a handler trusts a cookie.
 }
 \examples{
 router() |>
-  route_websocket("/rooms/{room}", function(ws, room) {
-    ws$send(paste("Welcome to", room))
+  route_websocket("/rooms/{room}", function(ws, req) {
+    ws$send(paste("Welcome to", req$params$room))
     ws$onMessage(function(binary, message) ws$send(message))
   })
 }

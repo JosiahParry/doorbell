@@ -6,7 +6,7 @@
 \usage{
 stream_response(
   setup,
-  type = "application/octet-stream",
+  content_type = "application/octet-stream",
   status = 200L,
   headers = list()
 )
@@ -14,7 +14,8 @@ stream_response(
 \arguments{
 \item{setup}{Function. Receives the stream.}
 
-\item{type}{String. The \code{Content-Type}.}
+\item{content_type}{String. The \code{Content-Type}, or \code{NULL} to choose it from
+the body, or from the extension of a file.}
 
 \item{status}{Integer. The HTTP status code.}
 
@@ -49,7 +50,7 @@ doorbell doesn't compress or cache streams.
 \examples{
 router() |>
   route_get("/rows", \() {
-    stream_response(type = "application/x-ndjson", function(stream) {
+    stream_response(content_type = "application/x-ndjson", function(stream) {
       for (i in 1:1000) {
         stream$write(paste0("{\"row\":", i, "}\n"))
       }

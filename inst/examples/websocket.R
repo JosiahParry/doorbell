@@ -18,8 +18,9 @@ tell_room <- function(room, text) {
   }
 }
 
-join_room <- function(ws, room, query) {
-  name <- if (is.null(query$name)) "someone" else query$name
+join_room <- function(ws, req) {
+  room <- req$params$room
+  name <- if (is.null(req$query$name)) "someone" else req$query$name
   rooms[[room]] <<- c(rooms[[room]], ws)
   tell_room(room, paste(name, "joined"))
 

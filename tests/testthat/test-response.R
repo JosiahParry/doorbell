@@ -1,27 +1,53 @@
-test_that("respond() sets the content type for its body", {
+test_that("response() chooses the content type for its body", {
   expect_snapshot({
-    respond("hi", 201L)
-    respond(as.raw(1))
-    respond()
-    respond("a,b", headers = list("content-type" = "text/csv"))
-    respond_json(list(a = 1, b = c("x", "y")), auto_unbox = FALSE)
-    respond_html("<p>")
+    response("hi", 201L)
+    response(as.raw(1))
+    response()
+    response(list(a = 1, b = c("x", "y")))
+    response(I("a"))
+    response("a,b", headers = list("content-type" = "text/csv"))
+    response("<p>", content_type = "text/html")
+    response("{}", content_type = "application/json")
+    response(mtcars, content_type = "application/yaml")
     redirect("/next", 303L)
   })
 })
 
-test_that("respond() and friends validate their input", {
+test_that("response() and friends validate their input", {
   expect_snapshot(error = TRUE, {
-    respond(list(1))
-    respond("x", 42L)
-    respond("x", headers = list("no name"))
-    respond_file("no-such-file")
+    response(mean)
+    response(response("a"))
+    response(promises::promise_resolve(1))
+    response("x", 42L)
+    response("x", headers = list("no name"))
+    response("x", content_type = 1)
+    response_file("no-such-file")
     redirect("/", 200L)
     abort_request(200L)
     set_cookie("x", "bad name", "1")
     set_cookie("x", "a", "1", path = "/; Secure")
     set_cookie("x", "a", "1", same_site = "None")
   })
+})
+
+test_that("response() and a returned value send the same", {
+  for (x in list("a", c("a", "b"), 1:3, list(a = 1), mtcars, factor("a"))) {
+    expect_identical(response(x), as_response(x))
+  }
+  registerS3method(
+    "as_response",
+    "doorbell_test",
+    \(x, ...) response(x$text, status = 202L, headers = list(a = "1")),
+    envir = asNamespace("doorbell")
+  )
+  x <- structure(list(text = "hi"), class = "doorbell_test")
+  expect_identical(response(x)$status, 202L)
+  expect_identical(response(x, 201L, list(b = "2"))$status, 201L)
+  expect_named(
+    response(x, 201L, list(b = "2"))$headers,
+    c("a", "Content-Type", "b"),
+    ignore.order = TRUE
+  )
 })
 
 test_that("headers and cookies pipe onto any response", {
@@ -53,17 +79,17 @@ test_that("cookies, files and streams round-trip", {
       route_get("/set", \() set_cookie("x", "k", "v w")) |>
       route_get("/get", \(req) req$cookies()) |>
       route_get("/file", \() {
-        respond_file(path, download = "r\u00e9sum\u00e9.csv")
+        response_file(path, download = "r\u00e9sum\u00e9.csv")
       }) |>
       route_get("/stream", \() {
-        stream_response(type = "text/plain", \(stream) {
+        stream_response(content_type = "text/plain", \(stream) {
           stream$write("x")
           stream$close()
         }) |>
           set_header("X-Extra", "1")
       }) |>
       route_get("/accent", \() {
-        respond("x", headers = list(`X-Name` = "caf\u00e9"))
+        response("x", headers = list(`X-Name` = "caf\u00e9"))
       })
   )
   expect_match(ask(s, "/set")$headers$`set-cookie`, "^k=v%20w; ")
@@ -82,7 +108,7 @@ test_that("cookies, files and streams round-trip", {
 test_that("as_response() has methods for other classes", {
   skip_if_not_installed("htmltools")
   expect_identical(
-    as_response(htmltools::p("a < b"))$body,
+    encode_response(as_response(htmltools::p("a < b")))$body,
     "<p>a &lt; b</p>"
   )
   expect_match(
@@ -91,8 +117,13 @@ test_that("as_response() has methods for other classes", {
   )
 })
 
-test_that("respond() sends one Content-Type and rejects 1xx statuses", {
-  x <- respond("x", headers = list(`content-type` = "a/b"), type = "text/html")
-  expect_identical(x$headers, list(`Content-Type` = "text/html"))
-  expect_error(respond(status = 101L), "status")
+
+test_that("response() sends one Content-Type and rejects 1xx statuses", {
+  x <- response(
+    "x",
+    headers = list(`content-type` = "a/b"),
+    content_type = "a/c"
+  )
+  expect_identical(x$headers, list(`Content-Type` = "a/c"))
+  expect_error(response(status = 101L), "status")
 })

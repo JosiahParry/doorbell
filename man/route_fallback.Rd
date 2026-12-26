@@ -20,5 +20,5 @@ Without \code{route_fallback()}, 'Rust' sends a plain 404 response.
 \examples{
 router() |>
   route_get("/", "Hello") |>
-  route_fallback(\(req) respond(paste("No page at", req$path()), 404L))
+  route_fallback(\(req) response(paste("No page at", req$path()), 404L))
 }

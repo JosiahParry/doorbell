@@ -4,26 +4,54 @@
 \alias{request}
 \title{Requests}
 \description{
-A \code{\link[=route]{route()}} handler that names a \code{req} argument receives the request.
-doorbell copies a part of the request into R when you ask for it.
+A \code{\link[=route]{route()}} handler or layer that names a \code{req} argument receives the
+request. doorbell reads a part of it when you ask for it.
 }
 \details{
 \itemize{
+\item \code{req$params}: the path parameters, as a named list of strings
+\item \code{req$query}: the decoded query string, as a named list. A repeated key gives
+a longer vector.
+\item \code{req$body}: the decoded body. See below.
+\item \code{req$session}: what \code{\link[=set_session]{set_session()}} stored about the visitor, as a named
+list. It needs \code{\link[=add_sessions]{add_sessions()}}.
 \item \code{req$method()}: the HTTP method, such as \code{"GET"}
 \item \code{req$path()}: the path, still percent-encoded
-\item \code{req$query()}: the query string with its \verb{?}, or \code{""}
-\item \code{req$query_params()}: the decoded query string, as a named list. A repeated
-key gives a longer vector.
 \item \code{req$header(name)}: one header, or \code{NULL}. Case doesn't matter.
 \item \code{req$headers()}: every header, as a named character vector
 \item \code{req$cookies()}: the cookies, as a named list
-\item \code{req$body()}: the body, as a raw vector
+\item \code{req$query_string()}: the query string with its \verb{?}, or \code{""}
+\item \code{req$body_raw()}: the body, as a raw vector
 \item \code{req$body_length()}: the size of the body in bytes
 \item \code{req$elapsed()}: seconds since the request arrived
 \item \code{req$remote_addr()}, \code{req$remote_port()}: the client's address
 }
 }
+\section{The body}{
+
+The \code{Content-Type} decides what \code{req$body} is:
+\itemize{
+\item JSON: the R object from \code{\link[yyjsonr:read_json_raw]{yyjsonr::read_json_raw()}}
+\item a form: a named list. A text field is a string, and a repeated field is a
+longer vector. A file is a list of \code{name}, \code{type} and \code{content}, a raw
+vector. A field with several files is a list of those.
+\item text: a string
+\item a type from \code{\link[=register_content_type]{register_content_type()}}: what your function returns
+\item anything else: a raw vector
+}
+
+An empty body gives \code{NULL}. A body that doesn't match its \code{Content-Type} stops
+the request with status 400, and so does JSON with more than 500 levels.
+}
+
 \examples{
 router() |>
-  route_get("/", \(req) paste("Hello,", req$header("user-agent")))
+  route_get("/", \(req) paste("Hello,", req$header("user-agent"))) |>
+  route_get("/users/{id}", \(req) paste("User", req$params$id)) |>
+  route_get("/search", \(req) paste("Results for", req$query$q)) |>
+  route_post("/sum", \(req) list(total = sum(req$body$values))) |>
+  route_post("/photo", \(req) {
+    photo <- req$body$photo
+    paste(photo$name, "has", length(photo$content), "bytes")
+  })
 }

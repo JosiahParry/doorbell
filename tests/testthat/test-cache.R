@@ -11,9 +11,9 @@ test_that("cached routes call R once per URL until they expire", {
       route(
         "GET",
         "/items/{id}",
-        function(req, params) {
+        function(req) {
           calls <<- calls + 1L
-          paste("item", params$id, calls)
+          paste("item", req$params$id, calls)
         },
         cache = 0.5
       ),
@@ -51,7 +51,7 @@ test_that("errors and non-GET requests are not cached", {
         "/fail",
         function(req) {
           calls <<- calls + 1L
-          respond("nope", status = 503L)
+          response("nope", status = 503L)
         },
         cache = 60
       ) |>

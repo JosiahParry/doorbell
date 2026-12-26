@@ -11,15 +11,14 @@ register_pages(path, routes, wrap)
 
 \item{routes}{A \code{\link[=router]{router()}}.}
 
-\item{wrap}{Function with the arguments \code{handler} and \code{details}. It returns a
-function with the arguments \code{req}, \code{params} and \code{state = NULL}, and passes them to
-\code{handler()}. \code{details()} takes the same ones, and returns a list of two
-functions:
+\item{wrap}{Function with the arguments \code{handler} and \code{route}. It returns a
+function that receives a \link{request} and passes it to \code{handler()}. \code{route} is a
+list:
 \itemize{
-\item \code{context(name, default)} looks up a value from \code{\link[=add_context]{add_context()}}.
-\item \code{check(req)} runs the \code{on_request()} functions of the route for
-a later request of the same page. It returns \code{NULL}, a response that refuses the request, or a promise
-of one of them.
+\item \code{state} has the values from \code{\link[=add_state]{add_state()}}.
+\item \code{check(req, page)} runs the layers of the route for \code{req}, a later request
+of the page that \code{page} asked for. It returns \code{NULL}, a response that
+refuses the request, or a promise of one of them.
 }}
 }
 \value{
@@ -33,7 +32,7 @@ call this.
 \code{wrap()} replaces the handler of each \code{GET} route, except those with a \code{cache}.
 The new handler returns what the old one returned, or a response in its place.
 It runs on every request, so keep it short. Every server also answers the
-routes in \code{routes}, without the app's hooks.
+routes in \code{routes}.
 
 Call it in \code{.onLoad()}. It applies to servers that start afterward.
 }

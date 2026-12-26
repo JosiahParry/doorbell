@@ -45,7 +45,8 @@ page <- '<!doctype html>
 
 chat <- event_channel()
 
-send_message <- function(body) {
+send_message <- function(req) {
+  body <- req$body
   if (!is.list(body) || is.null(body$text)) {
     abort_request(400L)
   }
@@ -54,7 +55,7 @@ send_message <- function(body) {
 }
 
 app <- router() |>
-  route_get("/", respond_html(page)) |>
+  route_get("/", response(page, content_type = "text/html")) |>
   route_get("/events", chat) |>
   route_post("/messages", send_message)
 

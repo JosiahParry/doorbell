@@ -20,14 +20,14 @@
 #' doorbell doesn't compress or cache streams.
 #'
 #' @param setup Function. Receives the stream.
-#' @inheritParams respond
+#' @inheritParams response
 #' @return A stream, for a [route()] handler to return.
 #' @seealso [stream_events()] for server-sent events, [send_stream()] for other
 #'   frameworks.
 #' @examples
 #' router() |>
 #'   route_get("/rows", \() {
-#'     stream_response(type = "application/x-ndjson", function(stream) {
+#'     stream_response(content_type = "application/x-ndjson", function(stream) {
 #'       for (i in 1:1000) {
 #'         stream$write(paste0("{\"row\":", i, "}\n"))
 #'       }
@@ -37,16 +37,20 @@
 #' @export
 stream_response <- function(
   setup,
-  type = "application/octet-stream",
+  content_type = "application/octet-stream",
   status = 200L,
   headers = list()
 ) {
   check_function(setup)
-  check_string(type)
+  check_string(content_type)
   structure(
     list(
       setup = setup,
-      response = respond(status = status, headers = headers, type = type)
+      response = response(
+        status = status,
+        headers = headers,
+        content_type = content_type
+      )
     ),
     class = "doorbell_stream"
   )
@@ -89,7 +93,7 @@ stream_response <- function(
 stream_events <- function(setup) {
   check_function(setup)
   structure(
-    list(setup = setup, response = respond()),
+    list(setup = setup, response = response()),
     class = "doorbell_events"
   )
 }
@@ -206,8 +210,8 @@ handle_events <- function(handler) {
 
 # The doorbell request behind a framework's request object.
 find_request <- function(x) {
-  if (inherits(x, "HttpRequest")) {
-    return(x)
+  if (inherits(x, "doorbell_request")) {
+    return(get_pointer(x))
   }
   origin <- tryCatch(x$origin, error = \(e) NULL)
   for (place in list(x, origin)) {
@@ -220,9 +224,6 @@ find_request <- function(x) {
 
 start_stream <- function(req, stream) {
   response <- unclass(stream$response)
-  if (!is.null(response$session)) {
-    stop_without_sessions()
-  }
   if (inherits(stream, "doorbell_events")) {
     run_stream(req$start_sse(response), stream$setup, "stream_events()")
   } else {
@@ -258,6 +259,9 @@ event_text <- function(x) {
         return("null")
       }
       response <- as_response(x)
+      if (inherits(response, "doorbell_response")) {
+        response <- encode_response(response)
+      }
       if (!inherits(response, "doorbell_response") || is.list(response$body)) {
         cli::cli_abort("Can't send {.obj_type_friendly {x}} as an event.")
       }

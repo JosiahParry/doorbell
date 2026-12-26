@@ -1,14 +1,14 @@
 #' Remember a visitor
 #'
-#' After `add_sessions()`, a function that names `session` receives what you
-#' stored about the visitor: a named list, empty for a new one.
+#' After `add_sessions()`, `req$session` is what you stored about the visitor: a
+#' named list, empty for a new one.
 #' `set_session()` adds or replaces values in it, and `clear_session()` removes
 #' them all.
 #'
 #' The browser keeps the session in an encrypted cookie, so visitors can't read
 #' or change it, and it survives a restart of R. A cookie can't be revoked.
 #' To let one user in and another out, store an id and look up the user on every
-#' request with [add_context()].
+#' request.
 #'
 #' The cookie holds 4,000 bytes, and stores values as JSON. Scripts in the page
 #' can't read it, and other sites can't post a form with it.
@@ -26,7 +26,7 @@
 #' @param secure Bool. Send the cookie over HTTPS only? `NULL` means yes for a
 #'   request that arrived over HTTPS, which a proxy reports in
 #'   `X-Forwarded-Proto`.
-#' @param response A [respond()] object, any value [as_response()] converts, or
+#' @param response A [response()] object, any value [as_response()] converts, or
 #'   a promise of one.
 #' @param ... Named values. `NULL` removes one.
 #' @return `add_sessions()` returns the router. `set_session()` and
@@ -35,9 +35,9 @@
 #' @examples
 #' app <- router() |>
 #'   add_sessions(key = create_session_key()) |>
-#'   route_get("/", \(session) paste("Visits:", session$visits %||% 0)) |>
-#'   route_get("/count", \(session) {
-#'     redirect("/") |> set_session(visits = (session$visits %||% 0) + 1)
+#'   route_get("/", \(req) paste("Visits:", req$session$visits %||% 0)) |>
+#'   route_get("/count", \(req) {
+#'     redirect("/") |> set_session(visits = (req$session$visits %||% 0) + 1)
 #'   }) |>
 #'   route_get("/forget", \() redirect("/") |> clear_session())
 #' @export
@@ -101,8 +101,8 @@ clear_session <- function(response) {
 session_cookie <- "doorbell_session"
 max_cookie_bytes <- 4000L
 
-open_session <- function(req, sessions) {
-  sealed <- req$cookies()[[session_cookie]]
+open_session <- function(ptr, sessions) {
+  sealed <- ptr$cookies()[[session_cookie]]
   if (is.null(sealed)) {
     return(list())
   }
@@ -116,16 +116,15 @@ open_session <- function(req, sessions) {
 }
 
 # Turn what set_session() and clear_session() left in a response into a cookie.
-seal_session <- function(response, state) {
-  sessions <- state$scope$sessions
-  changes <- session_changes(response)
-  if (is.null(changes) || is.null(sessions)) {
-    return(response)
+seal_session <- function(response, ptr, sessions) {
+  if (is.null(sessions)) {
+    stop_without_sessions()
   }
-  old <- if (!changes$clear) open_session(state$req, sessions)
+  changes <- session_changes(response)
+  old <- if (!changes$clear) open_session(ptr, sessions)
   values <- merge_values(old, changes$values)
   values <- values[!vapply(values, is.null, NA)]
-  secure <- sessions$secure %||% is_https(state$req)
+  secure <- sessions$secure %||% is_https(ptr)
   response <- change_response(response, function(x) {
     x$session <- NULL
     x
@@ -162,7 +161,7 @@ session_changes <- function(response) {
   .subset2(response, "session")
 }
 
-is_https <- function(req) {
-  scheme <- req$header("x-forwarded-proto") %||% ""
+is_https <- function(ptr) {
+  scheme <- ptr$header("x-forwarded-proto") %||% ""
   identical(trimws(sub(",.*", "", scheme)), "https")
 }

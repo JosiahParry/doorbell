@@ -17,8 +17,8 @@ function handler.
 \examples{
 router() |>
   route_get("/", "Hello") |>
-  route_get("/users/{id}", \(id) paste("user", id))
+  route_get("/users/{id}", \(req) paste("user", req$params$id))
 }
 \seealso{
-\code{\link[=route]{route()}}, \code{\link[=nest_router]{nest_router()}}, \code{\link[=add_context]{add_context()}}, \code{\link[=on_request]{on_request()}}, \code{\link[=serve]{serve()}}
+\code{\link[=route]{route()}}, \code{\link[=nest_router]{nest_router()}}, \code{\link[=add_state]{add_state()}}, \code{\link[=serve]{serve()}}
 }

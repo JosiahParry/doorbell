@@ -10,7 +10,7 @@ library(doorbell)
 # Write the next chunk after the client takes the last one, so a slow client
 # doesn't fill R's memory.
 export_rows <- function() {
-  stream_response(type = "application/x-ndjson", function(stream) {
+  stream_response(content_type = "application/x-ndjson", function(stream) {
     row <- 0L
     write_chunk <- function() {
       if (!stream$is_open()) {

@@ -87,7 +87,7 @@ open_websocket <- function(ev) {
   request <- if (is.null(route)) {
     take_pending(ev$req$id()) %||% rook_env(ev$req)
   } else {
-    ev$req
+    route$request(ev$req, ev$params)
   }
   ws <- WebSocket$new(ev$handle, request)
   assign(ev$conn, ws, envir = .doorbell$ws)
@@ -95,7 +95,7 @@ open_websocket <- function(ev) {
     if (is.null(route)) {
       server$ws_open(ws)
     } else {
-      route$open(ws, ev$req, ev$params)
+      route$open(ws)
     },
     error = function(e) {
       message("doorbell: error in WebSocket handler: ", conditionMessage(e))

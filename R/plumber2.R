@@ -38,7 +38,7 @@ api_respond <- function(api, method, path, response) {
   if (!inherits(response, "doorbell_response")) {
     cli::cli_abort("{.arg response} can't be a stream or promise.")
   }
-  add_front_route(api, method, path, response)
+  add_front_route(api, method, path, encode_response(response))
 }
 
 #' @rdname api_cache

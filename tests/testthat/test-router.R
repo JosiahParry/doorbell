@@ -12,13 +12,13 @@ header <- function(r, name) {
   curl::parse_headers_list(r$headers)[[name]]
 }
 
-test_that("string, raw and respond() bodies", {
+test_that("string, raw and response() bodies", {
   s <- start_router(
     router() |>
       route("GET", "/text", function(req) "hello") |>
       route("GET", "/raw", function(req) as.raw(1:3)) |>
       route("GET", "/full", function(req) {
-        respond("{}", status = 201L, type = "application/json")
+        response("{}", status = 201L, content_type = "application/json")
       })
   )
   on.exit(s$stop())
@@ -37,11 +37,11 @@ test_that("string, raw and respond() bodies", {
   expect_identical(header(r, "content-type"), "application/json")
 })
 
-test_that("path parameters are decoded and passed to two-argument handlers", {
+test_that("path parameters are decoded and passed to handlers", {
   s <- start_router(
     router() |>
-      route("GET", "/users/{id}", function(req, params) params$id) |>
-      route("GET", "/files/{*path}", function(req, params) params$path)
+      route("GET", "/users/{id}", function(req) req$params$id) |>
+      route("GET", "/files/{*path}", function(req) req$params$path)
   )
   on.exit(s$stop())
 
@@ -125,7 +125,7 @@ test_that("the request object is available to handlers", {
   s <- start_router(
     router() |>
       route("POST", "/echo", function(req) {
-        paste(req$method(), req$header("x-test"), rawToChar(req$body()))
+        paste(req$method(), req$header("x-test"), rawToChar(req$body_raw()))
       })
   )
   on.exit(s$stop())
@@ -195,7 +195,7 @@ test_that("bodies over doorbell.max_body_bytes get 413", {
 test_that("nest_router() joins paths and prints", {
   inner <- router() |>
     route_get("/", \() "list") |>
-    route_get("/{id}", \(id) id, cache = 5) |>
+    route_get("/{id}", \(req) req$params$id, cache = 5) |>
     route_static("/files", test_path("apps/content_1"))
   app <- router() |>
     route_get("/", "home") |>
@@ -226,7 +226,7 @@ test_that("a fallback doesn't hide 405 responses", {
   s <- local_app(
     router() |>
       route_get("/a", "a") |>
-      route_fallback(\(req) respond(req$path(), 404L))
+      route_fallback(\(req) response(req$path(), 404L))
   )
   expect_identical(ask(s, "/a", "DELETE")$status, 405L)
   expect_identical(ask(s, "/b")$body, "/b")
@@ -283,7 +283,7 @@ test_that("a stream can read the request body", {
     router() |>
       route_post("/", \(req) {
         stream_response(\(stream) {
-          stream$write(req$body())
+          stream$write(req$body_raw())
           stream$close()
         })
       })

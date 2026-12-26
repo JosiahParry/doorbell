@@ -43,7 +43,7 @@ app <- list(
 )
 
 if (impl == "router") {
-  text <- function(body) ns$respond(body, type = "text/plain")
+  text <- function(body) ns$response(body, content_type = "text/plain")
   news <- ns$event_channel(capacity = 4096L)
   app_router <- ns$router() |>
     ns$route("GET", "/", function(req) text("Hello world!")) |>
@@ -56,15 +56,15 @@ if (impl == "router") {
       text(as.character(req$body_length()))
     }) |>
     ns$route("GET", "/json", function(req) {
-      ns$respond(
+      ns$response(
         yyjsonr::write_json_raw(datasets::penguins),
-        type = "application/json"
+        content_type = "application/json"
       )
     }) |>
     ns$route("GET", "/fixed", "Hello world!") |>
     ns$route("GET", "/news", news) |>
     ns$route("POST", "/publish", function(req) {
-      text(as.character(news$publish(rawToChar(req$body()))))
+      text(as.character(news$publish(rawToChar(req$body_raw()))))
     }) |>
     ns$route(
       "GET",
@@ -76,9 +76,9 @@ if (impl == "router") {
       "GET",
       "/json-cached",
       function(req) {
-        ns$respond(
+        ns$response(
           yyjsonr::write_json_raw(datasets::penguins),
-          type = "application/json"
+          content_type = "application/json"
         )
       },
       cache = 60

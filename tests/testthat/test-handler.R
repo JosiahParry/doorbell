@@ -4,17 +4,18 @@ test_that("handlers receive the arguments they name", {
   s <- local_app(
     router() |>
       route_get("/none", \() "none") |>
-      route_get("/a/{x}/b/{y}", \(y, x) paste(x, y)) |>
-      route_get("/q", \(query) paste(query$a, collapse = "+")) |>
-      route_get("/all/{x}", \(req, params, query) {
-        paste(req$method(), params$x, query$q)
+      route_get("/a/{x}/b/{y}", \(req) paste(req$params$x, req$params$y)) |>
+      route_get("/q", \(req) paste(req$query$a, collapse = "+")) |>
+      route_get("/all/{x}", \(state, req) {
+        paste(req$method(), state$x, req$query_string())
       }) |>
-      route_get("/default/{x}", \(x, n = 2, ...) paste(x, n))
+      route_get("/default/{x}", \(req, n = 2, ...) paste(req$params$x, n)) |>
+      add_state(x = 7)
   )
   expect_identical(ask(s, "/none")$body, "none")
   expect_identical(ask(s, "/a/1/b/2")$body, "1 2")
   expect_identical(ask(s, "/q?a=1&a=two+words&b=%26")$body, "1+two words")
-  expect_identical(ask(s, "/all/7?q=z")$body, "GET 7 z")
+  expect_identical(ask(s, "/all/7?q=z")$body, "GET 7 ?q=z")
   expect_identical(ask(s, "/default/k")$body, "k 2")
 })
 
@@ -22,15 +23,18 @@ test_that("handlers can't name unknown arguments", {
   start <- \(app) serve(app, port = 0, block = FALSE)
   expect_snapshot(error = TRUE, {
     start(router() |> route_get("/users/{id}", \(user) user))
-    route_get(router(), "/{body}", \(body) body)
+    start(router() |> route_get("/users/{id}", \(id) id))
     start(router() |> route_websocket("/", \(ws, body) body))
-    start(router() |> route_get("/", \(session) session$id))
+    start(router() |> add_state(db = 1) |> route_get("/", \(db) db))
+    start(router() |> route_get("/", \() 1, layers = list(\(who) who)))
+    start(router() |> route_get("/", \(error) 1))
   })
 })
 
 test_that("body decodes by content type", {
   s <- local_app(
-    router() |> route_post("/", \(body) list(body = body, class = class(body)))
+    router() |>
+      route_post("/", \(req) list(body = req$body, class = class(req$body)))
   )
   post <- function(body, type) {
     r <- ask(s, "/", "POST", list(`Content-Type` = type), body)
@@ -105,7 +109,8 @@ test_that("errors hide their message and abort_request() sends its own", {
 test_that("body decodes a form with files", {
   s <- local_app(
     router() |>
-      route_post("/", \(body) {
+      route_post("/", \(req) {
+        body <- req$body
         c(
           names(body),
           body$note,
@@ -147,7 +152,7 @@ test_that("body decodes a form with files", {
 })
 
 test_that("body rejects a broken multipart form", {
-  s <- local_app(router() |> route_post("/", \(body) names(body)))
+  s <- local_app(router() |> route_post("/", \(req) names(req$body)))
   send <- function(body, type = "multipart/form-data; boundary=x") {
     ask(s, "/", "POST", c("content-type" = type), body)$status
   }

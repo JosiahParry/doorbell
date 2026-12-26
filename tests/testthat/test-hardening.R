@@ -38,10 +38,10 @@ test_that("excluded static paths can't be respelled", {
 test_that("a NUL byte in a request doesn't reach R", {
   s <- local_app(
     router() |>
-      route_get("/u/{id}", \(id) id) |>
-      route_get("/q", \(query) names(query)) |>
+      route_get("/u/{id}", \(req) req$params$id) |>
+      route_get("/q", \(req) names(req$query)) |>
       route_get("/c", \(req) names(req$cookies())) |>
-      route_post("/form", \(body) names(body))
+      route_post("/form", \(req) names(req$body))
   )
   expect_identical(ask(s, "/u/%00")$status, 400L)
   expect_identical(ask(s, "/q?a%00b=1")$status, 400L)
@@ -111,7 +111,7 @@ test_that("HEAD requests and GET bodies don't fill the cache", {
       route_get("/head", cache = 60, \(req) {
         if (req$method() == "HEAD") "" else "page"
       }) |>
-      route_get("/body", cache = 60, \(body) paste("got", body))
+      route_get("/body", cache = 60, \(req) paste("got", req$body))
   )
   ask(s, "/head", "HEAD")
   expect_identical(ask(s, "/head")$body, "page")
@@ -159,7 +159,7 @@ test_that("routes match encoded paths", {
   s <- local_app(
     router() |>
       route_get("/caf\u00e9", "cafe") |>
-      route_get("/a b/{x}", \(x) x) |>
+      route_get("/a b/{x}", \(req) req$params$x) |>
       route_get("/a-b", "dash")
   )
   expect_identical(ask(s, "/caf%C3%A9")$body, "cafe")
@@ -183,8 +183,8 @@ test_that("a header with a line break is an error", {
   expect_identical(r$status, 500L)
 })
 
-test_that("respond_json() handles values that yyjsonr can't write", {
-  body <- \(x) rawToChar(respond_json(x)$body)
+test_that("JSON handles values that yyjsonr can't write", {
+  body <- \(x) rawToChar(write_json(x))
   expect_identical(body(table(c("a", "a", "b"))), "[2,1]")
   expect_identical(body(list(x = array(1:3))), '{"x":[1,2,3]}')
   expect_identical(body(data.frame()), "[]")
@@ -207,7 +207,7 @@ test_that("latin1 text whose bytes are valid UTF-8 stays latin1", {
   s <- local_app(router() |> route_get("/", \() x))
   expect_identical(ask(s, "/")$body, "\u00c3\u00a9")
   expect_identical(decodeURIComponent(x), "\u00c3\u00a9")
-  expect_identical(rawToChar(respond_json(list(x))$body), '["\u00c3\u00a9"]')
+  expect_identical(rawToChar(write_json(list(x))), '["\u00c3\u00a9"]')
 })
 
 test_that("Ctrl-C stops an idle server at once", {
@@ -243,7 +243,7 @@ test_that("static paths handle odd requests and files", {
   s <- local_app(
     router() |>
       route_static("/", dir) |>
-      route_get("/echo", \(body) paste("got", body))
+      route_get("/echo", \(req) paste("got", req$body))
   )
   expect_identical(ask(s, "/old.txt")$body, "old\n")
   range <- list(range = "bytes=0-1")
@@ -317,28 +317,28 @@ test_that("a server removes its socket after R changes directory", {
   expect_true(run_until(\() !file.exists(file.path(dir, "sock"))))
 })
 
-test_that("respond_file() uses a Content-Type header", {
+test_that("response_file() uses a Content-Type header", {
   file <- withr::local_tempfile(lines = "a", fileext = ".txt")
-  type <- \(...) respond_file(file, ...)$headers
+  type <- \(...) response_file(file, ...)$headers
   expect_identical(
     type(headers = list("content-type" = "text/csv")),
     list(`Content-Type` = "text/csv")
   )
   expect_identical(
-    type(headers = list("content-type" = "text/csv"), type = "a/b"),
+    type(headers = list("content-type" = "text/csv"), content_type = "a/b"),
     list(`Content-Type` = "a/b")
   )
 })
 
-test_that("on_response() can add headers to an event stream", {
+test_that("a handler can add headers to an event stream", {
   s <- local_app(
     router() |>
-      on_response(\(response) set_header(response, "X-A", "1")) |>
       route_get("/", \() {
         stream_events(\(stream) {
           stream$send("hi")
           stream$close()
-        })
+        }) |>
+          set_header("X-A", "1")
       })
   )
   r <- ask(s, "/")
@@ -360,20 +360,9 @@ test_that("doorbell checks arguments when you build the router", {
   })
 })
 
-test_that("an error in the error handler keeps the first error in the log", {
-  s <- local_app(
-    router() |>
-      route_get("/", \() stop("first")) |>
-      on_error(\(error, req) stop("second"))
-  )
-  log <- capture_messages(r <- ask(s, "/"))
-  expect_match(paste(log, collapse = ""), "first.*second")
-  expect_identical(r$status, 500L)
-})
-
 test_that("an invalid header name is an error", {
   s <- local_app(
-    router() |> route_get("/", \() respond("a", headers = list("a b" = "c")))
+    router() |> route_get("/", \() response("a", headers = list("a b" = "c")))
   )
   expect_message(r <- ask(s, "/"), "invalid header name")
   expect_identical(r$status, 500L)
@@ -416,7 +405,7 @@ test_that("mask_shiny(cache_page) affects only Shiny", {
 })
 
 test_that("deeply nested JSON gets a 400 response", {
-  s <- local_app(router() |> route_post("/", \(body) class(body)))
+  s <- local_app(router() |> route_post("/", \(req) class(req$body)))
   json <- list("content-type" = "application/json")
   send <- \(x) ask(s, "/", "POST", headers = json, body = x)$status
   nest <- \(n) paste0(strrep("[", n), strrep("]", n))

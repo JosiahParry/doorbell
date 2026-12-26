@@ -9,17 +9,17 @@
 \alias{route_delete}
 \title{Add a route}
 \usage{
-route(router, method, path, handler, cache = NULL)
+route(router, method, path, handler, layers = list(), cache = NULL)
 
-route_get(router, path, handler, cache = NULL)
+route_get(router, path, handler, layers = list(), cache = NULL)
 
-route_post(router, path, handler)
+route_post(router, path, handler, layers = list())
 
-route_put(router, path, handler)
+route_put(router, path, handler, layers = list())
 
-route_patch(router, path, handler)
+route_patch(router, path, handler, layers = list())
 
-route_delete(router, path, handler)
+route_delete(router, path, handler, layers = list())
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -29,6 +29,8 @@ route_delete(router, path, handler)
 \item{path}{String. A path that starts with \code{/}.}
 
 \item{handler}{A function, an \code{\link[=event_channel]{event_channel()}}, or a fixed response.}
+
+\item{layers}{List of functions that run before \code{handler}.}
 
 \item{cache}{Number. Seconds to cache responses, or \code{NULL}.}
 }
@@ -48,26 +50,31 @@ A \code{GET} route also answers \code{HEAD} requests.
 }
 
 \section{Handlers}{
-A function handler receives the arguments it names:
+A function handler receives the arguments it names, in any order:
 \itemize{
-\item a path parameter, as a string
-\item \code{query}, the query string as a named list
-\item \code{body}, the request body as \code{\link[=read_body]{read_body()}} decodes it
-\item \code{params}, every path parameter as a named list
-\item \code{req}, the \link{request}
-\item \code{session}, if you call \code{\link[=add_sessions]{add_sessions()}}
-\item any value from \code{\link[=add_context]{add_context()}}
+\item \code{req}, the \link{request}, with the path parameters, the query string and the body
+\item \code{state}, the values from \code{\link[=add_state]{add_state()}}
 }
 
-\code{serve()} stops with an error if a handler names anything else.
+\code{serve()} stops with an error if a handler needs anything else.
 
 \code{\link[=as_response]{as_response()}} converts the return value: text stays text, a data frame or
 list becomes JSON, and 'htmltools' tags become HTML.
-Use \code{\link[=respond]{respond()}} to set the status and headers. A handler can also return a
+Use \code{\link[=response]{response()}} to set the status, the headers or the format. A handler can also return a
 promise, a \code{\link[=stream_response]{stream_response()}} or a \code{\link[=stream_events]{stream_events()}}.
 
 Any other handler is a fixed response. doorbell converts it once and never
 calls R for that route.
+}
+
+\section{Layers}{
+\code{layers} run before the handler, in order, and can name the same arguments.
+Use them for what several routes need, such as a check that somebody is
+signed in.
+
+A layer stops the request if it returns a \code{\link[=response]{response()}} or calls
+\code{\link[=abort_request]{abort_request()}}. doorbell ignores any other value and goes on. If a layer
+returns a promise, doorbell waits for it.
 }
 
 \section{Caching}{
@@ -85,9 +92,17 @@ handler that reads cookies.
 \examples{
 app <- router() |>
   route_get("/health", "ok") |>
-  route_get("/users/{id}", \(id) list(id = id)) |>
-  route_get("/search", \(query) paste("Results for", query$q)) |>
-  route_post("/users", \(body) respond_json(body, status = 201L)) |>
+  route_get("/users/{id}", \(req) list(id = req$params$id)) |>
+  route_get("/search", \(req) paste("Results for", req$query$q)) |>
+  route_post("/users", \(req) response(req$body, status = 201L)) |>
   route_get("/cars", \() mtcars, cache = 60)
 app
+
+check_token <- function(req) {
+  if (!identical(req$header("authorization"), "Bearer secret")) {
+    abort_request(401L)
+  }
+}
+router() |>
+  route_get("/report", \() mtcars, layers = list(check_token))
 }

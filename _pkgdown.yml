@@ -38,8 +38,9 @@ reference:
       - route_websocket
       - route_fallback
       - nest_router
-      - add_context
-      - on_request
+      - add_state
+      - set_error_handler
+      - register_content_type
       - add_sessions
       - allow_cors
       - serve
@@ -51,7 +52,7 @@ reference:
 
   - title: Send responses
     contents:
-      - respond
+      - response
       - set_header
       - abort_request
       - as_response

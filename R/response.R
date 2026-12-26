@@ -1,32 +1,42 @@
 #' Build a response
 #'
-#' `respond()` sends text or raw bytes. The others set the body and
-#' `Content-Type` for one format:
+#' A handler can return a value, and doorbell converts it with [as_response()].
+#' Use `response()` to choose the status, the headers or the format.
 #'
-#' * `respond_json()` converts an R object with [yyjsonr::write_json_raw()]. An
-#'   atomic vector becomes an array without its names, so use `as.list()` for an
-#'   object.
-#' * `respond_html()` takes text or 'htmltools' tags
-#' * `respond_file()` sends a file without reading it into R
+#' * `response()` sends any object
+#' * `response_file()` sends a file without reading it into R
 #' * `redirect()` sends the client to another URL
 #'
-#' @param body Character or raw vector, or `NULL`. doorbell joins the elements
-#'   of a character vector with newlines.
+#' @section The content type:
+#' Without a `content_type`, the body decides it: text is `text/plain`,
+#' 'htmltools' tags are `text/html`, a raw vector is
+#' `application/octet-stream`, and any other object is `application/json`.
+#'
+#' With one, doorbell writes the body in that format. It can write JSON and
+#' HTML, and what you add with [register_content_type()]. It sends text and raw
+#' vectors as they are, so you can also write the body yourself. In JSON, a
+#' vector of length one is a single value. Use [I()] to make it an array.
+#'
+#' @param body Any object, or `NULL` for no body. doorbell joins the elements of
+#'   a character vector with newlines.
 #' @param status Integer. The HTTP status code.
 #' @param headers Named list. Response headers.
-#' @param type String. The `Content-Type`.
+#' @param content_type String. The `Content-Type`, or `NULL` to choose it from
+#'   the body, or from the extension of a file.
 #' @return A response, for a [route()] handler to return.
 #' @seealso [set_header()], [set_cookie()], [abort_request()]
 #' @examples
-#' respond("Created", status = 201L)
-#' respond_json(list(id = 1, tags = c("a", "b")))
-#' respond_html("<h1>Hello</h1>")
+#' response("Created", status = 201L)
+#' response(list(id = 1, tags = c("a", "b")))
+#' response("<h1>Hello</h1>", content_type = "text/html")
 #' redirect("/login")
 #' @export
-respond <- function(body = NULL, status = 200L, headers = list(), type = NULL) {
-  if (!is.null(body) && !is.character(body) && !is.raw(body)) {
-    stop_input_type(body, "a character vector, a raw vector or `NULL`")
-  }
+response <- function(
+  body = NULL,
+  status = 200L,
+  headers = list(),
+  content_type = NULL
+) {
   # The checks cost more than the rest of the function, so skip the defaults.
   if (!identical(status, 200L)) {
     check_status(status)
@@ -37,18 +47,29 @@ respond <- function(body = NULL, status = 200L, headers = list(), type = NULL) {
       cli::cli_abort("{.arg headers} must have names.")
     }
   }
-  if (!(is.character(type) && length(type) == 1L && !is.na(type))) {
-    check_string(type, allow_null = TRUE)
-  }
-  if (is.null(type)) {
-    type <- default_type(body, headers)
-  } else if (length(headers) > 0) {
+  if (!is.null(content_type)) {
+    check_string(content_type)
     headers <- headers[tolower(names(headers)) != "content-type"]
+    headers[["Content-Type"]] <- add_charset(content_type, body)
   }
-  if (!is.null(type)) {
-    headers[["Content-Type"]] <- type
+  if (is.object(body)) {
+    if (is_response(body) || is_promising(body)) {
+      cli::cli_abort("{.arg body} can't be {.obj_type_friendly {body}}.")
+    }
+    if (is.null(header_type(headers)) && !is_text(body)) {
+      # The class may have its own method.
+      x <- as_response(body)
+      if (!inherits(x, "doorbell_response")) {
+        cli::cli_abort("{.arg body} can't be {.obj_type_friendly {body}}.")
+      }
+      if (!missing(status)) {
+        x$status <- as.integer(status)
+      }
+      x$headers <- merge_values(x$headers, headers)
+      return(x)
+    }
   }
-  new_response(body, status, headers)
+  build_response(body, status, headers)
 }
 
 new_response <- function(body, status, headers) {
@@ -57,95 +78,84 @@ new_response <- function(body, status, headers) {
   x
 }
 
-default_type <- function(body, headers) {
-  if (
-    is.null(body) ||
-      length(headers) > 0 && "content-type" %in% tolower(names(headers))
-  ) {
-    return(NULL)
+# Text and bytes are ready to send. reply() encodes any other object, because
+# the router has the serializers.
+build_response <- function(body, status = 200L, headers = list(), type = NULL) {
+  if (is.null(body)) {
+    return(new_response(NULL, status, headers))
   }
-  if (is.raw(body)) "application/octet-stream" else "text/plain; charset=UTF-8"
+  given <- if (length(headers) > 0L) header_type(headers)
+  type <- given %||% type
+  if (is.character(body) && is_text(body)) {
+    inferred <- "text/plain; charset=UTF-8"
+    if (is.object(body)) {
+      body <- as.character(body)
+    }
+  } else if (is.raw(body)) {
+    inferred <- "application/octet-stream"
+  } else {
+    if (is.null(type)) {
+      check_object(body)
+    }
+    inferred <- "application/json"
+    # `structure()` costs more than the rest of the function.
+    body <- list(object = body)
+    class(body) <- "doorbell_object"
+  }
+  if (is.null(given)) {
+    headers[["Content-Type"]] <- type %||% inferred
+  }
+  new_response(body, status, headers)
+}
+
+is_text <- function(x) {
+  is.character(x) &&
+    is.null(names(x)) &&
+    is.null(dim(x)) &&
+    !(is.object(x) && inherits(x, c("AsIs", "html")))
+}
+
+check_object <- function(x) {
+  if (is.function(x) || is.environment(x) || is.language(x)) {
+    cli::cli_abort(
+      c(
+        "Can't convert {.obj_type_friendly {x}} to a response.",
+        i = "Return text, a data frame or a list, or set {.arg content_type} in
+             {.fn response}."
+      ),
+      call = NULL
+    )
+  }
+}
+
+html_type <- "text/html; charset=UTF-8"
+
+# R sends text as UTF-8.
+add_charset <- function(type, body) {
+  needs_charset <- !is.null(body) &&
+    !is.raw(body) &&
+    startsWith(tolower(type), "text/") &&
+    !grepl("charset", type, ignore.case = TRUE)
+  if (needs_charset) paste0(type, "; charset=UTF-8") else type
 }
 
 check_status <- function(status, call = caller_env()) {
   check_number_whole(status, min = 200, max = 599, call = call)
 }
 
-#' @rdname respond
-#' @param x Object to convert.
-#' @param ... Options for [yyjsonr::opts_write_json()]. doorbell writes
-#'   length-one vectors as scalars unless you set `auto_unbox = FALSE`.
-#' @export
-respond_json <- function(x, status = 200L, headers = list(), ...) {
-  if (!suits_json(x)) {
-    x <- prepare_json(x)
-  }
-  options <- list2(...)
-  options$auto_unbox <- options$auto_unbox %||% TRUE
-  json <- yyjsonr::write_json_raw(x, opts = options)
-  # yyjsonr includes the C string's final NUL.
-  n <- length(json)
-  if (n > 0 && json[[n]] == 0) {
-    json <- json[seq_len(n - 1L)]
-  }
-  respond(
-    json,
-    status = status,
-    headers = headers,
-    type = "application/json"
-  )
-}
-
-# yyjsonr needs UTF-8, plain vectors for one-dimensional arrays, and a list for
-# a data frame without columns.
-prepare_json <- function(x) {
-  if (is.data.frame(x) && length(x) == 0) {
-    return(list())
-  }
-  if (!is.null(names(x))) {
-    names(x) <- enc2utf8(names(x))
-  }
-  if (is.factor(x)) {
-    levels(x) <- enc2utf8(levels(x))
-  }
-  if (is.character(x)) {
-    x <- enc2utf8(x)
-  }
-  if (length(dim(x)) == 1) {
-    x <- set_names(as.vector(x), names(x))
-  }
-  if (is.list(x)) {
-    attributes <- attributes(x)
-    x <- lapply(x, prepare_json)
-    attributes(x) <- attributes
-  }
-  x
-}
-
-#' @rdname respond
-#' @export
-respond_html <- function(x, status = 200L, headers = list()) {
-  respond(
-    paste(as.character(x), collapse = "\n"),
-    status = status,
-    headers = headers,
-    type = "text/html; charset=UTF-8"
-  )
-}
-
-#' @rdname respond
+#' @rdname response
 #' @param path String. The file to send.
 #' @param download String. Ask the browser to save the file under this name.
 #' @export
-respond_file <- function(
+response_file <- function(
   path,
   status = 200L,
   headers = list(),
-  type = NULL,
+  content_type = NULL,
   download = NULL
 ) {
   check_string(path)
-  check_string(type, allow_null = TRUE)
+  check_string(content_type, allow_null = TRUE)
   check_string(download, allow_null = TRUE)
   check_status(status)
   if (!file.exists(path) || dir.exists(path)) {
@@ -153,8 +163,9 @@ respond_file <- function(
   }
   headers <- as.list(headers)
   is_type <- tolower(names(headers)) == "content-type"
-  type <- type %||% c(unlist(headers[is_type]), guess_type(path))[[1]]
-  headers <- c(headers[!is_type], list(`Content-Type` = type))
+  content_type <- content_type %||%
+    c(unlist(headers[is_type]), guess_type(path))[[1]]
+  headers <- c(headers[!is_type], list(`Content-Type` = content_type))
   if (!is.null(download)) {
     headers[["Content-Disposition"]] <- paste0(
       "attachment; filename*=UTF-8''",
@@ -165,7 +176,7 @@ respond_file <- function(
   new_response(body, status, headers)
 }
 
-#' @rdname respond
+#' @rdname response
 #' @param url String. Where to send the client.
 #' @export
 redirect <- function(url, status = 302L, headers = list()) {
@@ -183,12 +194,12 @@ redirect <- function(url, status = 302L, headers = list()) {
 #'   becomes an empty 204 response, 'htmltools' tags become HTML, and other
 #'   lists and vectors become JSON.
 #' @param ... Not used.
-#' @return A [respond()] object. Promises and streams don't change.
+#' @return A [response()] object. Promises and streams don't change.
 #' @examples
 #' as_response("hello")
 #' as_response(head(mtcars, 2))
 #'
-#' as_response.lm <- function(x, ...) respond_json(as.list(coef(x)))
+#' as_response.lm <- function(x, ...) response(as.list(coef(x)))
 #' @export
 as_response <- function(x, ...) {
   UseMethod("as_response")
@@ -199,22 +210,10 @@ as_response.default <- function(x, ...) {
   if (is.null(x)) {
     return(new_response(NULL, 204L, list()))
   }
-  if (is.character(x) && !is.object(x) && is.null(names(x))) {
-    return(respond(x))
-  }
-  if (is.raw(x)) {
-    return(respond(x))
-  }
-  if (promises::is.promising(x)) {
+  if (is_promising(x)) {
     return(promises::as.promise(x))
   }
-  if (is.function(x) || is.environment(x) || is.language(x)) {
-    cli::cli_abort(c(
-      "Can't convert {.obj_type_friendly {x}} to a response.",
-      i = "Return text, a data frame, a list or {.fn respond}."
-    ))
-  }
-  respond_json(x)
+  build_response(x)
 }
 
 #' @export
@@ -227,19 +226,25 @@ as_response.doorbell_stream <- function(x, ...) x
 as_response.doorbell_events <- function(x, ...) x
 
 #' @export
-as_response.shiny.tag <- function(x, ...) respond_html(x)
+as_response.shiny.tag <- function(x, ...) {
+  build_response(x, type = html_type)
+}
 
 #' @export
-as_response.shiny.tag.list <- function(x, ...) respond_html(x)
+as_response.shiny.tag.list <- as_response.shiny.tag
 
 #' @export
-as_response.html <- function(x, ...) respond_html(x)
+as_response.html <- as_response.shiny.tag
 
 #' @export
 print.doorbell_response <- function(x, ...) {
   cat("<response ", x$status, ">\n", sep = "")
   for (name in names(x$headers)) {
     cat("  ", name, ": ", x$headers[[name]], "\n", sep = "")
+  }
+  if (inherits(x$body, "doorbell_object")) {
+    can_write <- tryCatch(encode_response(x), error = \(e) NULL)
+    x$body <- can_write$body %||% obj_type_friendly(x$body$object)
   }
   if (is.list(x$body)) {
     cat("\n  ", x$body$file, "\n", sep = "")
@@ -259,14 +264,14 @@ print.doorbell_response <- function(x, ...) {
 #' `set_header()` replaces a header. `set_cookie()` adds a cookie, and
 #' `delete_cookie()` tells the browser to forget one.
 #'
-#' @param response A [respond()] object, any value [as_response()] converts, or
+#' @param response A [response()] object, any value [as_response()] converts, or
 #'   a promise of one.
 #' @param name String. Name of the header or cookie.
 #' @param value String. Its value. doorbell percent-encodes cookie values, and
 #'   `req$cookies()` decodes them.
 #' @return The response, or a promise if `response` is a promise.
 #' @examples
-#' respond("hello") |>
+#' response("hello") |>
 #'   set_header("X-Robots-Tag", "noindex") |>
 #'   set_cookie("theme", "dark", max_age = 86400)
 #' @export
@@ -385,7 +390,7 @@ change_response <- function(response, change) {
 #'   users <- list(`1` = "ann")
 #'   users[[id]] %||% abort_request(404L, list(error = "No such user"))
 #' }
-#' router() |> route_get("/users/{id}", \(id) find_user(id))
+#' router() |> route_get("/users/{id}", \(req) find_user(req$params$id))
 #' @export
 abort_request <- function(status, body = NULL) {
   check_number_whole(status, min = 400, max = 599)

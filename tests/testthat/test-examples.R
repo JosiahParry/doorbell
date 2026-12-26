@@ -61,8 +61,8 @@ test_that("sign-in.R lets members in", {
   expect_match(r$headers$`set-cookie`, "Max-Age=0")
 })
 
-test_that("hooks.R checks the token", {
-  s <- local_app(load_example("hooks"))
+test_that("layers.R checks the token", {
+  s <- local_app(load_example("layers"))
   expect_identical(ask(s, "/health")$body, "ok")
   suppressMessages({
     expect_identical(ask(s, "/admin/cars")$status, 401L)

@@ -20,8 +20,10 @@ test_that("route_websocket() passes named arguments and echoes", {
   closed <- 0
   s <- local_app(
     router() |>
-      route_get("/rooms/{room}", \(room) paste("page", room)) |>
-      route_websocket("/rooms/{room}", \(ws, room, query) {
+      route_get("/rooms/{room}", \(req) paste("page", req$params$room)) |>
+      route_websocket("/rooms/{room}", \(ws, req) {
+        room <- req$params$room
+        query <- req$query
         ws$send(paste(room, query$who))
         ws$onMessage(\(binary, message) ws$send(toupper(message)))
         ws$onClose(\() closed <<- closed + 1)

@@ -21,8 +21,8 @@ The router, with the routes added.
 front.
 }
 \details{
-The routes keep what \code{other} has: its hooks, context and error
-function. They also get those of \code{router}. If both routers have a value,
+The routes keep what \code{other} has: its layers, state and error
+handler. They also get those of \code{router}. If both routers have a value,
 the routes see the one from \code{other}.
 }
 \examples{

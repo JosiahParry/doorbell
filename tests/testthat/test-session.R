@@ -3,7 +3,9 @@ skip_if_not_installed("curl")
 session_app <- function(...) {
   router() |>
     add_sessions(...) |>
-    route_get("/", \(session) if (length(session)) session else "empty") |>
+    route_get("/", \(req) {
+      if (length(req$session)) req$session else "empty"
+    }) |>
     route_get("/in", \() {
       "in" |> set_session(user_id = 7L, name = "Zo\u00eb")
     }) |>

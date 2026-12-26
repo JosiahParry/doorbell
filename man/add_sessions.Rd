@@ -32,7 +32,7 @@ change to it.}
 request that arrived over HTTPS, which a proxy reports in
 \code{X-Forwarded-Proto}.}
 
-\item{response}{A \code{\link[=respond]{respond()}} object, any value \code{\link[=as_response]{as_response()}} converts, or
+\item{response}{A \code{\link[=response]{response()}} object, any value \code{\link[=as_response]{as_response()}} converts, or
 a promise of one.}
 
 \item{...}{Named values. \code{NULL} removes one.}
@@ -43,8 +43,8 @@ a promise of one.}
 string.
 }
 \description{
-After \code{add_sessions()}, a function that names \code{session} receives what you
-stored about the visitor: a named list, empty for a new one.
+After \code{add_sessions()}, \code{req$session} is what you stored about the visitor: a
+named list, empty for a new one.
 \code{set_session()} adds or replaces values in it, and \code{clear_session()} removes
 them all.
 }
@@ -52,7 +52,7 @@ them all.
 The browser keeps the session in an encrypted cookie, so visitors can't read
 or change it, and it survives a restart of R. A cookie can't be revoked.
 To let one user in and another out, store an id and look up the user on every
-request with \code{\link[=add_context]{add_context()}}.
+request.
 
 The cookie holds 4,000 bytes, and stores values as JSON. Scripts in the page
 can't read it, and other sites can't post a form with it.
@@ -68,9 +68,9 @@ stops.
 \examples{
 app <- router() |>
   add_sessions(key = create_session_key()) |>
-  route_get("/", \(session) paste("Visits:", session$visits \%||\% 0)) |>
-  route_get("/count", \(session) {
-    redirect("/") |> set_session(visits = (session$visits \%||\% 0) + 1)
+  route_get("/", \(req) paste("Visits:", req$session$visits \%||\% 0)) |>
+  route_get("/count", \(req) {
+    redirect("/") |> set_session(visits = (req$session$visits \%||\% 0) + 1)
   }) |>
   route_get("/forget", \() redirect("/") |> clear_session())
 }

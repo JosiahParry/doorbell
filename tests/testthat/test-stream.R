@@ -44,7 +44,7 @@ test_that("chunks are sent in order with the given status and headers", {
             stream$write(raw())
             stream$close()
           },
-          type = "application/x-test",
+          content_type = "application/x-test",
           status = 201L,
           headers = list("X-Test" = "stream")
         )
@@ -181,7 +181,7 @@ test_that("streams work from httpuv-style apps", {
           stream$write("hello")
           stream$close()
         },
-        type = "text/plain"
+        content_type = "text/plain"
       )
     })
   )
@@ -210,7 +210,7 @@ test_that("an Arrow IPC stream arrives intact in chunks", {
             }
             stream$close()
           },
-          type = "application/vnd.apache.arrow.stream"
+          content_type = "application/vnd.apache.arrow.stream"
         )
       }),
     port = 0,

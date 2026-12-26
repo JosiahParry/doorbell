@@ -20,11 +20,11 @@ connection or a key. A handler or layer that names a \code{state} argument
 receives them as a named list.
 }
 \details{
-Every request sees the same values. Compute what differs between visitors,
-such as the user, from the \link{request}.
+Every request gets the same values. Read what differs between visitors, such
+as the user, from the \link{request}.
 
-Routers you add with \code{\link[=nest_router]{nest_router()}} get the values too, and their own come
-first.
+Routers you add with \code{\link[=nest_router]{nest_router()}} get the values too. If one of them has
+its own value with the same name, its handlers get that one.
 }
 \examples{
 router() |>

@@ -43,7 +43,7 @@ router, use \code{\link[=route_static]{route_static()}}.
 'Rust' serves the files, so they load while R is busy.
 \code{excludeStaticPath()} sends a path inside a served directory to R instead.
 
-An option that is \code{NULL} has the value in \code{\link[=staticPathOptions]{staticPathOptions()}}.
+If an option is \code{NULL}, doorbell uses the value in \code{\link[=staticPathOptions]{staticPathOptions()}}.
 }
 \examples{
 site <- system.file("example-static-site", package = "doorbell")

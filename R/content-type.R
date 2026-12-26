@@ -2,7 +2,7 @@
 #'
 #' `register_content_type()` tells doorbell how to turn a body with a
 #' `Content-Type` into an R object, how to turn an R object into one, or both.
-#' Your functions come before the ones doorbell has for JSON, forms, text and
+#' doorbell uses your functions before its own ones for JSON, forms, text and
 #' HTML.
 #'
 #' `deserialize` makes `req$body` of a [request]. If it fails, the client gets a

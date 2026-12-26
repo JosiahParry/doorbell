@@ -57,15 +57,15 @@ The name of the handler becomes the summary, so `list_cars` becomes `List cars`.
 Give handlers names, because a lambda such as `\(req)` has none.
 
 Use `docs = FALSE` to leave a route out.
-It still works, so this doesn't protect it.
+That doesn't protect the route, which still works.
 
 ## Describe the rest with examples
 
 `describe_route()` adds the query, the body, and the responses.
 Write each as an example, and doorbell reads the types from it: `1L` is an integer, `1` is a number, and a data frame is an array of objects.
 
-The description doesn't check requests.
-Your handler still has to do that, and [Routing and requests](routing.html) shows how.
+doorbell doesn't check requests against the description, so your handler still has to.
+[Routing and requests](routing.html) shows how.
 
 ## Private documentation
 

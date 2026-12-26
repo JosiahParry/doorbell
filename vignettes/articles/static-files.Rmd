@@ -27,13 +27,13 @@ curl localhost:8080/style.css
 Rust reads and sends the files, so they arrive quickly even while R is busy.
 `/` sends `index.html`, and a path that matches no file goes to your routes.
 
-doorbell serves every file in the folder, also ones such as `.Renviron`.
-Keep public files in a folder of their own, and never serve the folder of your app.
+doorbell serves every file in the folder, including hidden ones such as `.Renviron`.
+Keep public files in a folder of their own, and never serve the folder that your app is in.
 
 ## Tell browsers how long to keep files
 
-By default, doorbell doesn't say how long to keep a file, so each browser decides, and can show an old one for a while.
-Set a header to choose the time:
+By default, each browser decides how long to keep a file, so people can see an old one for a while.
+Set a header to choose the time yourself:
 
 ```r
 router() |>
@@ -55,9 +55,9 @@ With `no-cache`, browsers ask each time whether the file changed.
 
 ## Files that need a check
 
-`route_static()` has no layers, so everybody can read those files.
-For private files, use a route with `response_file()`.
-Look the file up in a list, and never paste a path from the request into a file name, because `../` leads out of the folder.
+`route_static()` has no layers, so anybody can read those files.
+For private files, use a route with `response_file()`, and look the file up in a list.
+If you paste a path from the request into a file name, `../` lets people read files outside the folder.
 
 ```r
 reports <- c(march = "reports/march.pdf", april = "reports/april.pdf")

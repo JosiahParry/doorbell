@@ -31,16 +31,14 @@ If a hundred clients ask at the same time, R runs the handler once and all of th
 
 ## What doorbell caches
 
-doorbell keeps one response for each path, query string, and `Accept` header.
-It keeps only successful responses to `GET`.
+doorbell caches successful responses to `GET`, one for each path, query string, and `Accept` header.
 It doesn't cache a response that sets a cookie, varies by a header other than `Accept`, or has a `Cache-Control` header of `no-store`, `no-cache`, or `private`.
 A request with an `Authorization` header always runs the handler.
 
-Never cache a handler that depends on who asks, such as one that reads a cookie or the session.
-Everybody would see the page of the first visitor.
+Never cache a handler that depends on who asks, such as one that reads a cookie or the session, because everybody would see the first visitor's page.
 
 `cache = Inf` keeps a response until the server stops.
-There is no way to remove one entry, so choose a time that you can wait for new data.
+You can't remove a single response, so think about how long you can wait for new data.
 
 ## What costs R time
 

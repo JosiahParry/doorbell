@@ -28,7 +28,7 @@ answer <- function(req) {
 app <- router() |> route_get("/answer", answer)
 ```
 
-- `new_chat()` is yours, and returns an ellmer chat such as `ellmer::chat_openai()`.
+- You write `new_chat()`, which returns an ellmer chat such as `ellmer::chat_openai()`.
 - Make a chat for each conversation. One chat for the whole app mixes what people say.
 - Keep the key on the server, in an environment variable.
 - `EventSource` connects again when a stream ends, so close it in the browser on `done`.

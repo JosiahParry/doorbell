@@ -76,14 +76,14 @@ create_session_key()
 ```
 
 Set it as the environment variable `DOORBELL_SESSION_KEY`, for example in `.Renviron`, and keep it out of Git.
-Several copies of one app need the same key.
+If you run several copies of an app, give them the same key.
 
 ## When to look the user up again
 
-The app above reads the user once, when they sign in, and then trusts the session.
-That is fast, and right for a name or an email address.
+The app above looks the user up once, when they sign in, and then trusts the session.
+That is fast, and fine for a name or an email address.
 
-A cookie can't be revoked.
+You can't revoke a cookie, though.
 If you delete an account or remove a role, the session still has the old values until it ends.
 For routes where that matters, look the user up in a layer:
 
@@ -94,7 +94,7 @@ admins_only <- function(req, state) {
 }
 ```
 
-`find_user()` is your own function.
+You write `find_user()` yourself.
 
 `max_age` in `add_sessions()` sets how long a session lasts after its last change.
 
@@ -134,10 +134,10 @@ Register `http://127.0.0.1:8080/callback` with the provider as a redirect URL.
 `req$session$user` has what the provider says about the person, such as `name` and `email`.
 Use `sub` as the id in your own tables, because it never changes.
 
-A provider says who somebody is, and your app decides what they can do.
-With Google, anybody with an account can sign in, so check the person before you show private data.
+The provider tells you who somebody is, and you decide what they can do.
+Anybody with a Google account can sign in with Google, so check the person before you show private data.
 
 ## Forms from other sites
 
-The session cookie isn't sent with a form that another site posts to your app.
-Change data with `POST`, `PUT`, `PATCH`, or `DELETE`, and never with `GET`, because a link on another site can open a `GET` route.
+Browsers don't send the session cookie with a form that another site posts to your app.
+A link on another site can still open a `GET` route, so change data only with `POST`, `PUT`, `PATCH`, or `DELETE`.

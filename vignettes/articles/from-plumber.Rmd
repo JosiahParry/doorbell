@@ -50,8 +50,8 @@ curl localhost:8080/sum -H 'content-type: application/json' -d '{"values": [1, 2
 #> {"total":6}
 ```
 
-plumber reads comments, and doorbell is plain R code that you pipe together.
-`Rscript app.R` starts the API.
+plumber reads the comments above your functions.
+With doorbell, you pipe functions together and start the API with `Rscript app.R`.
 
 ## plumber2
 
@@ -107,26 +107,21 @@ plumber, the older package, has no such function in doorbell.
 
 ## What works differently
 
-- **Handlers name `req`, not each parameter.**
-  `serve()` stops with an error if a handler asks for `id`, and says to write `req$params$id`.
-- **Parameters are strings.**
-  Paths have no types such as `<id:int>`.
+- A handler names `req`, not each parameter.
+  If it asks for `id`, `serve()` stops with an error that says to write `req$params$id`.
+- Parameters are always strings, because paths have no types such as `<id:int>`.
   Convert values with `as.integer()` and check the result.
-- **JSON has single values.**
-  plumber writes `list(a = 1L)` as `{"a":[1]}`, and doorbell writes `{"a":1}`.
+- plumber writes `list(a = 1L)` as `{"a":[1]}`, and doorbell writes `{"a":1}`.
   Use `I(1L)` for an array.
-- **Numbers keep their type.**
-  plumber writes `1` as `1`, and doorbell writes `1.0`.
+- plumber writes the number `1` as `1`, and doorbell writes `1.0`.
   Use `1L` for a whole number.
-- **Data frames lose their row names.**
-  plumber adds them as `_row`.
+- plumber adds the row names of a data frame as `_row`, and doorbell drops them.
   Add a column if clients need them.
-- **Filters are layers.**
-  A plumber filter runs for every request and calls `forward()`.
-  A layer returns `NULL` to go on, or a `response()` to stop the request.
+- A plumber filter runs for every request and calls `forward()`.
+  In doorbell you write a layer, which returns `NULL` to continue or a `response()` to stop the request.
   To cover several routes, put them in a router and give the layers to `nest_router()`.
-- **Errors hide the message.**
-  Clients get a plain 500 response, and the message appears in the R console.
+- When a handler fails, clients get a plain 500 response.
+  The error message appears only in the R console.
 
 ## A filter as a layer
 

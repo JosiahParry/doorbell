@@ -43,14 +43,13 @@ Press Ctrl+C to stop the server.
 ## Read the app
 
 - `router()` starts an app.
-- `route_get()` and `route_post()` add a path and what answers it.
-  A function answers with the value it returns, and any other value is the answer itself.
+- `route_get()` and `route_post()` add a path and what to send for it.
+  If that is a function, doorbell calls it and sends the value it returns.
 - `req` is the request.
-  A handler that doesn't need it can leave it out, as `\() head(mtcars, 2)` does.
+  A function that doesn't need it can leave it out, as `\() head(mtcars, 2)` does.
 - `serve()` starts the server.
 
-A string becomes text.
-Lists and data frames become JSON.
+doorbell sends strings as text, and lists and data frames as JSON.
 
 ## Work in the console
 
@@ -70,10 +69,10 @@ In a script, `serve()` runs until you stop R.
 
 Rust threads accept connections, match routes, and decode requests.
 R runs only your functions, one at a time.
-A fixed value such as `"The server works"`, a file, and a cached response never use R, so doorbell sends them while R is busy.
+Fixed values such as `"The server works"`, files, and cached responses don't need R, so doorbell can send them while R is busy.
 
-A function that runs for five seconds delays every other function.
-[Async work](async.html) and [Caching and speed](caching.html) show what to do about it.
+If one function runs for five seconds, the others have to wait.
+[Async work](async.html) and [Caching and speed](caching.html) show what to do about that.
 
 ## Where to go next
 

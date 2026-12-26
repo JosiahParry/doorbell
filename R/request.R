@@ -1,7 +1,7 @@
 #' Requests
 #'
 #' A [route()] handler or layer that names a `req` argument receives the
-#' request. doorbell reads a part of it when you ask for it.
+#' request. doorbell reads each part only when you ask for it.
 #'
 #' * `req$params`: the path parameters, as a named list of strings
 #' * `req$query`: the decoded query string, as a named list. A repeated key gives

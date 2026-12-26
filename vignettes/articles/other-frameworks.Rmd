@@ -108,9 +108,8 @@ curl localhost:8080/
 
 ## When to move to doorbell
 
-Stay with your framework if the app works.
-You get the faster server with one line.
+If your app works, stay with its framework, because one line gives you the faster server.
 
-Use `router()` for a new API or web app.
-It needs less code, and doorbell does more of the work in Rust.
+For a new API or web app, use `router()`.
+You write less code, and doorbell does more of the work in Rust.
 If you use plumber, which has no mask function, read [Coming from plumber](from-plumber.html).

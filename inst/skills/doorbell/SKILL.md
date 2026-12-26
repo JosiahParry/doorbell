@@ -73,15 +73,15 @@ A handler can name `req`, `state`, both, or neither.
 - An HTML string needs `response(html, content_type = "text/html")`.
 - doorbell adds no doctype. For a whole page from htmltools, return `tagList(HTML("<!doctype html>"), tags$html(...))`.
 - Path, query, and body come from strangers. Convert and check them.
-- `abort_request(status, body)` stops a handler from anywhere, also from a function it calls.
+- `abort_request(status, body)` stops a handler, even from a function that the handler calls.
 - Any other error sends a plain 500, and the message goes to the R console only.
   `set_error_handler()` changes that.
 
 ## Layers and state
 
 `layers` are functions that run in order before the handler.
-One that returns `NULL` lets the request go on.
-One that returns a `response()` or `redirect()`, or calls `abort_request()`, stops the request.
+If a layer returns `NULL`, the request continues.
+If it returns a `response()` or `redirect()`, or calls `abort_request()`, doorbell sends that and skips the rest.
 Any other value is an error.
 A layer can store a value for the handler with `req$user <- user`, and must then end with `NULL`.
 
@@ -100,8 +100,8 @@ app <- router() |>
 To protect every route of a router, use `nest_router("/admin", admin, layers = list(check_token))`.
 These layers run before the route's own.
 
-`state` holds what every request shares, such as a database connection.
-What belongs to one visitor goes in the session.
+`state` is for what every request shares, such as a database connection.
+Keep what belongs to one visitor in the session.
 
 ## Sessions and sign-in
 
@@ -141,7 +141,7 @@ app <- router() |>
   )
 ```
 
-`find_user()` is yours, and returns a small list such as `list(id = 7, name = "Ann")`.
+You write `find_user()`, which returns a small list such as `list(id = 7, name = "Ann")`.
 The browser doesn't send the session cookie when another site posts a form, so forms need no token.
 That protects `POST` routes only, so never change data in a `GET` route.
 

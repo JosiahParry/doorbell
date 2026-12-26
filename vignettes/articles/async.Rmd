@@ -27,8 +27,8 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-`/simulate` needs a second.
-Four of them at the same time also need about a second, and `/time` answers at once while they run:
+One request to `/simulate` needs about a second, and so do four at the same time.
+`/time` answers at once while they run:
 
 ```sh
 for i in 1 2 3 4; do curl -s 'localhost:8080/simulate?n=10' -o /dev/null & done
@@ -42,8 +42,7 @@ It returns a promise, a value that arrives later, and doorbell sends the respons
 
 ## What blocks R
 
-R runs one function at a time.
-While a handler computes, the others wait:
+R runs one function at a time, so while a handler computes, the others wait:
 
 | In a handler | Blocks R? |
 | --- | --- |
@@ -51,8 +50,8 @@ While a handler computes, the others wait:
 | `mirai()` and `httr2::req_perform_promise()` | only while they start |
 | cached responses, fixed responses, files, and event delivery | never use R |
 
-A handler that needs a few milliseconds is fine.
-Move work out of R when it needs longer than you want the next visitor to wait.
+You don't have to move a handler that needs a few milliseconds.
+Move one that would keep the next visitor waiting too long.
 If every visitor gets the same answer, [cache it](caching.html) instead, which is simpler.
 
 ## Work in another process
@@ -60,8 +59,7 @@ If every visitor gets the same answer, [cache it](caching.html) instead, which i
 The code in `mirai()` runs in a fresh R process.
 It doesn't see your variables or packages, so pass the values it needs, and write `pkg::fun()`.
 
-A database connection can't move to another process.
-Open one there.
+You can't pass a database connection to another process, so open one there.
 
 Load large objects once for each process with `everywhere()`:
 
@@ -96,7 +94,7 @@ summarise_later <- function() {
 }
 ```
 
-An error in the other process becomes an error of the handler, so `set_error_handler()` answers it.
+If the code in the other process fails, doorbell treats that as an error in the handler, and `set_error_handler()` applies.
 
 ## Call another API
 

@@ -40,7 +40,7 @@ Open `http://127.0.0.1:8080` in two windows, and send an order:
 curl localhost:8080/orders -d item=tea
 ```
 
-It appears in both.
+The order appears in both windows.
 
 ## Which one to use
 
@@ -58,7 +58,7 @@ A browser reconnects by itself, and the client can still send with ordinary requ
 
 Pass the channel to a route instead of a function.
 `publish()` sends an event to every client.
-R does that work once, and Rust delivers it, whether there is one client or ten thousand.
+R does that work once, even for ten thousand clients, and Rust delivers the event.
 
 You can publish from anywhere in the app: a handler, a timer, or the console.
 
@@ -114,7 +114,7 @@ curl -N localhost:8080/progress
 #>
 ```
 
-Never wait with `Sys.sleep()` in a stream, because it stops R for everybody.
+Never call `Sys.sleep()` in a stream, because everybody else has to wait too.
 Schedule the next step with `later::later()`, and stop when `stream$is_open()` is `FALSE`.
 
 ## Large responses
@@ -150,4 +150,4 @@ curl -s localhost:8080/rows | wc -l | tr -d ' '
 ```
 
 `stream$buffered()` counts the bytes that the client hasn't received.
-Without that check, a slow client fills the memory of the server.
+Without that check, a slow client can fill the server's memory.

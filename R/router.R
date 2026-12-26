@@ -64,9 +64,10 @@ router <- function() {
 #' Use them for what several routes need, such as a check that somebody is
 #' signed in.
 #'
-#' A layer that returns `NULL` lets the request go on. One that returns a
-#' [response()] or calls [abort_request()] stops it. Any other value is an error.
-#' If a layer returns a promise, doorbell waits for it.
+#' If a layer returns `NULL`, the request continues. If it returns a
+#' [response()] or calls [abort_request()], doorbell sends that and skips the
+#' rest. Any other value is an error. If a layer returns a promise, doorbell
+#' waits for it.
 #'
 #' A layer can store a value for the next layers and the handler, as in
 #' `req$user <- find_user(req)`. In R an assignment returns its value, so end that

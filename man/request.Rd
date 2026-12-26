@@ -5,7 +5,7 @@
 \title{Requests}
 \description{
 A \code{\link[=route]{route()}} handler or layer that names a \code{req} argument receives the
-request. doorbell reads a part of it when you ask for it.
+request. doorbell reads each part only when you ask for it.
 }
 \details{
 \itemize{

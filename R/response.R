@@ -12,11 +12,13 @@
 #' 'htmltools' tags are `text/html`, a raw vector is
 #' `application/octet-stream`, and any other object is `application/json`.
 #'
-#' With one, doorbell writes the body in that format. It can write JSON and
-#' HTML, and what you add with [register_content_type()]. It sends text and raw
-#' vectors as they are, so you can also write the body yourself. In JSON, a
-#' vector of length one is a single value. Use [base::I()] to make it an array.
-#' `1L` becomes `1`, and `1` becomes `1.0`. A data frame loses its row names.
+#' With a `content_type`, doorbell writes the body in that format: JSON, HTML,
+#' or one you added with [register_content_type()]. It sends text and raw
+#' vectors as they are, so you can also write the body yourself.
+#'
+#' In JSON, a vector of length one is a single value, unless you wrap it in
+#' [base::I()] to make it an array. `1L` becomes `1`, and `1` becomes `1.0`. A
+#' data frame loses its row names.
 #'
 #' @param body Any object, or `NULL` for no body. doorbell joins the elements of
 #'   a character vector with newlines.

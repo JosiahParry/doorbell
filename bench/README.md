@@ -55,8 +55,7 @@ The raw numbers are in [compare/results.csv](compare/results.csv).
 
 ### Where doorbell is not ahead
 
-- doorbell uses the most memory after the load.
-  It also answers the most requests in that time.
+- doorbell uses the most memory after the load, and answers the most requests in that time.
   The memory stops growing after about one million requests, so this is not a leak.
 - With JSON from a function, httpuv's slowest 1% of requests are a little faster than doorbell's.
   The median is still lower with doorbell.
@@ -111,7 +110,7 @@ Rscript bench/compare/run.R 1
   doorbell and ambiorix use yyjsonr, and plumber, plumber2, and fiery use `jsonlite`.
 - httpuv closes a static file connection after several hundred requests, and the request on its way then fails.
   This also affects the frameworks that serve files with it.
-- One computer and one operating system can't speak for others.
+- These numbers are from one computer and one operating system, so yours can differ.
 
 ## Features
 

@@ -26,8 +26,8 @@ It covers every route in the router, and those of routers you add with
 \code{\link[=abort_request]{abort_request()}}, or for a path that matches no route, which
 \code{\link[=route_fallback]{route_fallback()}} answers.
 
-If the function fails, doorbell logs both errors.
-The client gets the plain 500.
+If the function fails too, the client gets the plain 500. doorbell logs both
+errors.
 }
 \examples{
 show_error <- function(req, error) {

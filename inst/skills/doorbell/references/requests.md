@@ -45,7 +45,7 @@ download <- function() {
 }
 ```
 
-`set_header()`, `set_cookie()`, `delete_cookie()`, and `set_session()` take any value a handler can return, also a stream or a promise.
+`set_header()`, `set_cookie()`, `delete_cookie()`, and `set_session()` accept any value a handler can return, including a stream or a promise.
 
 ## Other formats
 
@@ -119,7 +119,7 @@ app <- router() |>
 - `docs = FALSE` leaves a route out. Use it for pages, health checks, and MCP.
 - doorbell doesn't check requests against the document. Handlers still have to.
 - `layers` in `add_openapi()` protects the document and the page.
-  Without it, everybody can read them, also if the routes check a token.
+  Without it, everybody can read them, even if the routes check a token.
 - Other arguments become fields of the document. This one says that the routes need a bearer token:
   `add_openapi("Cars", security = list(list(key = list())), components = list(securitySchemes = list(key = list(type = "http", scheme = "bearer"))))`
 - Call it once, on the outer router. It includes routes that you add later.

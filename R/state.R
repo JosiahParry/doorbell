@@ -4,11 +4,11 @@
 #' connection or a key. A handler or layer that names a `state` argument
 #' receives them as a named list.
 #'
-#' Every request sees the same values. Compute what differs between visitors,
-#' such as the user, from the [request].
+#' Every request gets the same values. Read what differs between visitors, such
+#' as the user, from the [request].
 #'
-#' Routers you add with [nest_router()] get the values too, and their own come
-#' first.
+#' Routers you add with [nest_router()] get the values too. If one of them has
+#' its own value with the same name, its handlers get that one.
 #'
 #' @inheritParams route
 #' @param ... Named values.
@@ -39,8 +39,8 @@ add_state <- function(router, ...) {
 #' [abort_request()], or for a path that matches no route, which
 #' [route_fallback()] answers.
 #'
-#' If the function fails, doorbell logs both errors.
-#' The client gets the plain 500.
+#' If the function fails too, the client gets the plain 500. doorbell logs both
+#' errors.
 #'
 #' @inheritParams route
 #' @param handler Function. It can name `req`, `state` and `error`, the R

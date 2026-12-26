@@ -22,12 +22,48 @@ home:
 
 navbar:
   structure:
-    left: [reference, examples, news]
+    left: [articles, reference, examples, news]
     right: [search, github, lightswitch]
   components:
     examples:
       text: Examples
       href: https://github.com/JosiahParry/doorbell/tree/main/inst/examples
+
+articles:
+  - title: Write an app
+    navbar: ~
+    contents:
+      - articles/get-started
+      - articles/routing
+      - articles/responses
+      - articles/layers-and-state
+      - articles/sessions
+      - articles/static-files
+      - articles/api-documentation
+
+  - title: Send live data
+    navbar: Send live data
+    contents:
+      - articles/streams
+      - articles/websockets
+
+  - title: Keep it fast
+    navbar: Keep it fast
+    contents:
+      - articles/async
+      - articles/caching
+
+  - title: Test and deploy
+    navbar: Test and deploy
+    contents:
+      - articles/testing
+      - articles/deploy
+
+  - title: Coming from other packages
+    navbar: Coming from other packages
+    contents:
+      - articles/other-frameworks
+      - articles/from-plumber
 
 reference:
   - title: Build an app

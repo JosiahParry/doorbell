@@ -373,6 +373,9 @@ route_fallback <- function(router, handler) {
 #' @inheritParams route
 #' @param path String. The path to add in front, or `"/"` for none.
 #' @param other A [router()].
+#' @param layers List of functions that run before every route in `other`, and
+#'   before the route's own layers. A route with a `cache` and a directory of
+#'   files can't have layers, so add those to `router`.
 #' @return The router, with the routes added.
 #' @examples
 #' users <- router() |>
@@ -381,12 +384,19 @@ route_fallback <- function(router, handler) {
 #'
 #' # Answers /users and /users/7
 #' router() |> nest_router("/users", users)
+#'
+#' # Every route in `users` needs the token
+#' check_token <- function(req) {
+#'   if (!identical(req$header("x-token"), "secret")) abort_request(401)
+#' }
+#' router() |> nest_router("/users", users, layers = list(check_token))
 #' @export
-nest_router <- function(router, path, other) {
+nest_router <- function(router, path, other, layers = list()) {
   call <- current_env()
   check_router(router)
   check_path(path)
   check_router(other)
+  check_layers(layers)
   whole_app <- c(
     route_fallback = !is.null(other$fallback),
     allow_cors = !is.null(other$cors),
@@ -398,7 +408,21 @@ nest_router <- function(router, path, other) {
       "Call {.fn {names(whole_app)[whole_app]}} on the outer router."
     )
   }
+  if (length(layers) > 0) {
+    # Rust answers these without calling R.
+    open <- c(
+      unlist(lapply(other$routes, \(r) if (!is.null(r$cache)) r$path)),
+      names(other$static)
+    )
+    if (length(open) > 0) {
+      cli::cli_abort(c(
+        "{.arg layers} can't protect {.val {open}}.",
+        i = "doorbell sends cached responses and files without calling R."
+      ))
+    }
+  }
   routes <- lapply(other$routes, function(r) {
+    r$layers <- c(layers, r$layers)
     r$path <- join_path(path, r$path)
     check_path_params(r$path, call = call)
     r$state <- merge_values(other$state, r$state)

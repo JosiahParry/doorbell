@@ -4,7 +4,7 @@
 \alias{nest_router}
 \title{Put a router under a path}
 \usage{
-nest_router(router, path, other)
+nest_router(router, path, other, layers = list())
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -12,6 +12,10 @@ nest_router(router, path, other)
 \item{path}{String. The path to add in front, or \code{"/"} for none.}
 
 \item{other}{A \code{\link[=router]{router()}}.}
+
+\item{layers}{List of functions that run before every route in \code{other}, and
+before the route's own layers. A route with a \code{cache} and a directory of
+files can't have layers, so add those to \code{router}.}
 }
 \value{
 The router, with the routes added.
@@ -32,4 +36,10 @@ users <- router() |>
 
 # Answers /users and /users/7
 router() |> nest_router("/users", users)
+
+# Every route in `users` needs the token
+check_token <- function(req) {
+  if (!identical(req$header("x-token"), "secret")) abort_request(401)
+}
+router() |> nest_router("/users", users, layers = list(check_token))
 }

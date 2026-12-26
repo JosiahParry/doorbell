@@ -326,3 +326,50 @@ test_that("a package can answer with its own pages", {
   expect_identical(ask(s, "/u/Ann")$status, 401L)
   expect_identical(ask(s, "/_own/script")$body, "script")
 })
+
+test_that("nest_router() puts layers in front of every route", {
+  seen <- character()
+  note <- function(name) {
+    force(name)
+    \(req) {
+      seen <<- c(seen, name)
+      NULL
+    }
+  }
+  check <- \(req) if (is.null(req$header("x-token"))) abort_request(401L)
+  inner <- router() |>
+    route_get("/own", \() "own", layers = list(note("route"))) |>
+    route_get("/fixed", "fixed") |>
+    route_get("/events", event_channel()) |>
+    route_websocket("/socket", \(ws) NULL)
+  s <- local_app(
+    router() |>
+      nest_router("/in", inner, layers = list(check, note("group"))) |>
+      route_get("/", \() "open")
+  )
+  expect_identical(ask(s, "/")$body, "open")
+  socket <- c(
+    connection = "upgrade",
+    upgrade = "websocket",
+    "sec-websocket-version" = "13",
+    "sec-websocket-key" = "dGhlIHNhbXBsZSBub25jZQ=="
+  )
+  expect_identical(ask(s, "/in/own")$status, 401L)
+  expect_identical(ask(s, "/in/fixed")$status, 401L)
+  expect_identical(ask(s, "/in/events")$status, 401L)
+  expect_identical(ask(s, "/in/socket", headers = socket)$status, 401L)
+  expect_identical(seen, character())
+  token <- c("x-token" = "a")
+  expect_identical(ask(s, "/in/own", headers = token)$body, "own")
+  expect_identical(seen, c("group", "route"))
+  expect_identical(ask(s, "/in/fixed", headers = token)$body, "fixed")
+})
+
+test_that("nest_router() refuses layers for what doorbell sends without R", {
+  layers <- list(\() NULL)
+  cached <- router() |> route_get("/slow", \() 1, cache = 5)
+  files <- router() |> route_static("/files", tempdir())
+  nest <- \(other) nest_router(router(), "/in", other, layers = layers)
+  expect_error(nest(cached), "/slow")
+  expect_error(nest(files), "/files")
+})

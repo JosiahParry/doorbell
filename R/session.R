@@ -139,8 +139,7 @@ seal_session <- function(response, ptr, sessions) {
   old <- if (!changes$clear) open_session(ptr, sessions)
   values <- merge_values(old, changes$values)
   values <- values[!vapply(values, is.null, NA)]
-  scheme <- ptr$header("x-forwarded-proto") %||% ""
-  secure <- sessions$secure %||% grepl("^\\s*https\\s*(,|$)", scheme)
+  secure <- sessions$secure %||% is_https(ptr$header("x-forwarded-proto"))
   response <- change_response(response, function(x) {
     x$session <- NULL
     x
@@ -161,11 +160,16 @@ seal_session <- function(response, ptr, sessions) {
       i = "Store an id in it, and keep the rest in a database."
     ))
   }
-  set_cookie(
-    response,
+  # The checks in set_cookie() cost more than sealing the cookie.
+  cookie <- cookie_header(
     session_cookie,
     sealed,
     max_age = sessions$max_age,
     secure = secure
   )
+  add_cookie(response, cookie)
+}
+
+is_https <- function(scheme) {
+  !is.null(scheme) && grepl("^\\s*https\\s*(,|$)", scheme)
 }

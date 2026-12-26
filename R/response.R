@@ -351,7 +351,30 @@ set_cookie <- function(
   if (same_site == "None" && !secure) {
     cli::cli_abort("{.code same_site = \"None\"} needs {.code secure = TRUE}.")
   }
-  cookie <- sprintf(
+  cookie <- cookie_header(
+    name,
+    value,
+    max_age,
+    path,
+    domain,
+    secure,
+    http_only,
+    same_site
+  )
+  add_cookie(response, cookie)
+}
+
+cookie_header <- function(
+  name,
+  value,
+  max_age = NULL,
+  path = "/",
+  domain = NULL,
+  secure = FALSE,
+  http_only = TRUE,
+  same_site = "Lax"
+) {
+  sprintf(
     "%s=%s%s; Path=%s%s%s%s; SameSite=%s",
     name,
     encodeURIComponent(value),
@@ -362,6 +385,9 @@ set_cookie <- function(
     if (http_only) "; HttpOnly" else "",
     same_site
   )
+}
+
+add_cookie <- function(response, cookie) {
   change_response(response, function(x) {
     x$headers <- c(x$headers, list(`Set-Cookie` = cookie))
     x

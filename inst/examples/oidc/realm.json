@@ -1,0 +1,35 @@
+{
+  "realm": "doorbell",
+  "enabled": true,
+  "sslRequired": "none",
+  "clients": [
+    {
+      "clientId": "doorbell-example",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://127.0.0.1:8000/callback"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:8000/"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "ann",
+      "enabled": true,
+      "email": "ann@example.com",
+      "emailVerified": true,
+      "firstName": "Ann",
+      "lastName": "Meadows",
+      "attributes": {
+        "picture": ["http://127.0.0.1:8000/images/ann.svg"]
+      },
+      "credentials": [
+        { "type": "password", "value": "tulip", "temporary": false }
+      ]
+    }
+  ]
+}

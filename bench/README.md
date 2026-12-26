@@ -57,6 +57,7 @@ The raw numbers are in [compare/results.csv](compare/results.csv).
 
 - doorbell uses the most memory after the load.
   It also answers the most requests in that time.
+  The memory stops growing after about one million requests, so this is not a leak.
 - With JSON from a function, httpuv's slowest 1% of requests are a little faster than doorbell's.
   The median is still lower with doorbell.
 - doorbell is the slowest to start here.

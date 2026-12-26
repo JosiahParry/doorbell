@@ -57,7 +57,9 @@ WebSocket <- R6Class(
         return(invisible())
       }
       code <- as.integer(code)
-      if (is.na(code) || code < 0 || code > 65535) {
+      # The others are reserved, and clients fail on them (RFC 6455, 7.4).
+      ok <- code %in% c(1000:1003, 1007:1014, 3000:4999)
+      if (!ok) {
         warning("Invalid websocket error code: ", code)
         code <- 1001L
       }

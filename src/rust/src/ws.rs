@@ -11,7 +11,10 @@ use extendr_api::prelude::*;
 use futures_util::{SinkExt, StreamExt};
 use hyper::{
     body::Incoming,
-    header::{HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY, UPGRADE},
+    header::{
+        HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY,
+        UPGRADE,
+    },
     HeaderMap, Request, Response, StatusCode,
 };
 use hyper_util::rt::TokioIo;
@@ -23,7 +26,7 @@ use tokio_tungstenite::{
     tungstenite::{
         handshake::derive_accept_key,
         protocol::{frame::coding::CloseCode, CloseFrame, Role, WebSocketConfig},
-        Message,
+        Error as WsError, Message,
     },
     WebSocketStream,
 };
@@ -36,6 +39,9 @@ use crate::{
 };
 
 static NEXT_CONN: AtomicU64 = AtomicU64::new(1);
+
+/// A close frame holds 125 bytes, and the code takes two.
+const MAX_REASON: usize = 123;
 
 /// How long a client may take to read the last frame.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
@@ -74,6 +80,15 @@ pub fn is_upgrade(headers: &HeaderMap) -> bool {
     has_token(UPGRADE, "websocket")
         && has_token(CONNECTION, "upgrade")
         && headers.contains_key(SEC_WEBSOCKET_KEY)
+}
+
+/// The close code that tells a client what was wrong with its message.
+fn error_code(error: &WsError) -> CloseCode {
+    match error {
+        WsError::Capacity(_) => CloseCode::Size,
+        WsError::Utf8(_) => CloseCode::Invalid,
+        _ => CloseCode::Protocol,
+    }
 }
 
 /// Where R takes a new connection.
@@ -167,7 +182,11 @@ where
         let _ = sink.close().await;
     };
     let reader = async {
-        while let Some(Ok(msg)) = stream.next().await {
+        while let Some(msg) = stream.next().await {
+            let msg = match msg {
+                Ok(msg) => msg,
+                Err(e) => return Some(error_code(&e)),
+            };
             if conn.closed.load(Ordering::Acquire) && !matches!(msg, Message::Close(_)) {
                 continue;
             }
@@ -192,14 +211,24 @@ where
                 message,
             });
         }
+        None
     };
-    tokio::select! {
-        _ = reader => {}
-        _ = writer => {}
-        _ = server.shutdown.cancelled() => {}
-    }
-    // Answers the client's close frame, if it sent one.
-    let _ = tokio::time::timeout(CLOSE_TIMEOUT, sink.close()).await;
+    let code = tokio::select! {
+        code = reader => code,
+        _ = writer => None,
+        _ = server.shutdown.cancelled() => Some(CloseCode::Away),
+    };
+    let _ = tokio::time::timeout(CLOSE_TIMEOUT, async {
+        if let Some(code) = code {
+            let reason = "".into();
+            let _ = sink
+                .send(Message::Close(Some(CloseFrame { code, reason })))
+                .await;
+        }
+        // Answers the client's close frame, if it sent one.
+        let _ = sink.close().await;
+    })
+    .await;
     conn.closed.store(true, Ordering::Release);
     send(Event::WsClose {
         server: sid,
@@ -234,9 +263,13 @@ impl WsHandle {
     /// Start the closing handshake.
     fn close(&self, code: i32, reason: &str) -> bool {
         let code = u16::try_from(code).unwrap_or(1001);
+        let mut end = reason.len().min(MAX_REASON);
+        while !reason.is_char_boundary(end) {
+            end -= 1;
+        }
         let frame = CloseFrame {
             code: CloseCode::from(code),
-            reason: reason.into(),
+            reason: reason[..end].into(),
         };
         let sent = self.conn.push(Message::Close(Some(frame)));
         self.conn.closed.store(true, Ordering::Release);

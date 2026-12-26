@@ -1,14 +1,14 @@
 #' Share values with every handler
 #'
-#' `add_state()` stores values that the whole app shares, such as a database
-#' connection or a key. A handler or layer that names a `state` argument
-#' receives them as a named list.
+#' Use `add_state()` for values that the whole app shares, such as a database
+#' connection or a key. You get them as a named list in the `state` argument of
+#' handlers and layers.
 #'
-#' Every request gets the same values. Read what differs between visitors, such
-#' as the user, from the [request].
+#' The values are the same for every request. Read what differs between visitors,
+#' such as the user, from the [request].
 #'
-#' Routers you add with [nest_router()] get the values too. If one of them has
-#' its own value with the same name, its handlers get that one.
+#' Handlers in routers you add with [nest_router()] get the values too. If such a
+#' router has its own value with the same name, they get that one.
 #'
 #' @inheritParams route
 #' @param ... Named values.
@@ -30,21 +30,20 @@ add_state <- function(router, ...) {
 
 #' Answer when a handler fails
 #'
-#' `set_error_handler()` chooses the response to an error in a handler or a
+#' Use `set_error_handler()` to choose the response to an error in a handler or a
 #' layer. Without it, doorbell logs the error and sends a plain 500 response that
 #' doesn't include the message.
 #'
-#' It covers every route in the router, and those of routers you add with
+#' It applies to every route in the router, and in routers you add with
 #' [nest_router()] unless they have their own. It doesn't run for
-#' [abort_request()], or for a path that matches no route, which
-#' [route_fallback()] answers.
+#' [abort_request()], or for a path that matches no route. For that, use
+#' [route_fallback()].
 #'
-#' If the function fails too, the client gets the plain 500. doorbell logs both
-#' errors.
+#' If the function fails too, doorbell sends the plain 500. Both errors are logged.
 #'
 #' @inheritParams route
-#' @param handler Function. It can name `req`, `state` and `error`, the R
-#'   condition, and returns what a [route()] handler can.
+#' @param handler Function, with any of the arguments `req`, `state` and `error`,
+#'   the R condition. It returns what a [route()] handler can.
 #' @return The router, with the handler set.
 #' @examples
 #' show_error <- function(req, error) {

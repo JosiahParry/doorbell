@@ -44,16 +44,16 @@ ws.onopen = () => ws.send("The kettle is on");
 ## When to use one
 
 Use a WebSocket when the client and the server both send often, for example in a shared editor.
-If only the server sends, [event channels](streams.html) are less work, and R publishes each message once for all clients.
+If only the server sends, use an [event channel](streams.html), because you write less code and publish each message once for all clients.
 
 ## The connection
 
 doorbell calls the handler once for each connection.
-The handler registers what happens next:
+In the handler, you set what happens next:
 
 - `ws$onMessage(function(binary, message))` runs for each message.
   `message` is a string, or a raw vector if `binary` is `TRUE`.
-- `ws$onClose(function())` runs when either side leaves.
+- `ws$onClose(function())` runs when the client or the server closes the connection.
 - `ws$send(message)` sends a string or a raw vector.
 - `ws$close()` ends the connection.
 
@@ -70,7 +70,7 @@ send_json <- function(ws, value) {
 ## Who can connect
 
 A page on any site can open a WebSocket to your server, and the browser sends your cookies with it.
-If the handler trusts a cookie or a session, name the sites that may connect:
+If you read a cookie or a session in the handler, list the sites that can connect:
 
 ```r
 router() |>
@@ -85,9 +85,10 @@ router() |>
 
 `signed_in_only()` is the layer from [Sessions and sign-in](sessions.html).
 
-Layers run before the connection opens, and a layer that returns a response refuses it.
+Layers run before the connection opens.
+Return a response from a layer to reject the connection.
 
 ## Slow clients
 
-`ws$send()` returns at once and keeps the message until the client reads it.
+`ws$send()` returns at once, and the message stays in memory until the client reads it.
 Before you send a lot, check `ws$buffered()`, the number of bytes that the client hasn't read yet.

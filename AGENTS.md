@@ -31,19 +31,19 @@ Rscript -e 'pkgload::load_all(compile = FALSE)' -e 'source("inst/examples/api.R"
 
 ## Code
 
-- Rust does what doesn't need R: routes, files, caches, and streams.
+- Write in Rust what you can do without R: routes, files, caches, and streams.
 - `R/handler.R` runs for every request, so measure with `bench/run.sh` before and after you change it.
 - Write JSON with yyjsonr, never `jsonlite`.
-- A new function needs documentation, a test, and an entry in `_pkgdown.yml`.
-- Don't edit `NEWS.md`, `man/`, `NAMESPACE`, or `R/extendr-wrappers.R`, which tools write.
+- For a new function, write documentation and a test, and add it to `_pkgdown.yml`.
+- Don't edit `NEWS.md`, `man/`, `NAMESPACE`, or `R/extendr-wrappers.R`, which are generated.
 - In Rust, import each crate once with a nested `use`, and don't write `pub use`.
 
 ## Tests
 
 - In a test, `local_app()` starts a router on a free port, and `ask()` sends it a request.
-- A request that blocks R never gets an answer from a handler in the same process.
-- Tests can't need the internet, and skip if a suggested package is missing.
-- Each file in `inst/examples/` has a test, and runs as its first comment says.
+- Never block R in a test, because the handler runs in the same process.
+- Write tests that run without the internet, and skip them if a suggested package is missing.
+- Write a test for each file in `inst/examples/`, and put the command to run it in the first comment.
 
 ## Commits
 

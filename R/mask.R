@@ -73,7 +73,7 @@ unmask_httpuv <- function(pkg) {
 #' Call one of these before you start an app, and doorbell serves the app
 #' instead of 'httpuv'. You don't have to change the app.
 #'
-#' `mask_plumber2()` also covers 'fiery', which 'plumber2' runs on.
+#' `mask_plumber2()` is also for 'fiery', which 'plumber2' runs on.
 #' `mask_ambiorix()` changes 'httpuv' for every package in the session.
 #'
 #' # Differences from 'httpuv'

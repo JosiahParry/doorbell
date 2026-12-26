@@ -18,7 +18,7 @@ local_library <- function(env = parent.frame()) {
   server
 }
 
-# The app runs in this process, so R has to answer the request while it waits.
+# The app runs in this process, so R has to process requests during the test.
 # curl_fetch_multi() returns at once, and run_now() runs the handlers.
 ask <- function(server, path, method = "GET", body = NULL) {
   handle <- curl::new_handle(customrequest = method)

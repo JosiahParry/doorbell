@@ -7,17 +7,17 @@
 #' * `GET /callback` is where the provider sends the visitor back.
 #' * `POST /sign-out` ends the session here and at the provider.
 #'
-#' `req$session$user` then has the claims about the person, such as `sub`,
-#' `name`, `email`, and `picture`. It is `NULL` for a visitor who hasn't signed
-#' in. `sub` is the provider's id for the person, and never changes.
+#' `req$session$user` is then a list of claims about the person, such as `sub`,
+#' `name`, `email`, and `picture`, or `NULL` for a visitor who hasn't signed in.
+#' `sub` is the provider's id for the person, and never changes.
 #'
 #' `add_oidc()` uses the authorization code flow with PKCE, and checks the
-#' provider's signature on every ID token. R handles other requests while it
-#' waits for the provider. The function needs the `httr2` and `jose` packages, and
-#' [add_sessions()] on the same router.
+#' provider's signature on every ID token. Requests to the provider don't block R.
+#' Install the `httr2` and `jose` packages, and call [add_sessions()] on the same
+#' router.
 #'
-#' The session keeps the claims and the ID token in one cookie. Ask for fewer
-#' `scopes` if they don't fit.
+#' The claims and the ID token are stored in the session cookie. Ask for fewer
+#' `scopes` if they are too large.
 #'
 #' @section Register the app:
 #' At the provider, allow `{app_url}/callback` as a redirect URL and

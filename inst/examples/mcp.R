@@ -1,11 +1,11 @@
 # Tools for language models, next to the other routes of an app. This is an
-# endpoint for the Model Context Protocol (MCP). It speaks the 2026-07-28
+# endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28
 # version, and 2025-11-25 for clients that begin with `initialize`.
 #
 #   Rscript -e 'source(system.file("examples/mcp.R", package = "doorbell"))'
 #
 # Give an MCP client the URL http://127.0.0.1:8080/mcp and the header
-# `Authorization: Bearer secret`. Or ask by hand:
+# `Authorization: Bearer secret`. Or use curl:
 #
 #   curl localhost:8080/mcp -H 'authorization: Bearer secret' \
 #     -H 'content-type: application/json' \
@@ -66,7 +66,7 @@ describe_tool <- function(tool) {
   )
 }
 
-# If a tool fails, the model reads why and can try again.
+# If a tool fails, send the reason to the model, so that it can try again.
 call_tool <- function(params) {
   send <- function(text, is_error) {
     text <- list(type = "text", text = as.character(text))
@@ -91,7 +91,7 @@ answer_mcp <- function(req) {
   id <- message$id
   method <- message$method
   params <- message$params
-  # A message without an id is a notification, which gets no answer.
+  # A message without an id is a notification, so send no answer.
   if (is.null(id)) {
     return(response(status = 202L))
   }
@@ -149,7 +149,8 @@ check_token <- function(req) {
   }
 }
 
-# Browsers send `Origin`. No website has a reason to call these tools.
+# Browsers send `Origin`. Reject those requests, because these tools aren't for
+# websites.
 refuse_websites <- function(req) {
   if (!is.null(req$header("origin"))) response("Forbidden\n", status = 403L)
 }

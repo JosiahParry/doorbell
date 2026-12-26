@@ -7,8 +7,8 @@
 A \code{WebSocket} object.
 }
 \description{
-\code{\link[=route_websocket]{route_websocket()}} and the \code{onWSOpen} function of an 'httpuv' app receive a
-\code{WebSocket}, which replaces the 'httpuv' class of the same name.
+The \code{ws} argument in \code{\link[=route_websocket]{route_websocket()}} and in the \code{onWSOpen} function of an
+'httpuv' app. It replaces the 'httpuv' class of the same name.
 }
 \examples{
 router() |>

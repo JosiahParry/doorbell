@@ -1,5 +1,5 @@
 # Receive a webhook. The sender signs each body with a secret that you share,
-# in the way that GitHub does. A layer refuses a body with a wrong signature.
+# in the way that GitHub does. A layer rejects a body with a wrong signature.
 #
 #   WEBHOOK_SECRET=tulip \
 #     Rscript -e 'source(system.file("examples/webhook.R", package = "doorbell"))'
@@ -23,8 +23,8 @@ if (secret == "") {
   stop("Set WEBHOOK_SECRET to the secret that you gave the sender.")
 }
 
-# Compare every byte, so that the time it takes says nothing about where the
-# first difference is.
+# Compare every byte, so that nobody can guess the signature from how long the
+# comparison takes.
 is_same <- function(a, b) {
   a <- charToRaw(a)
   b <- charToRaw(b)
@@ -44,7 +44,7 @@ rebuild_site <- function(repository) {
   message("Building the site for ", repository)
 }
 
-# Say in the log that a build failed.
+# Log that a build failed.
 try_rebuild <- function(repository) {
   tryCatch(
     rebuild_site(repository),
@@ -52,7 +52,7 @@ try_rebuild <- function(repository) {
   )
 }
 
-# Answer first and work later, because senders give up after a few seconds.
+# Respond first and work later, because senders time out after a few seconds.
 receive_event <- function(req) {
   body <- req$body
   repository <- if (is.list(body)) body$repository$name

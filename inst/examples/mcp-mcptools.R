@@ -1,5 +1,4 @@
-# The MCP server from the mcptools package, on doorbell. mcptools handles the
-# protocol, and doorbell takes the place of httpuv.
+# The MCP server from the mcptools package, on doorbell instead of httpuv.
 #
 #   Rscript -e 'source(system.file("examples/mcp-mcptools.R", package = "doorbell"))'
 #

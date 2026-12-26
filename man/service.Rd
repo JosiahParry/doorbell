@@ -18,7 +18,7 @@ processes requests until you call \code{interrupt()}, and \code{NA} doesn't wait
 invisibly.
 }
 \description{
-\code{service()} answers waiting requests, delivers WebSocket messages and runs
+\code{service()} processes waiting requests and WebSocket messages, and runs
 \code{\link[later:later]{later::later()}} callbacks. R does this by itself when the console is idle.
 Call \code{service()} when R is busy running your code.
 }

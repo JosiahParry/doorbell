@@ -8,8 +8,8 @@
 #' * `redirect()` sends the client to another URL
 #'
 #' @section The content type:
-#' Without a `content_type`, the body decides it: text is `text/plain`,
-#' 'htmltools' tags are `text/html`, a raw vector is
+#' Without a `content_type`, doorbell chooses it from the body: text is
+#' `text/plain`, 'htmltools' tags are `text/html`, a raw vector is
 #' `application/octet-stream`, and any other object is `application/json`.
 #'
 #' With a `content_type`, doorbell writes the body in that format: JSON, HTML,
@@ -17,8 +17,8 @@
 #' vectors as they are, so you can also write the body yourself.
 #'
 #' In JSON, a vector of length one is a single value, unless you wrap it in
-#' [base::I()] to make it an array. `1L` becomes `1`, and `1` becomes `1.0`. A
-#' data frame loses its row names.
+#' [base::I()]. `1L` is written as `1`, and `1` as `1.0`. Row names of a data frame
+#' aren't included.
 #'
 #' @param body Any object, or `NULL` for no body. doorbell joins the elements of
 #'   a character vector with newlines.
@@ -216,9 +216,9 @@ redirect <- function(url, status = 302L, headers = list()) {
 #' doorbell calls `as_response()` on the value a [route()] handler returns.
 #' Write a method to return your own classes from handlers.
 #'
-#' @param x Object to convert. Text and raw vectors become the body, `NULL`
-#'   becomes an empty 204 response, 'htmltools' tags become HTML, and other
-#'   lists and vectors become JSON.
+#' @param x Object to convert. Text and raw vectors are sent as they are, `NULL`
+#'   as an empty 204 response, 'htmltools' tags as HTML, and other lists and
+#'   vectors as JSON.
 #' @param ... Not used.
 #' @return A [response()] object. Promises and streams don't change.
 #' @examples
@@ -288,7 +288,7 @@ print.doorbell_response <- function(x, ...) {
 #' Add headers and cookies
 #'
 #' `set_header()` replaces a header. `set_cookie()` adds a cookie, and
-#' `delete_cookie()` tells the browser to forget one.
+#' `delete_cookie()` deletes one.
 #'
 #' @param response A [response()] object, any value [as_response()] converts, or
 #'   a promise of one.
@@ -312,8 +312,8 @@ set_header <- function(response, name, value) {
 }
 
 #' @rdname set_header
-#' @param max_age Number. How many seconds the browser keeps the cookie, or
-#'   `NULL` to keep it until someone closes the browser.
+#' @param max_age Number. How many seconds until the cookie expires, or `NULL` to
+#'   delete it when someone closes the browser.
 #' @param path,domain String. Where the browser sends the cookie.
 #' @param secure Bool. Send the cookie over HTTPS only?
 #' @param http_only Bool. Hide the cookie from scripts in the page?

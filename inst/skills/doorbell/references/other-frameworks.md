@@ -18,8 +18,8 @@ shiny::runApp("my-app")
 
 - `mask_httpuv()` returns the names of the functions it replaced.
   If it returns `NULL`, the package calls httpuv with `::`, so use `mask_httpuv("httpuv")`.
-- `mask_shiny(cache_page = 60)` keeps the page in Rust for a minute.
-  Leave it out if `ui` is a function that reads the request.
+- Use `mask_shiny(cache_page = 60)` to cache the page in Rust for a minute.
+  Leave `cache_page` out if `ui` is a function and you read the request in it.
 - `unmask_httpuv("shiny")` puts httpuv back.
 
 ## plumber2
@@ -36,7 +36,7 @@ pa <- api() |>
   api_channel("/news", news)
 ```
 
-In an annotated file, `#* @cache 60` caches the route below it, and `#* @sse` gives its function a `stream`.
+In an annotated file, write `#* @cache 60` to cache the route below it, or `#* @sse` to get an argument `stream`.
 
 ## Move an app to doorbell's router
 

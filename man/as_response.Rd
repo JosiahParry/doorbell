@@ -7,9 +7,9 @@
 as_response(x, ...)
 }
 \arguments{
-\item{x}{Object to convert. Text and raw vectors become the body, \code{NULL}
-becomes an empty 204 response, 'htmltools' tags become HTML, and other
-lists and vectors become JSON.}
+\item{x}{Object to convert. Text and raw vectors are sent as they are, \code{NULL}
+as an empty 204 response, 'htmltools' tags as HTML, and other lists and
+vectors as JSON.}
 
 \item{...}{Not used.}
 }

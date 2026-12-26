@@ -30,7 +30,7 @@ order <- type_object(
   quantity = type_integer("How many.")
 )
 
-# This returns a promise, so R answers other requests while the model works.
+# This returns a promise, so other requests aren't blocked in the meantime.
 read_order <- function(req) {
   text <- req$body
   if (!rlang::is_string(text) || nchar(text) > 10000) {

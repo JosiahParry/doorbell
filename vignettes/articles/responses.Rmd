@@ -1,6 +1,6 @@
 ---
 title: Responses and errors
-description: Set the status, the headers, and the format, and answer when something fails.
+description: Set the status, the headers, and the format, and send your own error responses.
 ---
 
 ```r
@@ -55,8 +55,8 @@ curl localhost:8080/broken
 | `NULL` | empty, with status 204 |
 | a promise | its value, when it's ready |
 
-In JSON, `1L` becomes `1`, and `1` becomes `1.0`.
-A data frame loses its row names, so add them as a column if clients need them.
+In JSON, `1L` is written as `1`, and `1` as `1.0`.
+Row names of a data frame aren't included, so add a column if you want to send them.
 
 doorbell writes a vector of length one as a single value.
 To send an array, wrap it in `I()`:
@@ -90,8 +90,8 @@ remember_theme <- function(req) {
 After somebody submits a form, redirect with status 303.
 The browser then loads the next page with `GET`, so a reload doesn't send the form again.
 
-For HTML as a string, name the type with `response(page, content_type = "text/html")`.
-Escape what users wrote with `htmltools::htmlEscape()`, or build the page from htmltools tags, which do that for you.
+For HTML as a string, set the type with `response(page, content_type = "text/html")`.
+Escape what users wrote with `htmltools::htmlEscape()`, or build the page from htmltools tags, where text is always escaped.
 Put `HTML("<!doctype html>")` before `tags$html()` in a `tagList()`, because doorbell doesn't add it and browsers use old layout rules without it.
 
 ## Files and plots
@@ -123,9 +123,9 @@ curl -s -o plot.png -w '%{content_type}\n' localhost:8080/plot.png
 
 ## Errors
 
-Use `abort_request()` when the client made the mistake.
-It stops the handler, even if you call it in a function that the handler uses.
+Use `abort_request()` when there is a mistake in the request.
+You can call it in the handler, or in any function that you use there, and nothing after it runs.
 
-If your code fails, the client gets a plain 500 response.
+If your code fails, doorbell sends a plain 500 response.
 The error message can contain private details, so doorbell prints it only in the R console.
 Use `set_error_handler()` to change that response, for example to send JSON, or to log more.

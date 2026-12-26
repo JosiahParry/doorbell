@@ -25,9 +25,9 @@ The router, with the routes added.
 front.
 }
 \details{
-The routes keep what \code{other} has: its layers, state and error
-handler. They also get those of \code{router}. If both routers have a value,
-the routes see the one from \code{other}.
+The layers, state and error handler of \code{other} apply to its routes, and so do
+those of \code{router}. If both routers have a value with the same name, handlers in
+\code{other} get the one from \code{other}.
 }
 \examples{
 users <- router() |>

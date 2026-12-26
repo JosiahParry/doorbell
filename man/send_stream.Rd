@@ -21,13 +21,13 @@ handle_events(handler)
 a 'plumber2' handler.
 }
 \description{
-\code{send_stream()} answers a 'fiery' or 'plumber2' request with a stream.
+\code{send_stream()} sends a stream in response to a 'fiery' or 'plumber2' request.
 doorbell ignores the response that the framework sends afterward.
 }
 \details{
 \code{handle_events()} turns \verb{function(stream, ...)} into a 'plumber2' handler
-that streams events. The function can also name any argument a 'plumber2'
-handler can. In an annotated file, the \verb{@sse} tag does the same:
+that streams events. The function can also have any argument of a 'plumber2'
+handler. In an annotated file, the \verb{@sse} tag does the same:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{#* @get /hello
 #* @sse

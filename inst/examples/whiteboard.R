@@ -91,7 +91,7 @@ send_json <- function(ws, value) {
 
 tell_everyone <- function(value, except = NULL) {
   for (ws in people) {
-    # Skip somebody whose connection can't keep up.
+    # Skip somebody with a slow connection.
     if (!identical(ws, except) && ws$buffered() < 1e6) send_json(ws, value)
   }
 }

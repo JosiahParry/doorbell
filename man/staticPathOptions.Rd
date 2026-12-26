@@ -17,15 +17,15 @@ staticPathOptions(
 \item{indexhtml}{Bool. Serve \code{index.html} for a directory?}
 
 \item{fallthrough}{Bool. Send a request to R if there is no such file? If
-\code{FALSE}, the client gets a 404 response.}
+\code{FALSE}, doorbell sends a 404 response.}
 
 \item{html_charset}{String. Character set of HTML files, or \code{""} to leave it
 out.}
 
 \item{headers}{Named list or character vector. Extra response headers.}
 
-\item{validation}{String. A header each request must have, written as
-\code{'"name" == "value"'}. Others get a 403 response.}
+\item{validation}{String. A header to require in each request, written as
+\code{'"name" == "value"'}. doorbell rejects other requests with a 403 response.}
 
 \item{exclude}{Bool. Send every request to R? See \code{\link[=excludeStaticPath]{excludeStaticPath()}}.}
 }

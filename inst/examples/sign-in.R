@@ -1,5 +1,5 @@
-# Accounts in a database. The app reads the user once, when they sign in, and
-# keeps them in the session.
+# Accounts in a database. You look the user up once, when they sign in, and store
+# them in the session.
 #
 #   Rscript -e 'source(system.file("examples/sign-in.R", package = "doorbell"))'
 #

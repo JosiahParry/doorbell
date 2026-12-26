@@ -23,13 +23,13 @@ response, and always accepts clients that aren't browsers.}
 The router, with the route added.
 }
 \description{
-doorbell calls \code{handler} once per connection, with the arguments it names:
-\code{ws}, a \link{WebSocket}, and those a \code{\link[=route]{route()}} handler can name. \code{layers} run
-before the connection opens, and can refuse it.
+doorbell calls \code{handler} once per connection, with any of the arguments \code{ws}, a
+\link{WebSocket}, and those of a \code{\link[=route]{route()}} handler. \code{layers} run before the
+connection opens, and can reject it.
 }
 \details{
-Browsers let any site open a WebSocket to your server and send your cookies
-with it. Set \code{origins} if a handler trusts a cookie.
+A page on any site can open a WebSocket to your server, and the browser sends
+your cookies with it. Set \code{origins} if you read a cookie in the handler.
 }
 \examples{
 router() |>

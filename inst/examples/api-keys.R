@@ -1,5 +1,5 @@
-# API keys. The app shows a key once and stores only its hash, so nobody can
-# read the keys from the database.
+# API keys. You see a key once, and only its hash is stored, so nobody can read
+# the keys from the database.
 #
 #   Rscript -e 'source(system.file("examples/api-keys.R", package = "doorbell"))'
 #
@@ -15,7 +15,7 @@ library(doorbell)
 db <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
 DBI::dbExecute(db, "CREATE TABLE keys (hash TEXT PRIMARY KEY, owner TEXT)")
 
-# A fast hash is fine for a long random key. A password needs a slow one, such
+# A fast hash is fine for a long random key. Use a slow one for passwords, such
 # as sodium::password_store().
 hash_key <- function(key) as.character(openssl::sha256(key))
 
@@ -47,7 +47,7 @@ key_owners_only <- function(req, state) {
   }
 }
 
-# To end a key, delete its row. The next request with it gets a 401 response.
+# To end a key, delete its row. The key then stops working.
 delete_keys <- function(req, state) {
   DBI::dbExecute(
     state$db,

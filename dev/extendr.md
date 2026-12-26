@@ -23,7 +23,7 @@ Expected: `4`, from the string `café`.
 Actual: Rust gets a `&str` with the bytes `63 61 66 e9`, which is not valid UTF-8.
 
 Cause: `charsxp_to_str()` (`wrapper/rstr.rs:26`) calls `R_CHAR()` and then `std::str::from_utf8_unchecked()`.
-It never looks at the encoding of the CHARSXP.
+It doesn't check the encoding of the CHARSXP.
 Every string conversion goes through it: `as_str()`, `as_str_vector()`, `Strings`, `&str` and `String` arguments.
 
 Any R user on Windows, or with a file in latin1, can cause it without `unsafe` in the package.

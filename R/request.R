@@ -1,17 +1,17 @@
 #' Requests
 #'
-#' A [route()] handler or layer that names a `req` argument receives the
-#' request. doorbell reads each part only when you ask for it.
+#' Write a [route()] handler or layer with the argument `req` to read the request.
+#' doorbell decodes each part only when you read it.
 #'
 #' * `req$params`: the path parameters, as a named list of strings
-#' * `req$query`: the decoded query string, as a named list. A repeated key gives
-#'   a longer vector.
+#' * `req$query`: the decoded query string, as a named list. For a repeated key,
+#'   the value is a longer vector.
 #' * `req$body`: the decoded body. See below.
-#' * `req$session`: what [set_session()] stored about the visitor, as a named
-#'   list. It needs [add_sessions()].
+#' * `req$session`: the values from [set_session()], as a named list. Call
+#'   [add_sessions()] first.
 #' * `req$method()`: the HTTP method, such as `"GET"`
 #' * `req$path()`: the path, still percent-encoded
-#' * `req$header(name)`: one header, or `NULL`. Case doesn't matter.
+#' * `req$header(name)`: one header, or `NULL`. Names aren't case-sensitive.
 #' * `req$headers()`: every header, as a named character vector
 #' * `req$cookies()`: the cookies, as a named list
 #' * `req$query_string()`: the query string with its `?`, or `""`
@@ -21,7 +21,7 @@
 #' * `req$remote_addr()`, `req$remote_port()`: the client's address
 #'
 #' @section The body:
-#' The `Content-Type` decides what `req$body` is:
+#' The type of `req$body` depends on the `Content-Type`:
 #' * JSON: the R object from [yyjsonr::read_json_raw()]. An object is a named
 #'   list, an array of numbers or strings is a vector, and an array of objects is
 #'   a data frame. `$` fails on a vector, so check `is.list(req$body)` first.
@@ -32,8 +32,9 @@
 #' * a type from [register_content_type()]: what your function returns
 #' * anything else: a raw vector
 #'
-#' An empty body gives `NULL`. A body that doesn't match its `Content-Type` stops
-#' the request with status 400, and so does JSON with more than 500 levels.
+#' For an empty body, `req$body` is `NULL`. For a body that isn't valid for its
+#' `Content-Type`, and for JSON with more than 500 levels, doorbell sends a 400
+#' response.
 #'
 #' @name request
 #' @examples

@@ -51,8 +51,8 @@ Use \code{response()} to choose the status, the headers, or the format.
 }
 \section{The content type}{
 
-Without a \code{content_type}, the body decides it: text is \code{text/plain},
-'htmltools' tags are \code{text/html}, a raw vector is
+Without a \code{content_type}, doorbell chooses it from the body: text is
+\code{text/plain}, 'htmltools' tags are \code{text/html}, a raw vector is
 \code{application/octet-stream}, and any other object is \code{application/json}.
 
 With a \code{content_type}, doorbell writes the body in that format: JSON, HTML,
@@ -60,8 +60,8 @@ or one you added with \code{\link[=register_content_type]{register_content_type(
 vectors as they are, so you can also write the body yourself.
 
 In JSON, a vector of length one is a single value, unless you wrap it in
-\code{\link[base:I]{base::I()}} to make it an array. \code{1L} becomes \code{1}, and \code{1} becomes \code{1.0}. A
-data frame loses its row names.
+\code{\link[base:I]{base::I()}}. \code{1L} is written as \code{1}, and \code{1} as \code{1.0}. Row names of a data frame
+aren't included.
 }
 
 \examples{

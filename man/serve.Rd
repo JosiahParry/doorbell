@@ -15,13 +15,13 @@ serve(
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
 
-\item{host}{String. Address to listen on. \code{"127.0.0.1"} accepts connections
-from this computer only and \code{"0.0.0.0"} accepts them from any.}
+\item{host}{String. Address to listen on. Use \code{"127.0.0.1"} for connections from
+this computer only, and \code{"0.0.0.0"} for connections from any.}
 
 \item{port}{Integer. Port to listen on, or \code{0} for any free port.}
 
 \item{block}{Bool. Keep serving until you interrupt R? If \code{FALSE}, \code{serve()}
-returns and the server answers requests whenever R is idle.}
+returns and the server responds to requests whenever R is idle.}
 
 \item{open}{Bool. Open the app in a browser?}
 }

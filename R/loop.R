@@ -261,7 +261,7 @@ longest_wait <- 0.1
 
 #' Process requests
 #'
-#' `service()` answers waiting requests, delivers WebSocket messages and runs
+#' `service()` processes waiting requests and WebSocket messages, and runs
 #' [later::later()] callbacks. R does this by itself when the console is idle.
 #' Call `service()` when R is busy running your code.
 #'

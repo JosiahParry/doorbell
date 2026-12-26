@@ -1,6 +1,6 @@
 # Language models and MCP
 
-The examples need the ellmer package, and run without a key against `examples/llm-fake-model.R`.
+To run the examples without a key, install the ellmer package and start `examples/llm-fake-model.R`.
 
 ## Stream an answer
 
@@ -29,13 +29,13 @@ app <- router() |> route_get("/answer", answer)
 ```
 
 - You write `new_chat()`, which returns an ellmer chat such as `ellmer::chat_openai()`.
-- Make a chat for each conversation. One chat for the whole app mixes what people say.
+- Make a chat for each conversation. With one chat for the whole app, all visitors are in the same conversation.
 - Keep the key on the server, in an environment variable.
 - `EventSource` connects again when a stream ends, so close it in the browser on `done`.
 - Show the answer with `textContent`, never `innerHTML`.
-- `stream_async()` stops R until the model begins to answer, and while ellmer waits to try again.
+- `stream_async()` blocks R until the model starts to answer, and between retries.
   Set `options(ellmer_max_tries = 1)`.
-  `chat_async()` and `chat_structured_async()` never stop R, and return a promise with the whole answer.
+  `chat_async()` and `chat_structured_async()` never block R, and return a promise with the whole answer.
 
 ## Turn text into data
 
@@ -55,25 +55,25 @@ read_order <- function(req) {
 app <- router() |> route_post("/orders", read_order)
 ```
 
-The promise becomes the JSON response.
+doorbell sends the value of the promise as JSON.
 A model can be wrong, so check the values before you store them.
 
 ## Offer tools with MCP
 
 - `examples/mcp.R` adds `/mcp` to an app, next to its other routes and behind a token.
   Copy its protocol section, and write your own `tools`.
-  It answers the current protocol, 2026-07-28, and older clients that send `initialize`.
+  It supports the current protocol, 2026-07-28, and older clients that send `initialize`.
 - `examples/mcp-mcptools.R` runs `mcptools::mcp_server(type = "http")` on doorbell.
   Use it if the tools are the whole app and only programs on the same computer connect.
-  It needs `mask_httpuv("httpuv")`, because mcptools calls httpuv with `::`.
+  Call `mask_httpuv("httpuv")` first, because mcptools calls httpuv with `::`.
 
 For both:
 
 - A model writes the arguments. Check them in the tool, and never put them in SQL or `eval()`.
 - Return text, or JSON as a string.
-- Use `docs = FALSE` on the route if the app has `add_openapi()`.
+- Use `docs = FALSE` on the route if you use `add_openapi()`.
 
 ## Test without a provider
 
 Start `examples/llm-fake-model.R` in another process, and point the app at it.
-The two can't share a process, because `stream_async()` stops R while the model begins to answer.
+You can't run both in one process, because `stream_async()` blocks R until the model starts to answer.

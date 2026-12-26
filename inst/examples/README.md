@@ -1,19 +1,19 @@
 # Examples
 
 Each file is a complete app.
-The comment at the top of it says how to run it, what to try, and which packages it needs.
+Read the comment at the top of it for how to run it, what to try, and which packages to install.
 To run one:
 
 ```r
 source(system.file("examples/crud.R", package = "doorbell"))
 ```
 
-A folder has an `app.R` and the files it needs.
-The examples need R 4.4 or later.
+If an example is a folder, the app is in `app.R`.
+You need R 4.4 or later for the examples.
 
 ## Build an API
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
 | [api.R](api.R) | A JSON API that lists, adds, changes, and deletes tasks |
 | [predict.R](predict.R) | Predictions from a model, with checks on the input |
@@ -23,7 +23,7 @@ The examples need R 4.4 or later.
 
 ## Build a web page
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
 | [crud.R](crud.R) | Pages and forms that change a SQLite table |
 | [upload.R](upload.R) | A CSV file that somebody uploads, and a data frame to download |
@@ -33,7 +33,7 @@ The examples need R 4.4 or later.
 
 ## Send live updates
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
 | [dashboard.R](dashboard.R) | Numbers and charts that change every second |
 | [chat.R](chat.R) | A chat page with an event channel |
@@ -43,14 +43,14 @@ The examples need R 4.4 or later.
 
 ## Run slow work
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
-| [mirai.R](mirai.R) | A slow computation in another process, while R answers others |
+| [mirai.R](mirai.R) | A slow computation in another process, without blocking R |
 | [jobs.R](jobs.R) | A job queue with progress bars |
 
 ## Control who gets in
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
 | [sign-in.R](sign-in.R) | Accounts in a database, with passwords and sessions |
 | [oidc](oidc/app.R) | Sign in with OpenID Connect |
@@ -60,15 +60,15 @@ The examples need R 4.4 or later.
 
 ## Organize, test, and deploy an app
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
 | [project](project/app.R) | An app in several files, with tests and a `_server.yml` file |
 
 ## Build with AI
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
-| [llm-chat.R](llm-chat.R) | A chat with a language model that streams its answers |
+| [llm-chat.R](llm-chat.R) | A chat with a language model, with streamed answers |
 | [llm-extract.R](llm-extract.R) | An API that turns text into data with a language model |
 | [llm-fake-model.R](llm-fake-model.R) | A stand-in for a language model, to test without a key |
 | [mcp.R](mcp.R) | Tools for language models, behind a token and next to other routes |
@@ -76,7 +76,7 @@ The examples need R 4.4 or later.
 
 ## Run an app you already have
 
-| Example | What it shows |
+| Example | Description |
 | :-- | :-- |
 | [shiny.R](shiny.R) | A Shiny app |
 | [plumber2.R](plumber2.R) | A plumber2 API |

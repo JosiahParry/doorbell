@@ -24,15 +24,15 @@ curl localhost:8080/style.css
 #> h1 { color: tomato; }
 ```
 
-Rust reads and sends the files, so they arrive quickly even while R is busy.
-`/` sends `index.html`, and a path that matches no file goes to your routes.
+Rust reads and sends the files, so they load quickly even while R is busy.
+At `/` you get `index.html`, and if there is no file for a path, doorbell uses your routes.
 
 doorbell serves every file in the folder, including hidden ones such as `.Renviron`.
 Keep public files in a folder of their own, and never serve the folder that your app is in.
 
 ## Tell browsers how long to keep files
 
-By default, each browser decides how long to keep a file, so people can see an old one for a while.
+By default, it's up to each browser how long to store a file, so people can get an old one for a while.
 Set a header to choose the time yourself:
 
 ```r
@@ -50,14 +50,14 @@ curl -sI localhost:8080/assets/style.css | grep -i cache-control
 #> cache-control: public, max-age=86400
 ```
 
-Use a long time only for files that get a new name when they change.
-With `no-cache`, browsers ask each time whether the file changed.
+Use a long time only for files that you rename when you change them.
+With `no-cache`, the browser checks for a new version each time.
 
-## Files that need a check
+## Private files
 
 `route_static()` has no layers, so anybody can read those files.
 For private files, use a route with `response_file()`, and look the file up in a list.
-If you paste a path from the request into a file name, `../` lets people read files outside the folder.
+If you paste a path from the request into a file name, people can use `../` to read files outside the folder.
 
 ```r
 reports <- c(march = "reports/march.pdf", april = "reports/april.pdf")
@@ -78,8 +78,8 @@ router() |>
 
 ## Apps with a router in the browser
 
-A React app often needs `index.html` for every path.
-Send it for paths that match nothing else:
+In a React app, you often have to send `index.html` for every path.
+Use `route_fallback()` for that:
 
 ```r
 router() |>

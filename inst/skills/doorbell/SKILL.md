@@ -43,18 +43,18 @@ serve(app, port = 8080)
 ```
 
 `route_get()`, `route_post()`, `route_put()`, `route_patch()`, and `route_delete()` add a route.
-`route()` takes any method, `route_static("/assets", "www")` serves a folder, and `route_fallback()` answers what no route matches.
+`route()` accepts any method, `route_static("/assets", "www")` serves a folder, and `route_fallback()` is for requests that match no route.
 `nest_router("/users", users)` puts another router under a path.
 
 ## Handlers
 
-A handler can name `req`, `state`, both, or neither.
+Write a handler with the arguments `req`, `state`, both, or neither.
 `serve()` stops with an error for any other argument without a default, so path parameters are in `req$params$id`, never an argument `id`.
 
 | Read | Contents |
 | --- | --- |
 | `req$params` | the `{name}` parts of the path, as strings |
-| `req$query` | the query string, as strings. A repeated key gives a longer vector |
+| `req$query` | the query string, as strings. A vector if the key is repeated |
 | `req$body` | decoded JSON or form, a string for text, otherwise raw. `NULL` if empty |
 | `req$session` | what `set_session()` stored |
 | `req$header("x")`, `req$cookies()`, `req$method()`, `req$path()` | functions, so call them |
@@ -63,27 +63,27 @@ A handler can name `req`, `state`, both, or neither.
 | Return | Response |
 | --- | --- |
 | string | text |
-| list, data frame, number | JSON, where a vector of length one is a single value. `I()` keeps an array |
+| list, data frame, number | JSON, where a vector of length one is a single value. Use `I()` for an array |
 | htmltools tags | HTML |
 | `NULL` | empty 204 |
-| promise | its value, later. R answers other requests until then |
+| promise | its value, when it's ready. R isn't blocked until then |
 | `response()`, `response_file()`, `redirect()` | as built |
 | `stream_response()`, `stream_events()` | a stream |
 
-- An HTML string needs `response(html, content_type = "text/html")`.
+- Send an HTML string with `response(html, content_type = "text/html")`.
 - doorbell adds no doctype. For a whole page from htmltools, return `tagList(HTML("<!doctype html>"), tags$html(...))`.
-- Path, query, and body come from strangers. Convert and check them.
+- Anybody can send any path, query, and body. Convert and check them.
 - `abort_request(status, body)` stops a handler, even from a function that the handler calls.
-- Any other error sends a plain 500, and the message goes to the R console only.
+- For any other error, doorbell sends a plain 500, and prints the message in the R console only.
   `set_error_handler()` changes that.
 
 ## Layers and state
 
 `layers` are functions that run in order before the handler.
-If a layer returns `NULL`, the request continues.
-If it returns a `response()` or `redirect()`, or calls `abort_request()`, doorbell sends that and skips the rest.
+Return `NULL` from a layer to continue.
+Return a `response()` or `redirect()`, or call `abort_request()`, to send that and skip the rest.
 Any other value is an error.
-A layer can store a value for the handler with `req$user <- user`, and must then end with `NULL`.
+To store a value for the handler, write `req$user <- user`, and end the layer with `NULL`.
 
 ```r
 check_token <- function(req, state) {
@@ -97,16 +97,16 @@ app <- router() |>
   route_get("/report", \() mtcars, layers = list(check_token))
 ```
 
-To protect every route of a router, use `nest_router("/admin", admin, layers = list(check_token))`.
+To check every route of a router, use `nest_router("/admin", admin, layers = list(check_token))`.
 These layers run before the route's own.
 
-`state` is for what every request shares, such as a database connection.
-Keep what belongs to one visitor in the session.
+Use `state` for what every request shares, such as a database connection.
+Use the session for values of one visitor.
 
 ## Sessions and sign-in
 
 Look the user up once, when they sign in.
-Store what the pages need, and read it from `req$session`:
+Store what you use on the pages, and read it from `req$session`:
 
 ```r
 sign_in <- function(req, state) {
@@ -142,8 +142,8 @@ app <- router() |>
 ```
 
 You write `find_user()`, which returns a small list such as `list(id = 7, name = "Ann")`.
-The browser doesn't send the session cookie when another site posts a form, so forms need no token.
-That protects `POST` routes only, so never change data in a `GET` route.
+Browsers don't send the session cookie when another site posts a form, so you don't have to add a token to forms.
+This applies to `POST` routes only, so never change data in a `GET` route.
 
 For Google, Okta, Keycloak, and other providers, use `add_oidc()`.
 Read `references/sessions.md` before you write either.
@@ -154,7 +154,7 @@ One slow handler delays everyone.
 
 - Give a value, not a function, for a constant response: `route_get("/health", "ok")`.
 - Cache what is the same for everybody: `route_get("/report", make_report, cache = 60)`.
-  A route can't have both `cache` and `layers`, and must not read cookies.
+  You can't use both `cache` and `layers` on a route. Never read cookies in a cached handler.
 - Return a promise for slow work, such as `mirai::mirai()` or `httr2::req_perform_promise()`.
 - Never call `Sys.sleep()`. Use `later::later()`.
 - Send the same event to many clients with `event_channel()`, not a loop.
@@ -169,9 +169,9 @@ One slow handler delays everyone.
 - `references/ai.md`: chat with a language model, get data from text, and serve MCP tools.
 - `references/other-frameworks.md`: Shiny, plumber2, fiery, ambiorix, and httpuv.
 
-`system.file("examples", package = "doorbell")` has complete apps.
+There are complete apps in `system.file("examples", package = "doorbell")`.
 Read the one closest to the task first.
-`?route`, `?request`, and `?response` have every argument.
+See `?route`, `?request`, and `?response` for every argument.
 
 ## Mistakes to avoid
 
@@ -179,12 +179,12 @@ Read the one closest to the task first.
 - `\(id)` as a handler fails. Write `\(req) req$params$id`.
 - `req$header` without parentheses is a function, not a value.
 - `serve()` blocks in a script and returns in the console.
-  `serve(block = FALSE)` as the last line of a script ends the app at once.
-- `host = "127.0.0.1"`, the default, accepts connections from the same computer only.
-  A container needs `"0.0.0.0"`.
-- A request to your own server with `curl::curl_fetch_memory()` or `httr2::req_perform()` in the same process waits forever.
+  If `serve(block = FALSE)` is the last line of a script, the app ends at once.
+- With `host = "127.0.0.1"`, the default, you can connect from the same computer only.
+  Use `"0.0.0.0"` in a container.
+- Never send a request to your own server with `curl::curl_fetch_memory()` or `httr2::req_perform()` in the same process, because it never ends.
   See `references/testing.md`.
 - `route_static()` serves every file in the folder, including `.Renviron`.
   Give it a folder with public files only.
-- `sprintf("<p>%s</p>", name)` lets visitors write HTML in your page.
+- With `sprintf("<p>%s</p>", name)`, visitors can write HTML in your page.
   Build pages with htmltools tags, which escape text.

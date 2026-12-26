@@ -34,7 +34,7 @@ The router, with the rules added.
 }
 \description{
 Adds cross-origin resource sharing (CORS) headers to every response, and
-answers \code{OPTIONS} requests without calling R.
+responds to \code{OPTIONS} requests without calling R.
 }
 \examples{
 router() |>

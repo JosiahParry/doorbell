@@ -40,7 +40,7 @@ the same names. For a new app, use \code{\link[=router]{router()}} and \code{\li
 \item \code{call(req)} returns \code{list(status, headers, body)}, or a promise of one.
 \code{body} is a string, a raw vector, \code{NULL}, or \code{list(file = path)}. Add
 \code{owned = TRUE} to delete the file after sending it.
-\item \code{onHeaders(req)} sees the request before its body arrives. It returns
+\item \code{onHeaders(req)} runs before the body of the request arrives. It returns
 \code{NULL} to call \code{call}, or a response.
 \item \code{onWSOpen(ws)} receives a \link{WebSocket}.
 \item \code{staticPaths} and \code{staticPathOptions} (see \code{\link[=staticPath]{staticPath()}}).

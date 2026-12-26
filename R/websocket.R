@@ -1,7 +1,7 @@
 #' WebSocket connections
 #'
-#' [route_websocket()] and the `onWSOpen` function of an 'httpuv' app receive a
-#' `WebSocket`, which replaces the 'httpuv' class of the same name.
+#' The `ws` argument in [route_websocket()] and in the `onWSOpen` function of an
+#' 'httpuv' app. It replaces the 'httpuv' class of the same name.
 #'
 #' @examples
 #' router() |>

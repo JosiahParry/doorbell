@@ -18,14 +18,14 @@ upload <- function(req) {
 app <- router() |> route_post("/reports", upload)
 ```
 
-`options(doorbell.max_body_bytes = 10e6)` before `serve()` refuses larger bodies with a 413.
-The default has no limit.
+Set `options(doorbell.max_body_bytes = 10e6)` before `serve()` to reject larger bodies with a 413.
+There is no limit by default.
 After a form, send people to a page with `redirect("/", status = 303L)`.
 
 ## JSON
 
 doorbell reads JSON with yyjsonr, so an array of objects is a data frame and an array of numbers is a vector.
-JSON that isn't valid gets a 400 before your code sees it, when you read `req$body`.
+For JSON that isn't valid, doorbell sends a 400 when you read `req$body`.
 The body can still be any type, so check `is.list(req$body)` before you use `$`.
 
 `list(tags = "a")` writes `{"tags":"a"}`, and `list(tags = I("a"))` writes `{"tags":["a"]}`.
@@ -45,7 +45,7 @@ download <- function() {
 }
 ```
 
-`set_header()`, `set_cookie()`, `delete_cookie()`, and `set_session()` accept any value a handler can return, including a stream or a promise.
+Use `set_header()`, `set_cookie()`, `delete_cookie()`, and `set_session()` on any value a handler can return, including a stream or a promise.
 
 ## Other formats
 
@@ -76,20 +76,20 @@ app <- router() |>
   set_error_handler(show_error)
 ```
 
-- The error handler can name `req`, `state`, and `error`.
+- Write the error handler with any of the arguments `req`, `state`, and `error`.
   It doesn't run for `abort_request()`.
 - Don't send `conditionMessage(error)` to clients. It can contain paths and SQL.
-- A known path with another method gets a 405 from Rust.
+- For a known path with another method, Rust sends a 405.
 
 ## Other sites
 
-A browser app on another site needs `allow_cors("https://example.com")` on the outer router.
+For a browser app on another site, use `allow_cors("https://example.com")` on the outer router.
 Add `credentials = TRUE` only if it sends cookies.
 
 ## OpenAPI documentation
 
 `add_openapi()` serves an OpenAPI 3.1 document at `/openapi.json` and a page at `/docs`.
-It lists the routes and their path parameters by itself.
+The routes and their path parameters are in it already.
 Describe the rest with examples, which also set the types:
 
 ```r
@@ -114,12 +114,12 @@ app <- router() |>
   add_openapi("Cars")
 ```
 
-- The name of the handler is the summary: `list_cars` becomes "List cars".
+- The summary is the name of the handler: `list_cars` is shown as "List cars".
 - `body` in `describe_route()` is an example of `req$body`.
-- `docs = FALSE` leaves a route out. Use it for pages, health checks, and MCP.
-- doorbell doesn't check requests against the document. Handlers still have to.
-- `layers` in `add_openapi()` protects the document and the page.
-  Without it, everybody can read them, even if the routes check a token.
-- Other arguments become fields of the document. This one says that the routes need a bearer token:
+- Use `docs = FALSE` to leave out pages, health checks, and MCP routes.
+- doorbell doesn't check requests against the document. Check them in your handlers.
+- Use `layers` in `add_openapi()` to check who can read the document and the page.
+  Without it, everybody can read them, even if you check a token on the routes.
+- Use other arguments for other fields of the document. This is a bearer token for all routes:
   `add_openapi("Cars", security = list(list(key = list())), components = list(securitySchemes = list(key = list(type = "http", scheme = "bearer"))))`
 - Call it once, on the outer router. It includes routes that you add later.

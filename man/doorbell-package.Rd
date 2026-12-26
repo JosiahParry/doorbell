@@ -15,7 +15,7 @@ Serves Hypertext Transfer Protocol (HTTP) requests and WebSocket connections fro
 Set these before you start a server.
 \itemize{
 \item \code{doorbell.max_body_bytes}: the largest request body or WebSocket message to
-accept, in bytes. A larger body gets a 413 response. \code{0} and
+accept, in bytes. doorbell rejects a larger body with status 413. \code{0} and
 the default, \code{Inf}, mean no limit.
 \item \code{doorbell.gzip}: compress responses? Default: \code{TRUE}.
 \item \code{doorbell.cache_max_bytes}: memory for each cached route, in bytes.
@@ -27,7 +27,7 @@ doorbell reads these environment variables when you start the first server:
 \item \code{DOORBELL_THREADS}: how many threads serve connections. Default: one per
 core, up to 4.
 \item \code{DOORBELL_SPIN_US}: how many microseconds R polls for the next request
-before it sleeps. \code{0} uses the least CPU. Default: 200.
+before it sleeps. Use \code{0} for the least CPU. Default: 200.
 }
 }
 

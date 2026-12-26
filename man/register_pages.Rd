@@ -2,7 +2,7 @@
 % Please edit documentation in R/pages.R
 \name{register_pages}
 \alias{register_pages}
-\title{Let a package answer with live pages}
+\title{Add live pages from a package}
 \usage{
 register_pages(path, routes, wrap)
 }
@@ -15,10 +15,10 @@ register_pages(path, routes, wrap)
 function that receives a \link{request} and passes it to \code{handler()}. \code{route} is a
 list:
 \itemize{
-\item \code{state} has the values from \code{\link[=add_state]{add_state()}}.
+\item \code{state} is the list of values from \code{\link[=add_state]{add_state()}}.
 \item \code{check(req, page)} runs the layers of the route for \code{req}, a later request
 of the page that \code{page} asked for. It returns \code{NULL}, a response that
-refuses the request, or a promise of one of them.
+rejects the request, or a promise of one of them.
 }}
 }
 \value{
@@ -31,7 +31,7 @@ call this.
 \details{
 \code{wrap()} replaces the handler of each \code{GET} route, except those with a \code{cache}.
 The new handler returns what the old one returned, or a response in its place.
-It runs on every request, so keep it short. Every server also answers the
+It runs on every request, so keep it short. Every server also serves the
 routes in \code{routes}.
 
 Call it in \code{.onLoad()}. It applies to servers that start afterward.

@@ -39,9 +39,9 @@ Pass the result to \code{docs} in \code{\link[=route]{route()}}. It only changes
 shows. doorbell doesn't check requests or responses against it.
 }
 \details{
-Write \code{query}, \code{body} and \code{responses} as examples. doorbell shows them, and
-reads the types from them: \code{1L} is an integer, \code{1} is a number, and a data
-frame is an array of objects.
+Write \code{query}, \code{body} and \code{responses} as examples. They are in the document, and
+set the types: \code{1L} is an integer, \code{1} is a number, and a data frame is an array
+of objects.
 }
 \examples{
 router() |>

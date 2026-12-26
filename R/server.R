@@ -239,7 +239,7 @@ max_body_bytes <- function() {
 #' * `call(req)` returns `list(status, headers, body)`, or a promise of one.
 #'   `body` is a string, a raw vector, `NULL`, or `list(file = path)`. Add
 #'   `owned = TRUE` to delete the file after sending it.
-#' * `onHeaders(req)` sees the request before its body arrives. It returns
+#' * `onHeaders(req)` runs before the body of the request arrives. It returns
 #'   `NULL` to call `call`, or a response.
 #' * `onWSOpen(ws)` receives a [WebSocket].
 #' * `staticPaths` and `staticPathOptions` (see [staticPath()]).

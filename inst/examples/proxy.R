@@ -1,12 +1,12 @@
-# Call another API without blocking R. The page or program that uses this API
-# never sees the other one, and doorbell remembers each answer for ten minutes.
+# Call another API without blocking R. Clients use only this API, and doorbell
+# caches each answer for ten minutes.
 #
 #   Rscript -e 'source(system.file("examples/proxy.R", package = "doorbell"))'
 #
 #   curl localhost:8080/weather/london
 #
 # The packages: install.packages("httr2"). The data is from open-meteo.com,
-# which needs no key.
+# without a key.
 
 library(doorbell)
 
@@ -33,8 +33,8 @@ report_failure <- function(error) {
   abort_request(502L, list(error = "The weather is not available"))
 }
 
-# req_perform_promise() returns at once, and doorbell answers when the promise
-# has a value.
+# req_perform_promise() returns at once, and doorbell sends the response when
+# the promise has a value.
 get_weather <- function(req) {
   place <- cities[[req$params$city]]
   if (is.null(place)) {

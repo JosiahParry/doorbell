@@ -3,7 +3,7 @@
 ## Test a handler
 
 A handler is an ordinary function.
-Give it a list with the parts of `req` that it reads:
+Call it with a list of the parts of `req` that you use in it:
 
 ```r
 get_user <- function(req) {
@@ -24,7 +24,7 @@ If the handler calls `req$header("x")`, put a function in the list: `list(header
 ## Test the whole app
 
 Start the server on a free port with `block = FALSE`.
-It answers only while R runs the event loop, so a request that blocks R waits forever.
+R has to run the event loop to process a request, so a request that blocks R never ends.
 These helpers send a request and run the loop:
 
 ```r
@@ -56,7 +56,7 @@ test_that("the app sends JSON", {
 })
 ```
 
-- Pass the database to a function that makes the app, `make_app(db)`, so that tests can use a small one in memory.
+- Pass the database to a function that returns the app, `make_app(db)`, so that tests can use a small one in memory.
 - To test a session, send the `set-cookie` value of the first response as `cookie` in the next.
 - To see a redirect, don't follow it: `httr2::req_options(followlocation = FALSE)`.
 
@@ -70,4 +70,4 @@ curl -i localhost:8080/health
 kill %1
 ```
 
-`curl -N` shows a stream as it arrives.
+Use `curl -N` to print a stream while the server sends it.

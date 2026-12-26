@@ -5,8 +5,8 @@
 #' both when the server starts, so they include routes you add later and never
 #' call R.
 #'
-#' The document has the method, the path and the path parameters of every
-#' [route()]. The name of a handler becomes its summary: `list_tasks` is "List
+#' The document contains the method, the path and the path parameters of every
+#' [route()]. The summary is the name of the handler: `list_tasks` is "List
 #' tasks". Add the rest with [describe_route()]. Files, WebSockets and
 #' [route_fallback()] aren't in it. Use `docs = FALSE` to leave out a route.
 #'
@@ -61,9 +61,9 @@ add_openapi <- function(
 #' Pass the result to `docs` in [route()]. It only changes what [add_openapi()]
 #' shows. doorbell doesn't check requests or responses against it.
 #'
-#' Write `query`, `body` and `responses` as examples. doorbell shows them, and
-#' reads the types from them: `1L` is an integer, `1` is a number, and a data
-#' frame is an array of objects.
+#' Write `query`, `body` and `responses` as examples. They are in the document, and
+#' set the types: `1L` is an integer, `1` is a number, and a data frame is an array
+#' of objects.
 #'
 #' @param summary String. A few words. By default, the name of the handler.
 #' @param description String. More text, in Markdown.

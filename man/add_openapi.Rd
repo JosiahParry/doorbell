@@ -40,8 +40,8 @@ both when the server starts, so they include routes you add later and never
 call R.
 }
 \details{
-The document has the method, the path and the path parameters of every
-\code{\link[=route]{route()}}. The name of a handler becomes its summary: \code{list_tasks} is "List
+The document contains the method, the path and the path parameters of every
+\code{\link[=route]{route()}}. The summary is the name of the handler: \code{list_tasks} is "List
 tasks". Add the rest with \code{\link[=describe_route]{describe_route()}}. Files, WebSockets and
 \code{\link[=route_fallback]{route_fallback()}} aren't in it. Use \code{docs = FALSE} to leave out a route.
 

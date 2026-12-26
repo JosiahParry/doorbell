@@ -71,12 +71,12 @@ excludeStaticPath <- function() {
 #'
 #' @param indexhtml Bool. Serve `index.html` for a directory?
 #' @param fallthrough Bool. Send a request to R if there is no such file? If
-#'   `FALSE`, the client gets a 404 response.
+#'   `FALSE`, doorbell sends a 404 response.
 #' @param html_charset String. Character set of HTML files, or `""` to leave it
 #'   out.
 #' @param headers Named list or character vector. Extra response headers.
-#' @param validation String. A header each request must have, written as
-#'   `'"name" == "value"'`. Others get a 403 response.
+#' @param validation String. A header to require in each request, written as
+#'   `'"name" == "value"'`. doorbell rejects other requests with a 403 response.
 #' @param exclude Bool. Send every request to R? See [excludeStaticPath()].
 #' @return A `staticPathOptions` object.
 #' @examples

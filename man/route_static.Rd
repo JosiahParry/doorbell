@@ -27,8 +27,8 @@ doorbell serves every file in \code{dir}, including hidden files such as
 \code{.Renviron} and the targets of symbolic links. Use a directory that contains
 only public files.
 
-Browsers can show an old copy of a file for a while. To make them ask each
-time whether it changed, use \code{headers = list("Cache-Control" = "no-cache")}.
+By default, people can get an old copy of a file for a while. To check for a new
+version each time, use \code{headers = list("Cache-Control" = "no-cache")}.
 }
 \examples{
 site <- system.file("example-static-site", package = "doorbell")

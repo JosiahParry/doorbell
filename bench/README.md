@@ -61,7 +61,7 @@ The raw numbers are in [compare/results.csv](compare/results.csv).
   The median is still lower with doorbell.
 - doorbell is the slowest to start here.
   `pkgload::load_all()` adds about 0.4 seconds and 17 MB, which an installed package doesn't need.
-- When a handler sends a session or a data frame, R code and the JSON writer need most of the time, so the lead over httpuv is smaller than for text.
+- When a handler sends a session or a data frame, most of the time is spent in R code and the JSON writer, so the lead over httpuv is smaller than for text.
 
 ## Run it again
 
@@ -104,7 +104,7 @@ Rscript bench/compare/run.R 1
 - Most handlers do more work than these.
   If yours needs 10 milliseconds, every framework here answers fewer than 100 requests per second in one R process.
 - The client and the server share one computer, so there is no network delay.
-- With 32 connections that never rest, the latency is mostly time in the queue.
+- With 32 busy connections, the latency is mostly time in the queue.
   The row with one connection shows the time for one request.
 - JSON speed depends on the writer.
   doorbell and ambiorix use yyjsonr, and plumber, plumber2, and fiery use `jsonlite`.

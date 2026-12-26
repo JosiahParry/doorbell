@@ -13,7 +13,7 @@ library(doorbell)
 library(basecoat)
 library(htmltools)
 
-# doorbell refuses a larger upload before R sees it.
+# doorbell rejects a larger upload without calling R.
 options(doorbell.max_body_bytes = 10 * 1024^2)
 
 read_upload <- function(req) {

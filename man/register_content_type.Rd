@@ -26,16 +26,15 @@ an R object.}
 The router, with the type added.
 }
 \description{
-\code{register_content_type()} tells doorbell how to turn a body with a
-\code{Content-Type} into an R object, how to turn an R object into one, or both.
-doorbell uses your functions before its own ones for JSON, forms, text and
-HTML.
+Use \code{register_content_type()} to convert bodies with a \code{Content-Type} to R
+objects, R objects to bodies, or both. doorbell calls your functions before its
+own ones for JSON, forms, text, and HTML.
 }
 \details{
-\code{deserialize} makes \code{req$body} of a \link{request}. If it fails, the client gets a
-400 response.
+\code{deserialize} returns the \code{req$body} of a \link{request}. If it fails, doorbell sends
+a 400 response.
 
-\code{serialize} makes the body of a \code{\link[=response]{response()}} with that \code{content_type}.
+\code{serialize} returns the body of a \code{\link[=response]{response()}} with that \code{content_type}.
 doorbell doesn't call it for text and raw vectors, which are a body already.
 }
 \examples{

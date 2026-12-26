@@ -2,24 +2,24 @@
 
 ## How sessions work
 
-`add_sessions()` keeps `req$session` in an encrypted cookie in the browser.
+After `add_sessions()`, `req$session` is stored in an encrypted cookie in the browser.
 Visitors can't read or change it, and there is no session table to keep.
 
 - `set_session(response, user = user)` adds or replaces values, `NULL` removes one, and `clear_session()` removes all.
-- The values travel as JSON, and the cookie holds 4,000 bytes.
+- Values are stored as JSON, up to 4,000 bytes.
   Store an id, a name, and a role, not a data frame.
 - Call `add_sessions()` once, on the outer router.
 - Set the environment variable `DOORBELL_SESSION_KEY` to a key from `create_session_key()`.
-  Without it, every restart signs everybody out.
+  Without it, everybody is signed out when R restarts.
   Never write the key in the code.
 
 ## End access
 
-A cookie can't be revoked, so a change to a user shows after the next sign-in, or after `max_age` seconds.
+You can't revoke a cookie, so a change to a user applies after the next sign-in, or after `max_age` seconds.
 If you must lock somebody out at once, choose one:
 
 - a short session: `add_sessions(max_age = 3600)`
-- a check in a layer on the few routes where it matters, such as payments
+- a check in a layer on the few routes with a real risk, such as payments
 
 ## Passwords
 
@@ -43,7 +43,8 @@ Never leave the hash in the list that goes into the session.
 ## OpenID Connect
 
 `add_oidc()` signs people in with Google, Okta, Keycloak, or another provider.
-It adds `GET /sign-in`, `GET /callback`, and `POST /sign-out`, and needs the httr2 and jose packages.
+It adds `GET /sign-in`, `GET /callback`, and `POST /sign-out`.
+Install the httr2 and jose packages first.
 
 ```r
 app <- router() |>
@@ -57,7 +58,7 @@ app <- router() |>
 ```
 
 - Protect routes with the `signed_in_only()` layer from `SKILL.md`.
-- `req$session$user` has the claims: `sub`, `name`, `email`, and `picture`.
+- `req$session$user` is a list of the claims: `sub`, `name`, `email`, and `picture`.
   `sub` never changes, so use it as the id in your tables.
 - Allow `{app_url}/callback` as a redirect URL at the provider.
 - Don't write `/sign-in`, `/callback`, or `/sign-out` yourself.
@@ -65,7 +66,7 @@ app <- router() |>
 
 ## Roles
 
-Write a function that makes the layer:
+Write a function that returns a layer:
 
 ```r
 allow_role <- function(role) {

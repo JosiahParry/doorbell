@@ -2,7 +2,7 @@
 #' Set these before you start a server.
 #'
 #' * `doorbell.max_body_bytes`: the largest request body or WebSocket message to
-#'   accept, in bytes. A larger body gets a 413 response. `0` and
+#'   accept, in bytes. doorbell rejects a larger body with status 413. `0` and
 #'   the default, `Inf`, mean no limit.
 #' * `doorbell.gzip`: compress responses? Default: `TRUE`.
 #' * `doorbell.cache_max_bytes`: memory for each cached route, in bytes.
@@ -13,7 +13,7 @@
 #' * `DOORBELL_THREADS`: how many threads serve connections. Default: one per
 #'   core, up to 4.
 #' * `DOORBELL_SPIN_US`: how many microseconds R polls for the next request
-#'   before it sleeps. `0` uses the least CPU. Default: 200.
+#'   before it sleeps. Use `0` for the least CPU. Default: 200.
 #'
 #' @keywords internal
 #' @useDynLib doorbell, .registration = TRUE

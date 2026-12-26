@@ -18,7 +18,8 @@ serve(
 )
 ```
 
-This `app.R` listens where the platform tells it to, and on port 8080 on your computer.
+Set the address with the environment variables `HOST` and `PORT`.
+Without them, the app runs on port 8080 of your own computer.
 
 ```sh
 curl localhost:8080/health
@@ -28,7 +29,7 @@ curl localhost:8080/health
 ## ricochet
 
 [ricochet](https://ricochet.rs) runs R apps, restarts them after a crash, and starts more copies when many people visit.
-It gives an app its address in the `HOST` and `PORT` environment variables.
+It sets the address of the app in the environment variables `HOST` and `PORT`.
 
 Next to `app.R`, write `_ricochet.toml`:
 
@@ -55,15 +56,15 @@ ricochet login -S https://try.ricochet.rs
 ricochet deploy
 ```
 
-The ricochet docs explain the [command line tool](https://docs.ricochet.rs/latest/user/deployment/1-ricochet-cli/) and [every setting](https://docs.ricochet.rs/latest/user/deployment/2-ricochet-toml/).
-doorbell contains Rust code, so a server that installs it from source needs Rust 1.85 or later.
+See the ricochet docs for the [command line tool](https://docs.ricochet.rs/latest/user/deployment/1-ricochet-cli/) and [every setting](https://docs.ricochet.rs/latest/user/deployment/2-ricochet-toml/).
+You need Rust 1.85 or later on a server that installs doorbell from source.
 
-Set `max_instances = 1` if clients need the same R process, for example to share an [event channel](streams.html).
-Each copy of an app has its own variables, cache, and channels.
+Set `max_instances = 1` if all clients have to use the same R process, for example to share an [event channel](streams.html).
+Variables, cache, and channels are separate in each copy of an app.
 
 ## Set the session key
 
-If the app uses `add_sessions()`, create a key once:
+If you use `add_sessions()`, create a key once:
 
 ```r
 create_session_key()
@@ -71,11 +72,11 @@ create_session_key()
 
 Set it as the environment variable `DOORBELL_SESSION_KEY`.
 On ricochet, open the app and select the **Environment Variables** tab.
-Without it, a restart signs everybody out, and each copy of the app has its own key.
+Without it, everybody is signed out when the app restarts, and the key is different in each copy of the app.
 
 ## _server.yml
 
-Platforms that support [`_server.yml`](https://posit-dev.github.io/plumber2/articles/hosting.html) can start the app from a file next to `app.R`:
+On a platform that supports [`_server.yml`](https://posit-dev.github.io/plumber2/articles/hosting.html), you can start the app from a file next to `app.R`:
 
 ```yaml
 engine: doorbell
@@ -85,7 +86,7 @@ options:
   port: 8000
 ```
 
-`app.R` can end with `serve(app)` or with the router alone.
+End `app.R` with `serve(app)` or with the router alone.
 To start the app the way a platform does, run:
 
 ```r
@@ -118,14 +119,14 @@ docker run --rm -p 8080:8080 -e DOORBELL_SESSION_KEY hello
 ```
 
 In a container, use `host = "0.0.0.0"`.
-With `"127.0.0.1"`, doorbell accepts only connections from inside the container.
+With `"127.0.0.1"`, you can connect only from inside the container.
 
 ## HTTPS
 
-doorbell speaks only HTTP, so put a proxy in front of it for HTTPS.
-ricochet already has one.
+doorbell has no HTTPS, so put a proxy in front of it.
+On ricochet, that is already done.
 
-[Caddy](https://caddyserver.com) needs three lines, and gets the certificate for you:
+With [Caddy](https://caddyserver.com), you write three lines, and the certificate is automatic:
 
 ```text
 example.com {
@@ -133,7 +134,7 @@ example.com {
 }
 ```
 
-With nginx, pass WebSockets on, turn off buffering so that events arrive at once, and name the scheme:
+With nginx, pass WebSockets on, turn off buffering so that events aren't delayed, and set the scheme:
 
 ```nginx
 location / {
@@ -147,7 +148,7 @@ location / {
 }
 ```
 
-doorbell reads `X-Forwarded-Proto` to mark the session cookie as HTTPS only.
+doorbell marks the session cookie as HTTPS only if `X-Forwarded-Proto` is `https`.
 Keep `host = "127.0.0.1"` behind a proxy on the same computer, so that nobody can go around it.
 
 Behind a proxy, `req$remote_addr()` is the address of the proxy.

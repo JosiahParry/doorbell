@@ -9,25 +9,24 @@ set_error_handler(router, handler)
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
 
-\item{handler}{Function. It can name \code{req}, \code{state} and \code{error}, the R
-condition, and returns what a \code{\link[=route]{route()}} handler can.}
+\item{handler}{Function, with any of the arguments \code{req}, \code{state} and \code{error},
+the R condition. It returns what a \code{\link[=route]{route()}} handler can.}
 }
 \value{
 The router, with the handler set.
 }
 \description{
-\code{set_error_handler()} chooses the response to an error in a handler or a
+Use \code{set_error_handler()} to choose the response to an error in a handler or a
 layer. Without it, doorbell logs the error and sends a plain 500 response that
 doesn't include the message.
 }
 \details{
-It covers every route in the router, and those of routers you add with
+It applies to every route in the router, and in routers you add with
 \code{\link[=nest_router]{nest_router()}} unless they have their own. It doesn't run for
-\code{\link[=abort_request]{abort_request()}}, or for a path that matches no route, which
-\code{\link[=route_fallback]{route_fallback()}} answers.
+\code{\link[=abort_request]{abort_request()}}, or for a path that matches no route. For that, use
+\code{\link[=route_fallback]{route_fallback()}}.
 
-If the function fails too, the client gets the plain 500. doorbell logs both
-errors.
+If the function fails too, doorbell sends the plain 500. Both errors are logged.
 }
 \examples{
 show_error <- function(req, error) {

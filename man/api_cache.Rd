@@ -29,12 +29,12 @@ api_channel(api, path, channel)
 The API.
 }
 \description{
-These answer a path before 'plumber2' sees the request. Call
+With these, 'Rust' can send a response without running 'plumber2'. Call
 \code{\link[=mask_plumber2]{mask_plumber2()}} first, and add them before you start the API.
 }
 \details{
 \itemize{
-\item \code{api_cache()} keeps successful \code{GET} responses in memory, with the rules
+\item \code{api_cache()} caches successful \code{GET} responses in memory, with the rules
 in \code{\link[=route]{route()}}. In an annotated file, \verb{#* @cache 60} does the same for the
 route below it.
 \item \code{api_respond()} always sends the same response.

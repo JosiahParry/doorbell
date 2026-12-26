@@ -27,7 +27,7 @@ Call one of these before you start an app, and doorbell serves the app
 instead of 'httpuv'. You don't have to change the app.
 }
 \details{
-\code{mask_plumber2()} also covers 'fiery', which 'plumber2' runs on.
+\code{mask_plumber2()} is also for 'fiery', which 'plumber2' runs on.
 \code{mask_ambiorix()} changes 'httpuv' for every package in the session.
 }
 \section{Differences from 'httpuv'}{

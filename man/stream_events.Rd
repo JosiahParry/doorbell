@@ -19,17 +19,17 @@ A stream, for a \code{\link[=route]{route()}} handler to return.
 \details{
 \itemize{
 \item \code{stream$send(data, event = NULL, id = NULL, retry = NULL)} queues an event
-and returns at once. It returns \code{FALSE} after the client leaves. Text stays
-text, tags become HTML, and other objects become JSON, as in
+and returns at once. It returns \code{FALSE} after the client leaves. Text is
+sent as it is, tags as HTML, and other objects as JSON, as in
 \code{\link[=as_response]{as_response()}}.
 \item \code{stream$comment(text)} sends a line that clients ignore.
 \item \code{stream$buffered()}, \code{stream$is_open()}, \code{stream$on_close(callback)} and
 \code{stream$close()} do the same as in \code{\link[=stream_response]{stream_response()}}.
 }
 
-doorbell sends a comment every 15 seconds without an event, so proxies keep
-the connection. A browser that reconnects sends the last \code{id} it saw as
-\code{req$header("last-event-id")}.
+doorbell sends a comment every 15 seconds without an event, so that proxies
+don't close the connection. When a browser reconnects, the last \code{id} it got is
+in \code{req$header("last-event-id")}.
 }
 \examples{
 router() |>

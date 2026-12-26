@@ -38,12 +38,12 @@ the client to catch up before you write more.
 \item \code{stream$is_open()} is \code{FALSE} after the client leaves or you close.
 \item \code{stream$on_close(callback)} runs a function after you or the client
 close the stream.
-\item \code{stream$close()} ends the response. The client waits until you call it.
+\item \code{stream$close()} ends the response. Always call it, or the request never ends.
 }
 
-\code{setup} can write everything, or write more later from \code{\link[later:later]{later::later()}} or a
-promise. If \code{setup} returns a promise, as a \code{coro::async()} function does,
-doorbell waits for it and then closes the stream.
+\code{setup} can write everything at once, or write more later from
+\code{\link[later:later]{later::later()}} or a promise. If \code{setup} returns a promise, as a
+\code{coro::async()} function does, the stream closes when the promise is done.
 
 doorbell doesn't compress or cache streams.
 }

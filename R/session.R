@@ -5,21 +5,21 @@
 #' `set_session()` adds or replaces values in it, and `clear_session()` removes
 #' them all.
 #'
-#' The browser keeps the session in an encrypted cookie, so visitors can't read
-#' or change it, and it survives a restart of R. Read what you need about a user
-#' once, when they sign in, and store it with `set_session()`.
+#' The browser stores the session in an encrypted cookie. Visitors can't read or
+#' change it, and it still works after you restart R. Read what you use about a
+#' user once, when they sign in, and store it with `set_session()`.
 #'
-#' A cookie can't be revoked. What you stored stays the same until you change it
-#' or the session ends, so choose a `max_age` you can live with.
+#' You can't revoke a cookie. The values stay the same until you change them or the
+#' session ends, so choose a `max_age` you can live with.
 #'
-#' The cookie holds 4,000 bytes, and stores values as JSON. Scripts in the page
-#' can't read it, and other sites can't post a form with it.
+#' Values are stored as JSON, up to 4,000 bytes. Scripts in the page can't read the
+#' cookie, and browsers don't send it with a form from another site.
 #'
 #' @section The key:
 #' Set the environment variable `DOORBELL_SESSION_KEY`, for example in
-#' `.Renviron`, and keep it secret. `create_session_key()` makes one. A new key
-#' ends every session. Without a key, doorbell makes one that lasts until R
-#' stops.
+#' `.Renviron`, and keep it secret. Create one with `create_session_key()`. If you
+#' change the key, every session ends. Without a key, doorbell creates one each
+#' time R starts.
 #'
 #' @inheritParams route
 #' @param key String. At least 32 characters that nobody can guess.

@@ -1,6 +1,6 @@
 ---
 title: Layers and state
-description: Check requests before a handler runs, and give handlers a database connection.
+description: Check requests before a handler runs, and pass a database connection to handlers.
 ---
 
 ```r
@@ -41,12 +41,12 @@ curl localhost:8080/cars -H 'authorization: Bearer secret'
 ## Layers
 
 `layers` are functions that run in order before the handler.
-If a layer returns `NULL`, the request continues.
-If it returns a `response()` or calls `abort_request()`, doorbell sends that and skips the rest.
+Return `NULL` from a layer to continue.
+Return a `response()`, or call `abort_request()`, to send that and skip the rest.
 
-Any other value is an error, so a mistake in a check can't let a request through.
+Any other value is an error, so the request stops if you return the wrong thing from a check by mistake.
 
-A layer can store a value in `req` for the next layers and the handler:
+In a layer, you can store a value in `req` for the next layers and the handler:
 
 ```r
 add_user <- function(req) {
@@ -61,10 +61,10 @@ admins_only <- function(req) {
 }
 ```
 
-An assignment in R returns its value, so `add_user()` needs the `NULL` at the end.
+End `add_user()` with `NULL`, because an assignment in R returns its value.
 You write `find_user()` yourself.
 
-Layers also guard WebSockets and [event channels](streams.html).
+You can also use layers for WebSockets and [event channels](streams.html).
 
 To use the same layers on several routes, keep them in a list:
 
@@ -76,7 +76,7 @@ router() |>
   route_delete("/cars", \() NULL, layers = members)
 ```
 
-To protect a whole router, give the layers to `nest_router()`.
+To check every route of a router, pass the layers to `nest_router()`.
 They run before each route's own layers:
 
 ```r
@@ -88,18 +88,18 @@ router() |>
   nest_router("/admin", admin, layers = list(log_request, add_user))
 ```
 
-A route can't have both `layers` and `cache`, because doorbell sends a cached response without calling R.
-Files from `route_static()` don't use layers either.
+You can't use both `layers` and `cache` on a route, because doorbell sends a cached response without calling R.
+Layers don't run for files from `route_static()` either.
 
 ## State
 
-`add_state()` stores what the whole app needs: a connection, a model, a key.
-Handlers and layers that name `state` receive it as a list.
+Use `add_state()` to store values for the whole app: a connection, a model, a key.
+You get them as a list in the `state` argument of handlers and layers.
 
-Every request gets the same state, so keep what belongs to one visitor in the [session](sessions.html).
+`state` is the same for every request, so store values for one visitor in the [session](sessions.html).
 
-In a small app, it's fine for a handler to read a variable from the script.
-Use state when handlers are in other files, or when tests need another database:
+In a small app, you can read a variable from the script instead.
+Use state when you write handlers in other files, or test with another database:
 
 ```r
 app_with <- function(db) {
@@ -134,9 +134,9 @@ curl localhost:8080/visits
 #> {"visits":2}
 ```
 
-The counter is gone when R stops, and each copy of the app has its own, so keep anything important in a database.
+The counter starts again when you restart R, and it is separate in each copy of the app, so store anything important in a database.
 
 ## Requests from other sites
 
 A browser blocks a page on one site from reading responses of another.
-`allow_cors("https://example.com")` lets pages on that site call your API, for every route of the app.
+Use `allow_cors("https://example.com")` to let pages on that site call your API, on every route of the app.

@@ -8,7 +8,7 @@
 | messages in both directions | `route_websocket()` |
 | one slow answer | a promise |
 
-A browser reads events with `new EventSource("/news")`, and connects again by itself.
+In the browser, read events with `new EventSource("/news")`, which connects again by itself.
 Send messages to the server with ordinary `POST` requests.
 WebSockets are for frequent messages in both directions.
 
@@ -25,8 +25,8 @@ app <- router() |>
   })
 ```
 
-The channel is the handler. It takes `layers` too.
-Text stays text, and other objects become JSON.
+Use the channel as the handler. You can add `layers` too.
+Text is sent as it is, and other objects as JSON.
 
 ## Events for one client
 
@@ -46,10 +46,10 @@ show_clock <- function() {
 app <- router() |> route_get("/clock", show_clock)
 ```
 
-- Check `stream$is_open()` before each write, or the work goes on after the client leaves.
+- Check `stream$is_open()` before each write, and stop the work when the client is gone.
 - `stream$on_close()` runs when the client leaves or you close. Stop timers and models there.
-- Close the stream with `stream$close()`. A setup function that returns a promise, as `coro::async()` does, closes it by itself.
-- A handler with nothing to send returns `NULL`. The 204 tells `EventSource` not to connect again.
+- Close the stream with `stream$close()`. If the setup function returns a promise, as with `coro::async()`, the stream closes when that is done.
+- Return `NULL` from a handler if there is nothing to send. After a 204, `EventSource` doesn't connect again.
 
 ## Large responses
 
@@ -89,7 +89,7 @@ app <- router() |>
 ```
 
 A page on any site can open a WebSocket to your server and send your cookies.
-Set `origins` to the address of your own site if the handler trusts a session.
+Set `origins` to the address of your own site if you read a session in the handler.
 A browser can't set headers on a WebSocket, so check the session in `layers`, not a token header.
 
 To send to everybody in a room, keep each `ws` in a list and remove it in `ws$onClose()`, as `examples/websocket.R` does.
@@ -111,7 +111,7 @@ fit_model <- function() {
 app <- router() |> route_get("/model", fit_model)
 ```
 
-- `mirai()` sees only what you pass to it by name, as in `mirai::mirai(f(n), f = f, n = n)`.
+- Pass every value that you use in `mirai()` by name, as in `mirai::mirai(f(n), f = f, n = n)`.
 - To send results as they arrive, give `stream_events()` a `coro::async()` function:
 
 ```r
@@ -130,5 +130,5 @@ show_steps <- function() {
 ```
 
 - Call other APIs with `httr2::req_perform_promise()`, not `req_perform()`.
-- An error in the promise goes to `set_error_handler()`.
-- For work that takes minutes, answer 202 with the id of a job. See `examples/jobs.R`.
+- Errors in the promise count as errors in the handler, so `set_error_handler()` applies.
+- For work that runs for minutes, send a 202 with the id of a job. See `examples/jobs.R`.

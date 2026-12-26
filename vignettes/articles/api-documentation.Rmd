@@ -48,28 +48,28 @@ curl -s localhost:8080/openapi.json | grep -o '"summary":"[^"]*"'
 ```
 
 [OpenAPI](https://www.openapis.org) is a standard format.
-Other tools read it to create clients, tests, and forms.
+You can use other tools to create clients, tests, and forms from it.
 
-## What doorbell knows by itself
+## What is listed automatically
 
 `add_openapi()` lists every route with its method, path, and path parameters.
-The name of the handler becomes the summary, so `list_cars` becomes `List cars`.
-Give handlers names, because a lambda such as `\(req)` has none.
+The summary of a route is the name of its handler, so `list_cars` is shown as `List cars`.
+Write handlers as named functions, because a lambda such as `\(req)` has no name.
 
-Use `docs = FALSE` to leave a route out.
-That doesn't protect the route, which still works.
+Use `docs = FALSE` to leave a route out of the documentation.
+Clients can still call it.
 
 ## Describe the rest with examples
 
 `describe_route()` adds the query, the body, and the responses.
-Write each as an example, and doorbell reads the types from it: `1L` is an integer, `1` is a number, and a data frame is an array of objects.
+Write each as an example, which also sets the types: `1L` is an integer, `1` is a number, and a data frame is an array of objects.
 
-doorbell doesn't check requests against the description, so your handler still has to.
-[Routing and requests](routing.html) shows how.
+You still have to check requests in your handler, because doorbell doesn't compare them with the description.
+See [Routing and requests](routing.html) for how.
 
 ## Private documentation
 
-Pass `layers` to `add_openapi()` to protect both the page and the document:
+Use the `layers` argument of `add_openapi()` to check who can read the page and the document:
 
 ```r
 router() |>

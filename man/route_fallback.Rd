@@ -9,7 +9,7 @@ route_fallback(router, handler)
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
 
-\item{handler}{Function. It can name the arguments a \code{\link[=route]{route()}} handler can.}
+\item{handler}{Function, with the same arguments as a \code{\link[=route]{route()}} handler.}
 }
 \value{
 The router, with the handler added.

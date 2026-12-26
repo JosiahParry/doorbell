@@ -4,20 +4,20 @@
 \alias{request}
 \title{Requests}
 \description{
-A \code{\link[=route]{route()}} handler or layer that names a \code{req} argument receives the
-request. doorbell reads each part only when you ask for it.
+Write a \code{\link[=route]{route()}} handler or layer with the argument \code{req} to read the request.
+doorbell decodes each part only when you read it.
 }
 \details{
 \itemize{
 \item \code{req$params}: the path parameters, as a named list of strings
-\item \code{req$query}: the decoded query string, as a named list. A repeated key gives
-a longer vector.
+\item \code{req$query}: the decoded query string, as a named list. For a repeated key,
+the value is a longer vector.
 \item \code{req$body}: the decoded body. See below.
-\item \code{req$session}: what \code{\link[=set_session]{set_session()}} stored about the visitor, as a named
-list. It needs \code{\link[=add_sessions]{add_sessions()}}.
+\item \code{req$session}: the values from \code{\link[=set_session]{set_session()}}, as a named list. Call
+\code{\link[=add_sessions]{add_sessions()}} first.
 \item \code{req$method()}: the HTTP method, such as \code{"GET"}
 \item \code{req$path()}: the path, still percent-encoded
-\item \code{req$header(name)}: one header, or \code{NULL}. Case doesn't matter.
+\item \code{req$header(name)}: one header, or \code{NULL}. Names aren't case-sensitive.
 \item \code{req$headers()}: every header, as a named character vector
 \item \code{req$cookies()}: the cookies, as a named list
 \item \code{req$query_string()}: the query string with its \verb{?}, or \code{""}
@@ -29,7 +29,7 @@ list. It needs \code{\link[=add_sessions]{add_sessions()}}.
 }
 \section{The body}{
 
-The \code{Content-Type} decides what \code{req$body} is:
+The type of \code{req$body} depends on the \code{Content-Type}:
 \itemize{
 \item JSON: the R object from \code{\link[yyjsonr:read_json_raw]{yyjsonr::read_json_raw()}}. An object is a named
 list, an array of numbers or strings is a vector, and an array of objects is
@@ -42,8 +42,9 @@ vector. A field with several files is a list of those.
 \item anything else: a raw vector
 }
 
-An empty body gives \code{NULL}. A body that doesn't match its \code{Content-Type} stops
-the request with status 400, and so does JSON with more than 500 levels.
+For an empty body, \code{req$body} is \code{NULL}. For a body that isn't valid for its
+\code{Content-Type}, and for JSON with more than 500 levels, doorbell sends a 400
+response.
 }
 
 \examples{

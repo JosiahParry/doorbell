@@ -11,11 +11,11 @@
 #' * `stream$is_open()` is `FALSE` after the client leaves or you close.
 #' * `stream$on_close(callback)` runs a function after you or the client
 #'   close the stream.
-#' * `stream$close()` ends the response. The client waits until you call it.
+#' * `stream$close()` ends the response. Always call it, or the request never ends.
 #'
-#' `setup` can write everything, or write more later from [later::later()] or a
-#' promise. If `setup` returns a promise, as a `coro::async()` function does,
-#' doorbell waits for it and then closes the stream.
+#' `setup` can write everything at once, or write more later from
+#' [later::later()] or a promise. If `setup` returns a promise, as a
+#' `coro::async()` function does, the stream closes when the promise is done.
 #'
 #' doorbell doesn't compress or cache streams.
 #'
@@ -62,16 +62,16 @@ stream_response <- function(
 #' `new EventSource(url)`.
 #'
 #' * `stream$send(data, event = NULL, id = NULL, retry = NULL)` queues an event
-#'   and returns at once. It returns `FALSE` after the client leaves. Text stays
-#'   text, tags become HTML, and other objects become JSON, as in
+#'   and returns at once. It returns `FALSE` after the client leaves. Text is
+#'   sent as it is, tags as HTML, and other objects as JSON, as in
 #'   [as_response()].
 #' * `stream$comment(text)` sends a line that clients ignore.
 #' * `stream$buffered()`, `stream$is_open()`, `stream$on_close(callback)` and
 #'   `stream$close()` do the same as in [stream_response()].
 #'
-#' doorbell sends a comment every 15 seconds without an event, so proxies keep
-#' the connection. A browser that reconnects sends the last `id` it saw as
-#' `req$header("last-event-id")`.
+#' doorbell sends a comment every 15 seconds without an event, so that proxies
+#' don't close the connection. When a browser reconnects, the last `id` it got is
+#' in `req$header("last-event-id")`.
 #'
 #' @inheritParams stream_response
 #' @return A stream, for a [route()] handler to return.
@@ -110,8 +110,8 @@ stream_events <- function(setup) {
 #' * `channel$subscribers()` counts the clients.
 #'
 #' @param capacity Integer. How many events a slow client may fall behind.
-#'   After that doorbell skips the oldest and tells the client how many it
-#'   missed in a comment.
+#'   If it is further behind, doorbell skips the oldest and sends the number of
+#'   missed events in a comment.
 #' @return An event channel.
 #' @examples
 #' news <- event_channel()
@@ -125,12 +125,12 @@ event_channel <- function(capacity = 256L) {
 
 #' Stream from another framework
 #'
-#' `send_stream()` answers a 'fiery' or 'plumber2' request with a stream.
+#' `send_stream()` sends a stream in response to a 'fiery' or 'plumber2' request.
 #' doorbell ignores the response that the framework sends afterward.
 #'
 #' `handle_events()` turns `function(stream, ...)` into a 'plumber2' handler
-#' that streams events. The function can also name any argument a 'plumber2'
-#' handler can. In an annotated file, the `@sse` tag does the same:
+#' that streams events. The function can also have any argument of a 'plumber2'
+#' handler. In an annotated file, the `@sse` tag does the same:
 #'
 #' ```
 #' #* @get /hello

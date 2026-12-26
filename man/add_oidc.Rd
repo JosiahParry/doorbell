@@ -46,17 +46,17 @@ Google, or Okta. It adds three routes:
 \item \code{POST /sign-out} ends the session here and at the provider.
 }
 
-\code{req$session$user} then has the claims about the person, such as \code{sub},
-\code{name}, \code{email}, and \code{picture}. It is \code{NULL} for a visitor who hasn't signed
-in. \code{sub} is the provider's id for the person, and never changes.
+\code{req$session$user} is then a list of claims about the person, such as \code{sub},
+\code{name}, \code{email}, and \code{picture}, or \code{NULL} for a visitor who hasn't signed in.
+\code{sub} is the provider's id for the person, and never changes.
 
 \code{add_oidc()} uses the authorization code flow with PKCE, and checks the
-provider's signature on every ID token. R handles other requests while it
-waits for the provider. The function needs the \code{httr2} and \code{jose} packages, and
-\code{\link[=add_sessions]{add_sessions()}} on the same router.
+provider's signature on every ID token. Requests to the provider don't block R.
+Install the \code{httr2} and \code{jose} packages, and call \code{\link[=add_sessions]{add_sessions()}} on the same
+router.
 
-The session keeps the claims and the ID token in one cookie. Ask for fewer
-\code{scopes} if they don't fit.
+The claims and the ID token are stored in the session cookie. Ask for fewer
+\code{scopes} if they are too large.
 }
 \section{Register the app}{
 

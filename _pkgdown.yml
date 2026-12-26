@@ -42,6 +42,7 @@ reference:
       - set_error_handler
       - register_content_type
       - add_sessions
+      - add_oidc
       - allow_cors
       - serve
 

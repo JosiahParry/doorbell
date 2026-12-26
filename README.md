@@ -24,13 +24,14 @@ library(doorbell)
 
 router() |>
   route_get("/", "Hello") |>
-  route_get("/users/{id}", \(id) list(id = id)) |>
-  route_get("/search", \(query) paste("Results for", query$q)) |>
-  route_post("/sum", \(body) list(total = sum(body$values))) |>
+  route_get("/users/{id}", \(req) list(id = req$params$id)) |>
+  route_get("/search", \(req) paste("Results for", req$query$q)) |>
+  route_post("/sum", \(req) list(total = sum(req$body$values))) |>
   serve(port = 8080)
 ```
 
-A handler receives the arguments it names: a path parameter such as `id`, or `query`, `body`, `params` and `req`.
+A handler can name `req`, the request.
+Its path parameters are in `req$params`, its query in `req$query`, and its decoded body in `req$body`.
 doorbell decodes JSON and form bodies, and turns the lists and data frames you return into JSON.
 
 ```sh
@@ -41,13 +42,13 @@ curl localhost:8080/sum -H 'content-type: application/json' -d '{"values":[1,2,3
 Set the status, headers and cookies with a response:
 
 ```r
-create_user <- function(body) {
-  if (is.null(body$name)) {
+create_user <- function(req) {
+  if (is.null(req$body$name)) {
     abort_request(422L, list(error = "`name` is missing"))
   }
-  respond_json(body, status = 201L) |>
+  response(req$body, status = 201L) |>
     set_header("Location", "/users/1") |>
-    set_cookie("last_user", body$name)
+    set_cookie("last_user", req$body$name)
 }
 ```
 
@@ -56,8 +57,9 @@ Each one is a list of `name`, `type` and `content`:
 
 ```r
 router() |>
-  route_post("/files", function(body) {
-    list(name = body$report$name, bytes = length(body$report$content))
+  route_post("/files", function(req) {
+    report <- req$body$report
+    list(name = report$name, bytes = length(report$content))
   })
 ```
 
@@ -98,58 +100,53 @@ Text stays text, and other objects become JSON.
 
 ## Check requests before a handler runs
 
-`on_request()` runs a function before every handler in a router.
-Return a response to send it and skip the handler, or `NULL` to continue.
+`layers` are functions that run in order before a route's handler.
+A layer that returns a response stops the request there.
 
 ```r
 check_token <- function(req) {
   if (!identical(req$header("authorization"), "Bearer secret")) {
-    respond("Unauthorized", 401L)
+    response("Unauthorized", 401L)
   }
 }
 
-admin <- router() |>
-  on_request(check_token) |>
-  route_get("/report", \() mtcars)
-
 router() |>
   route_static("/", "www") |>
-  nest_router("/admin", admin) |>
+  route_get("/report", \() mtcars, layers = list(check_token)) |>
   serve()
 ```
 
-`on_response()` changes or logs responses, and `on_error()` answers when a handler fails.
+`set_error_handler()` sets the function that answers when a handler fails.
 
 ## Sign people in
 
-`add_context()` names a value that handlers can ask for.
 `add_sessions()` remembers a visitor in an encrypted cookie.
+`add_state()` gives handlers and layers values such as a database connection, in `state`.
 
 ```r
-current_user <- function(session) find_user(session$user_id)
-
-members_only <- function(user) {
-  if (is.null(user)) redirect("/sign-in")
+members_only <- function(req) {
+  if (is.null(req$session$user_id)) redirect("/sign-in")
 }
 
-sign_in <- function(body) {
-  user <- check_password(body$email, body$password)
+sign_in <- function(req, state) {
+  user <- check_password(state$db, req$body$email, req$body$password)
   if (is.null(user)) {
     return(redirect("/sign-in?wrong=1"))
   }
   redirect("/account") |> set_session(user_id = user$id)
 }
 
-account <- router() |>
-  on_request(members_only) |>
-  route_get("/", \(user) paste("Hello,", user$name))
+account <- function(req, state) {
+  user <- find_user(state$db, req$session$user_id)
+  paste("Hello,", user$name)
+}
 
 router() |>
   add_sessions() |>
-  add_context(user = current_user) |>
+  add_state(db = db) |>
   route_post("/sign-in", sign_in) |>
   route_post("/sign-out", \() redirect("/") |> clear_session()) |>
-  nest_router("/account", account) |>
+  route_get("/account", account, layers = list(members_only)) |>
   serve()
 ```
 
@@ -184,7 +181,7 @@ Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 
 ## Examples
 
-The package includes [complete apps](https://github.com/JosiahParry/doorbell/tree/main/inst/examples): a JSON API, a chat page, WebSocket rooms, streams, hooks, sign-in, Shiny, and plumber2.
+The package includes [complete apps](https://github.com/JosiahParry/doorbell/tree/main/inst/examples): a JSON API, a chat page, WebSocket rooms, streams, layers, sign-in, Shiny, and plumber2.
 To run one:
 
 ```r

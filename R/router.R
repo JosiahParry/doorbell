@@ -21,7 +21,8 @@ router <- function() {
       content_types = list(),
       on_error = NULL,
       sessions = NULL,
-      cors = NULL
+      cors = NULL,
+      openapi = NULL
     ),
     class = "doorbell_router"
   )
@@ -85,6 +86,8 @@ router <- function() {
 #' @param handler A function, an [event_channel()], or a fixed response.
 #' @param layers List of functions that run before `handler`.
 #' @param cache Number. Seconds to cache responses, or `NULL`.
+#' @param docs [describe_route()], or `FALSE` to leave the route out of what
+#'   [add_openapi()] shows.
 #' @return The router, with the route added.
 #' @examples
 #' app <- router() |>
@@ -109,9 +112,10 @@ route <- function(
   path,
   handler,
   layers = list(),
-  cache = NULL
+  cache = NULL,
+  docs = NULL
 ) {
-  add_route(router, method, path, handler, layers, cache)
+  add_route(router, method, path, handler, layers, cache, docs)
 }
 
 #' @rdname route
@@ -121,33 +125,58 @@ route_get <- function(
   path,
   handler,
   layers = list(),
-  cache = NULL
+  cache = NULL,
+  docs = NULL
 ) {
-  add_route(router, "GET", path, handler, layers, cache)
+  add_route(router, "GET", path, handler, layers, cache, docs)
 }
 
 #' @rdname route
 #' @export
-route_post <- function(router, path, handler, layers = list()) {
-  add_route(router, "POST", path, handler, layers)
+route_post <- function(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = NULL
+) {
+  add_route(router, "POST", path, handler, layers, docs = docs)
 }
 
 #' @rdname route
 #' @export
-route_put <- function(router, path, handler, layers = list()) {
-  add_route(router, "PUT", path, handler, layers)
+route_put <- function(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = NULL
+) {
+  add_route(router, "PUT", path, handler, layers, docs = docs)
 }
 
 #' @rdname route
 #' @export
-route_patch <- function(router, path, handler, layers = list()) {
-  add_route(router, "PATCH", path, handler, layers)
+route_patch <- function(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = NULL
+) {
+  add_route(router, "PATCH", path, handler, layers, docs = docs)
 }
 
 #' @rdname route
 #' @export
-route_delete <- function(router, path, handler, layers = list()) {
-  add_route(router, "DELETE", path, handler, layers)
+route_delete <- function(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = NULL
+) {
+  add_route(router, "DELETE", path, handler, layers, docs = docs)
 }
 
 add_route <- function(
@@ -157,6 +186,7 @@ add_route <- function(
   handler,
   layers = list(),
   cache = NULL,
+  docs = NULL,
   call = caller_env()
 ) {
   check_router(router, call = call)
@@ -168,6 +198,9 @@ add_route <- function(
     cli::cli_abort("{.arg handler} is missing.", call = call)
   }
   check_layers(layers, call = call)
+  check_docs(docs, call = call)
+  # What the caller wrote for `handler`.
+  name <- substitute(handler, call)
   type <- if (is.function(handler)) {
     "handler"
   } else if (inherits(handler, "SseChannel")) {
@@ -215,7 +248,9 @@ add_route <- function(
       path = path,
       handler = handler,
       layers = layers,
-      cache = cache
+      cache = cache,
+      docs = docs,
+      name = if (is.symbol(name)) as.character(name)
     )
   }
   router
@@ -346,7 +381,8 @@ nest_router <- function(router, path, other) {
   whole_app <- c(
     route_fallback = !is.null(other$fallback),
     allow_cors = !is.null(other$cors),
-    add_sessions = !is.null(other$sessions)
+    add_sessions = !is.null(other$sessions),
+    add_openapi = !is.null(other$openapi)
   )
   if (any(whole_app)) {
     cli::cli_abort(
@@ -359,6 +395,7 @@ nest_router <- function(router, path, other) {
     r$state <- merge_values(other$state, r$state)
     r$content_types <- merge_types(other$content_types, r$content_types)
     r$on_error <- r$on_error %||% other$on_error
+    r$tag <- r$tag %||% if (path != "/") gsub("^/|/$", "", path)
     r
   })
   static <- other$static
@@ -427,6 +464,8 @@ allow_cors <- function(
 
 #' @export
 print.doorbell_router <- function(x, ...) {
+  app <- x
+  x <- add_openapi_routes(x)
   routes <- vapply(
     x$routes,
     function(r) {
@@ -457,7 +496,7 @@ print.doorbell_router <- function(x, ...) {
   )
   cat("<router>\n")
   cat(paste0("  ", c(routes, static), "\n", recycle0 = TRUE), sep = "")
-  invisible(x)
+  invisible(app)
 }
 
 check_router <- function(x, arg = caller_arg(x), call = caller_env()) {
@@ -513,6 +552,7 @@ check_layers <- function(x, call = caller_env()) {
 
 # Give 'Rust' the route table. Handlers get a number, which each event returns.
 compile_router <- function(router, call = caller_env()) {
+  router <- add_openapi_routes(router)
   answers_options <- vapply(router$routes, \(r) r$method == "OPTIONS", NA)
   if (!is.null(router$cors) && any(answers_options)) {
     cli::cli_abort(

@@ -47,6 +47,11 @@ reference:
       - serve
       - launch_server
 
+  - title: Document an API
+    contents:
+      - add_openapi
+      - describe_route
+
   - title: Read requests
     contents:
       - request

@@ -197,9 +197,9 @@ add_oidc <- function(
   }
 
   router |>
-    route_get("/sign-in", sign_in) |>
-    route_get("/callback", callback) |>
-    route_post("/sign-out", sign_out)
+    route_get("/sign-in", sign_in, docs = FALSE) |>
+    route_get("/callback", callback, docs = FALSE) |>
+    route_post("/sign-out", sign_out, docs = FALSE)
 }
 
 read_json_response <- function(response) {

@@ -9,17 +9,25 @@
 \alias{route_delete}
 \title{Add a route}
 \usage{
-route(router, method, path, handler, layers = list(), cache = NULL)
+route(
+  router,
+  method,
+  path,
+  handler,
+  layers = list(),
+  cache = NULL,
+  docs = NULL
+)
 
-route_get(router, path, handler, layers = list(), cache = NULL)
+route_get(router, path, handler, layers = list(), cache = NULL, docs = NULL)
 
-route_post(router, path, handler, layers = list())
+route_post(router, path, handler, layers = list(), docs = NULL)
 
-route_put(router, path, handler, layers = list())
+route_put(router, path, handler, layers = list(), docs = NULL)
 
-route_patch(router, path, handler, layers = list())
+route_patch(router, path, handler, layers = list(), docs = NULL)
 
-route_delete(router, path, handler, layers = list())
+route_delete(router, path, handler, layers = list(), docs = NULL)
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -33,6 +41,9 @@ route_delete(router, path, handler, layers = list())
 \item{layers}{List of functions that run before \code{handler}.}
 
 \item{cache}{Number. Seconds to cache responses, or \code{NULL}.}
+
+\item{docs}{\code{\link[=describe_route]{describe_route()}}, or \code{FALSE} to leave the route out of what
+\code{\link[=add_openapi]{add_openapi()}} shows.}
 }
 \value{
 The router, with the route added.

@@ -45,7 +45,6 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
   } else {
     paste(r$method, r$path)
   }
-  at <- cli::format_inline("{.val {r$path}}")
   # Building the call once keeps each request cheap and reports a misspelled
   # argument when the app starts. `extra` is the WebSocket or the error.
   compile <- function(f, what, extra = character()) {
@@ -65,7 +64,8 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
       }
       cli::cli_abort(
         c(
-          "{what} {at} asks for {.arg {unknown}}, which doorbell doesn't pass.",
+          "{what} {.val {r$path}} asks for {.arg {unknown}}, which doorbell doesn't
+           pass.",
           i = "It can name {.arg {known}}.",
           i = if (!is.null(code)) "Use {.code {code}}."
         ),

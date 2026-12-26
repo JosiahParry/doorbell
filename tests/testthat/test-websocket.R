@@ -217,3 +217,12 @@ test_that("a message over the limit closes with code 1009", {
   frame <- raw_socket(s, client_frame(1, charToRaw("too long")))$frame
   expect_equal(sum(as.integer(frame[3:4]) * c(256, 1)), 1009)
 })
+
+test_that("doorbell refuses other WebSocket versions and methods", {
+  s <- local_app(router() |> route_websocket("/ws", \(ws) NULL))
+  expect_match(raw_socket(s)$head, "^HTTP/1.1 101")
+  old <- raw_socket(s, version = "8")$head
+  expect_match(old, "^HTTP/1.1 426")
+  expect_match(old, "sec-websocket-version: 13")
+  expect_match(raw_socket(s, method = "POST")$head, "^HTTP/1.1 400")
+})

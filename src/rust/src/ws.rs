@@ -12,10 +12,10 @@ use futures_util::{SinkExt, StreamExt};
 use hyper::{
     body::Incoming,
     header::{
-        HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY,
+        HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY, SEC_WEBSOCKET_VERSION,
         UPGRADE,
     },
-    HeaderMap, Request, Response, StatusCode,
+    HeaderMap, Method, Request, Response, StatusCode,
 };
 use hyper_util::rt::TokioIo;
 use tokio::{
@@ -45,6 +45,9 @@ const MAX_REASON: usize = 123;
 
 /// How long a client may take to read the last frame.
 const CLOSE_TIMEOUT: Duration = Duration::from_secs(1);
+
+/// The only version of the protocol.
+const VERSION: HeaderValue = HeaderValue::from_static("13");
 
 /// Proxies close connections that stay silent for a minute or so.
 const PING_EVERY: Duration = Duration::from_secs(20);
@@ -109,6 +112,16 @@ pub fn upgrade(
     let Some(key) = req.headers().get(SEC_WEBSOCKET_KEY) else {
         return status_response(400);
     };
+    if req.method() != Method::GET {
+        return status_response(400);
+    }
+    if req.headers().get(SEC_WEBSOCKET_VERSION) != Some(&VERSION) {
+        let mut resp = status_response(426);
+        let h = resp.headers_mut();
+        h.insert(UPGRADE, HeaderValue::from_static("websocket"));
+        h.insert(SEC_WEBSOCKET_VERSION, VERSION);
+        return resp;
+    }
     let accept = derive_accept_key(key.as_bytes());
     let Ok(accept) = HeaderValue::from_str(&accept) else {
         return status_response(400);

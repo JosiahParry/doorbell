@@ -58,12 +58,6 @@ cases <- list(
 )
 no_sessions <- c("httpuv", "ambiorix")
 
-read_cookies <- function(response) {
-  headers <- curl::parse_headers_list(response$headers)
-  cookies <- unlist(headers[names(headers) == "set-cookie"])
-  paste(sub(";.*", "", cookies), collapse = "; ")
-}
-
 fetch <- function(case, cookie = "") {
   handle <- curl::new_handle(timeout = 10)
   curl::handle_setheaders(
@@ -75,21 +69,6 @@ fetch <- function(case, cookie = "") {
     curl::handle_setopt(handle, copypostfields = case$post)
   }
   curl::curl_fetch_memory(paste0(url, case$path), handle)
-}
-
-# Stop unless the server sends the expected payload. Returns the cookies that a
-# browser sends with its next request.
-check <- function(framework, name, case) {
-  cookie <- read_cookies(fetch(case))
-  response <- fetch(case, cookie)
-  body <- rawToChar(response$content)
-  if (is.list(case$body)) {
-    body <- yyjsonr::read_json_str(body)
-  }
-  if (response$status_code != 200 || !isTRUE(all.equal(body, case$body))) {
-    stop(framework, " sent something else for ", name)
-  }
-  cookie
 }
 
 oha <- function(case, cookie, connections, amount, ...) {
@@ -108,90 +87,8 @@ oha <- function(case, cookie, connections, amount, ...) {
   )
 }
 
-measure <- function(case, cookie) {
-  connections <- if (is.null(case$connections)) 32 else case$connections
-  processx::run("oha", oha(case, cookie, connections, c("-n", 300)))
-  if (isTRUE(case$slow)) {
-    slow <- processx::process$new(
-      "oha",
-      oha(list(path = "/slow"), "", 4, c("-z", paste0(seconds + 5, "s")))
-    )
-    on.exit(slow$kill())
-    Sys.sleep(0.3)
-  }
-  amount <- c("-w", "-z", paste0(seconds, "s"))
-  result <- processx::run("oha", oha(case, cookie, connections, amount))
-  result <- yyjsonr::read_json_str(result$stdout)
-  codes <- result$statusCodeDistribution
-  c(
-    requests_per_second = result$summary$requestsPerSec,
-    p50_ms = result$latencyPercentiles$p50 * 1000,
-    p99_ms = result$latencyPercentiles$p99 * 1000,
-    failures = sum(unlist(codes[names(codes) != "200"])) +
-      sum(unlist(result$errorDistribution))
-  )
-}
-
 memory_mb <- function(server) {
   server$get_memory_info()[["rss"]] / 1024^2
-}
-
-start <- function(framework) {
-  began <- Sys.time()
-  server <- processx::process$new(
-    file.path(R.home("bin"), "Rscript"),
-    c(paste0(framework, ".R"), port, site),
-    wd = "apps",
-    stderr = "|",
-    cleanup_tree = TRUE
-  )
-  repeat {
-    ok <- tryCatch(fetch(cases$text)$status_code == 200, error = \(e) FALSE)
-    if (ok) {
-      break
-    }
-    if (!server$is_alive() || Sys.time() - began > 30) {
-      stop(framework, " did not start:\n", server$read_all_error())
-    }
-    Sys.sleep(0.01)
-  }
-  list(
-    process = server,
-    startup_ms = as.numeric(Sys.time() - began, units = "secs") * 1000
-  )
-}
-
-benchmark <- function(framework) {
-  server <- start(framework)
-  on.exit({
-    server$process$kill_tree()
-    server$process$wait()
-  })
-  values <- list(
-    server = c(
-      startup_ms = server$startup_ms,
-      memory_start_mb = memory_mb(server$process)
-    )
-  )
-  for (name in names(cases)) {
-    if (name == "session" && framework %in% no_sessions) {
-      next
-    }
-    cookie <- check(framework, name, cases[[name]])
-    values[[name]] <- measure(cases[[name]], cookie)
-  }
-  values$server[["memory_end_mb"]] <- memory_mb(server$process)
-  do.call(
-    rbind,
-    lapply(names(values), \(case) {
-      data.frame(
-        framework = framework,
-        case = case,
-        metric = names(values[[case]]),
-        value = signif(unname(values[[case]]), 5)
-      )
-    })
-  )
 }
 
 # Building prints compiler output to stderr, and the path to stdout.
@@ -224,7 +121,90 @@ for (round in seq_len(rounds)) {
   order <- (seq_along(frameworks) + round - 2) %% length(frameworks) + 1
   for (framework in frameworks[order]) {
     message("Round ", round, " of ", rounds, ": ", framework)
-    result <- benchmark(framework)
+
+    began <- Sys.time()
+    server <- processx::process$new(
+      file.path(R.home("bin"), "Rscript"),
+      c(paste0(framework, ".R"), port, site),
+      wd = "apps",
+      stderr = "|",
+      cleanup_tree = TRUE
+    )
+    repeat {
+      ok <- tryCatch(fetch(cases$text)$status_code == 200, error = \(e) FALSE)
+      if (ok) {
+        break
+      }
+      if (!server$is_alive() || Sys.time() - began > 30) {
+        stop(framework, " did not start:\n", server$read_all_error())
+      }
+      Sys.sleep(0.01)
+    }
+    values <- list(
+      server = c(
+        startup_ms = as.numeric(Sys.time() - began, units = "secs") * 1000,
+        memory_start_mb = memory_mb(server)
+      )
+    )
+
+    for (name in names(cases)) {
+      if (name == "session" && framework %in% no_sessions) {
+        next
+      }
+      case <- cases[[name]]
+
+      # A browser sends the cookies of one response with its next request.
+      headers <- curl::parse_headers_list(fetch(case)$headers)
+      cookies <- unlist(headers[names(headers) == "set-cookie"])
+      cookie <- paste(sub(";.*", "", cookies), collapse = "; ")
+      response <- fetch(case, cookie)
+      body <- rawToChar(response$content)
+      if (is.list(case$body)) {
+        body <- yyjsonr::read_json_str(body)
+      }
+      if (response$status_code != 200 || !isTRUE(all.equal(body, case$body))) {
+        stop(framework, " sent something else for ", name)
+      }
+
+      connections <- if (is.null(case$connections)) 32 else case$connections
+      processx::run("oha", oha(case, cookie, connections, c("-n", 300)))
+      if (isTRUE(case$slow)) {
+        slow <- processx::process$new(
+          "oha",
+          oha(list(path = "/slow"), "", 4, c("-z", paste0(seconds + 5, "s")))
+        )
+        Sys.sleep(0.3)
+      }
+      amount <- c("-w", "-z", paste0(seconds, "s"))
+      result <- processx::run("oha", oha(case, cookie, connections, amount))
+      if (isTRUE(case$slow)) {
+        slow$kill()
+      }
+      result <- yyjsonr::read_json_str(result$stdout)
+      codes <- result$statusCodeDistribution
+      values[[name]] <- c(
+        requests_per_second = result$summary$requestsPerSec,
+        p50_ms = result$latencyPercentiles$p50 * 1000,
+        p99_ms = result$latencyPercentiles$p99 * 1000,
+        failures = sum(unlist(codes[names(codes) != "200"])) +
+          sum(unlist(result$errorDistribution))
+      )
+    }
+    values$server[["memory_end_mb"]] <- memory_mb(server)
+    server$kill_tree()
+    server$wait()
+
+    result <- do.call(
+      rbind,
+      lapply(names(values), \(case) {
+        data.frame(
+          framework = framework,
+          case = case,
+          metric = names(values[[case]]),
+          value = signif(unname(values[[case]]), 5)
+        )
+      })
+    )
     results[[length(results) + 1]] <- cbind(
       date = format(Sys.time(), "%Y-%m-%d %H:%M"),
       commit = commit,

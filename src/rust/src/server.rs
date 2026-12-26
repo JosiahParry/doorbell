@@ -1,6 +1,5 @@
 use std::{
     convert::Infallible,
-    ffi::OsStr,
     future::Future,
     net::SocketAddr,
     path::{Component, Path, PathBuf},
@@ -440,16 +439,16 @@ where
                             // The file for the path, or its `index.html`.
                             let indexhtml = o.indexhtml == Some(true);
                             let found = async {
-                                // Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
-                                let is_alias = |name: &OsStr| {
-                                    let name = name.to_string_lossy();
-                                    cfg!(windows)
-                                        && (name.ends_with(['.', ' ']) || name.contains(':'))
-                                };
                                 // Pushing an absolute path would replace `sp.dir`.
-                                let inside = Path::new(rest).components().all(
-                                    |c| matches!(c, Component::Normal(name) if !is_alias(name)),
-                                );
+                                let inside = Path::new(rest).components().all(|c| {
+                                    let Component::Normal(name) = c else {
+                                        return false;
+                                    };
+                                    // Windows ignores a final dot or space, and reads `file::$DATA` as `file`.
+                                    let name = name.to_string_lossy();
+                                    !(cfg!(windows)
+                                        && (name.ends_with(['.', ' ']) || name.contains(':')))
+                                });
                                 if !inside {
                                     return None;
                                 }
@@ -554,22 +553,21 @@ where
                             match found {
                                 Some(Found::Cached(f)) if !parts.headers.contains_key(RANGE) => {
                                     // Answer from memory. Range requests never get here.
-                                    let is_current = || {
-                                        parts
-                                            .headers
-                                            .get(IF_MODIFIED_SINCE)
-                                            .and_then(|v| v.to_str().ok())
-                                            .and_then(|s| httpdate::parse_http_date(s).ok())
-                                            // HTTP dates have whole-second precision.
-                                            .is_some_and(|since| {
-                                                match f.mtime.duration_since(since) {
-                                                    Ok(newer) => newer < Duration::from_secs(1),
-                                                    Err(_) => true,
-                                                }
-                                            })
-                                    };
-                                    let not_modified =
-                                        matches_etag(&parts.headers, o).unwrap_or_else(is_current);
+                                    let not_modified = matches_etag(&parts.headers, o)
+                                        .unwrap_or_else(|| {
+                                            parts
+                                                .headers
+                                                .get(IF_MODIFIED_SINCE)
+                                                .and_then(|v| v.to_str().ok())
+                                                .and_then(|s| httpdate::parse_http_date(s).ok())
+                                                // HTTP dates have whole-second precision.
+                                                .is_some_and(|since| {
+                                                    match f.mtime.duration_since(since) {
+                                                        Ok(newer) => newer < Duration::from_secs(1),
+                                                        Err(_) => true,
+                                                    }
+                                                })
+                                        });
 
                                     let mut resp = Response::new(empty());
                                     let h = resp.headers_mut();

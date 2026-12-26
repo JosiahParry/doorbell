@@ -32,17 +32,6 @@ start_plumber2 <- function(port, file) {
   )
 }
 
-wait_for <- function(url, tries = 150) {
-  for (i in seq_len(tries)) {
-    r <- tryCatch(curl::curl_fetch_memory(url), error = function(e) NULL)
-    if (!is.null(r)) {
-      return(r)
-    }
-    Sys.sleep(0.1)
-  }
-  NULL
-}
-
 test_that("plumber2 runs on doorbell and streams server-sent events", {
   port <- randomPort()
   proc <- start_plumber2(
@@ -51,7 +40,7 @@ test_that("plumber2 runs on doorbell and streams server-sent events", {
   )
   on.exit(proc$kill())
 
-  r <- wait_for(local_url("/hello", port))
+  r <- wait_for_server(local_url("/hello", port))
   if (is.null(r)) {
     fail(paste(proc$read_all_error(), collapse = "\n"))
   }
@@ -80,7 +69,7 @@ test_that("plumber2 routes can be cached and served from Rust", {
     normalizePath(test_path("apps/plumber2/api.R"))
   )
   on.exit(proc$kill())
-  expect_false(is.null(wait_for(local_url("/hello", port))))
+  expect_false(is.null(wait_for_server(local_url("/hello", port))))
   cache_header <- function(r) {
     curl::parse_headers_list(r$headers)$`x-doorbell-cache`
   }

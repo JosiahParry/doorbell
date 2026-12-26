@@ -45,7 +45,11 @@ test_that("Basic static file serving", {
   expect_identical(h$`test-code-path`, "C++")
   # Check that response time is within 1 minute of now. (Possible DST problems?)
   expect_true(
-    abs(as.numeric(parse_http_date(h$date)) - as.numeric(Sys.time())) < 60
+    abs(
+      as.numeric(strptime(h$date, "%a, %d %b %Y %H:%M:%S GMT", tz = "GMT")) -
+        as.numeric(Sys.time())
+    ) <
+      60
   )
 
   # Testing index for other paths

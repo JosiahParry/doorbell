@@ -9,23 +9,6 @@ jwk <- function(key, id) {
   c(yyjsonr::read_json_str(jose::write_jwk(key$pubkey)), kid = id)
 }
 
-id_token <- function(..., signer = key, id = "k1") {
-  claims <- list(
-    iss = "https://id.example",
-    aud = "app",
-    sub = "7",
-    name = "Zo\u00eb",
-    nonce = "n",
-    exp = as.numeric(Sys.time()) + 60
-  )
-  claims <- utils::modifyList(claims, list(...))
-  jose::jwt_encode_sig(
-    do.call(jose::jwt_claim, claims),
-    signer,
-    header = list(kid = id)
-  )
-}
-
 json <- function(x, status = 200L) {
   httr2::response(
     status,
@@ -57,7 +40,23 @@ local_provider <- function(..., env = parent.frame()) {
         "/.well-known/openid-configuration" = json(provider$settings),
         "/keys" = json(list(keys = provider$keys)),
         "/token" = if (is.null(provider$fail)) {
-          json(list(id_token = do.call(id_token, provider$claims)))
+          claims <- list(
+            iss = "https://id.example",
+            aud = "app",
+            sub = "7",
+            name = "Zo\u00eb",
+            nonce = "n",
+            exp = as.numeric(Sys.time()) + 60
+          ) |>
+            utils::modifyList(provider$claims)
+          # `signer` and `id` choose the key, and are not claims.
+          claims[c("signer", "id")] <- NULL
+          token <- jose::jwt_encode_sig(
+            do.call(jose::jwt_claim, claims),
+            provider$claims[["signer"]] %||% key,
+            header = list(kid = provider$claims[["id"]] %||% "k1")
+          )
+          json(list(id_token = token))
         } else {
           json(list(error = provider$fail), 400L)
         }

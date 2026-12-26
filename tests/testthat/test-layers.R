@@ -157,7 +157,6 @@ test_that("a failing error handler gives a plain 500", {
 })
 
 test_that("routers refuse what can't work", {
-  start <- \(app) serve(app, port = 0, block = FALSE)
   expect_snapshot(error = TRUE, {
     add_state(router(), 1)
     route_get(router(), "/", "a", layers = \() 1)
@@ -167,7 +166,10 @@ test_that("routers refuse what can't work", {
     nest_router(router(), "/a/{id}", router() |> route_get("/{id}", \() 1))
     nest_router(router(), "/x", router() |> allow_cors())
     set_error_handler(router(), "a")
-    start(router() |> route_get("/", \() 1) |> set_error_handler(\(what) 1))
+    router() |>
+      route_get("/", \() 1) |>
+      set_error_handler(\(what) 1) |>
+      serve(port = 0, block = FALSE)
   })
 })
 
@@ -300,15 +302,18 @@ test_that("a package can answer with its own pages", {
       response(paste("page for", route$state$app))
     }
   })
-  allow <- \(req) {
-    if (!identical(req$header("x-user"), req$params$name)) {
-      abort_request(401L, paste(req$path(), req$query$a))
-    }
-  }
   s <- local_app(
     router() |>
       add_state(app = "shop") |>
-      route_get("/u/{name}", \() "live", layers = list(allow)) |>
+      route_get(
+        "/u/{name}",
+        \() "live",
+        layers = list(\(req) {
+          if (!identical(req$header("x-user"), req$params$name)) {
+            abort_request(401L, paste(req$path(), req$query$a))
+          }
+        })
+      ) |>
       route_get("/plain", \(req) req$header("x-user")) |>
       route_post("/", \() "live") |>
       route_get("/fixed", "live")
@@ -396,16 +401,21 @@ test_that("a layer returns NULL or a response", {
 })
 
 test_that("layers can pass values on in req", {
-  add_user <- function(req) {
-    req$user <- req$query$user
-    NULL
-  }
-  known_only <- function(req) {
-    if (is.null(req$user)) response("Who?", 401L)
-  }
   s <- local_app(
     router() |>
-      route_get("/", \(req) req$user, layers = list(add_user, known_only))
+      route_get(
+        "/",
+        \(req) req$user,
+        layers = list(
+          function(req) {
+            req$user <- req$query$user
+            NULL
+          },
+          function(req) {
+            if (is.null(req$user)) response("Who?", 401L)
+          }
+        )
+      )
   )
   expect_identical(ask(s, "/?user=ann")$body, "ann")
   expect_identical(ask(s, "/")$status, 401L)

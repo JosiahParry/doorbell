@@ -4,14 +4,13 @@ read_openapi <- function(server, path = "/openapi.json", ...) {
 
 test_that("add_openapi() documents what the router knows", {
   list_tasks <- function() "never called"
-  read_file <- function(req) "never called"
   s <- local_app(
     router() |>
       add_openapi("Tasks", version = "2.0.0") |>
       # Added after add_openapi().
       route_get("/tasks", list_tasks) |>
       route_get("/tasks/{id}", \(req) "never called") |>
-      route_get("/files/{*path}", read_file) |>
+      route_get("/files/{*path}", \(req) "never called") |>
       route_get("/health", "ok") |>
       route_get("/news", event_channel())
   )
@@ -96,10 +95,15 @@ test_that("a protected fixed response doesn't leak its value", {
 })
 
 test_that("layers protect the document and the page", {
-  check <- function(req) {
-    if (is.null(req$header("x-key"))) response("no", 401L)
-  }
-  s <- local_app(router() |> add_openapi("Private", layers = list(check)))
+  s <- local_app(
+    router() |>
+      add_openapi(
+        "Private",
+        layers = list(\(req) {
+          if (is.null(req$header("x-key"))) response("no", 401L)
+        })
+      )
+  )
   for (path in c("/openapi.json", "/docs")) {
     expect_identical(ask(s, path)$status, 401L)
     expect_identical(ask(s, path, headers = list(`x-key` = "a"))$status, 200L)

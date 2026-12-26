@@ -108,9 +108,6 @@ test_that("sessions report mistakes", {
 })
 
 test_that("req$session finds exact names only", {
-  signed_in_only <- function(req) {
-    if (is.null(req$session$user)) redirect("/sign-in")
-  }
   s <- local_app(
     router() |>
       add_sessions(create_session_key()) |>
@@ -119,7 +116,13 @@ test_that("req$session finds exact names only", {
       }) |>
       route_get("/user", \() response("ok") |> set_session(user = 7L)) |>
       route_get("/show", \(req) req$session) |>
-      route_get("/in", \() "secret", layers = list(signed_in_only))
+      route_get(
+        "/in",
+        \() "secret",
+        layers = list(\(req) {
+          if (is.null(req$session$user)) redirect("/sign-in")
+        })
+      )
   )
   visit <- function(path, from) {
     cookie <- sub(";.*", "", ask(s, from)$headers$`set-cookie`)

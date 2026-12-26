@@ -16,8 +16,11 @@ ui <- fluidPage(
   sliderInput("n", "n", 1, 100, 50),
   plotOutput("plot")
 )
-server <- function(input, output, session) {
-  output$plot <- renderPlot(hist(rnorm(input$n)))
-}
-
-runApp(shinyApp(ui, server), port = port, launch.browser = FALSE, quiet = TRUE)
+runApp(
+  shinyApp(ui, function(input, output, session) {
+    output$plot <- renderPlot(hist(rnorm(input$n)))
+  }),
+  port = port,
+  launch.browser = FALSE,
+  quiet = TRUE
+)

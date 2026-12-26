@@ -90,140 +90,149 @@ add_oidc <- function(
   }
   keys <- NULL
 
-  sign_in <- function() {
-    pkce <- httr2::oauth_flow_auth_code_pkce()
-    started <- list(
-      state = random_key(),
-      nonce = random_key(),
-      verifier = pkce$verifier
-    )
-    url <- httr2::url_modify_query(
-      provider$authorization_endpoint,
-      response_type = "code",
-      client_id = client_id,
-      redirect_uri = callback_url,
-      scope = paste(union("openid", scopes), collapse = " "),
-      state = started$state,
-      nonce = started$nonce,
-      code_challenge = pkce$challenge,
-      code_challenge_method = pkce$method
-    )
-    redirect(url) |> set_session(oidc = started)
-  }
-
-  callback <- function(req) {
-    started <- req$session$oidc
-    # Only the browser that started has this `state`.
-    if (is.null(started) || !identical(req$query$state, started$state)) {
-      abort_request(400L, "The sign-in expired. Go back and try again.\n")
-    }
-    error <- req$query$error
-    if (identical(error, "access_denied")) {
-      return(redirect(after_sign_out) |> set_session(oidc = NULL))
-    }
-    if (!is_string(req$query$code)) {
-      # The visitor can change it, so it can't start a new line in the log.
-      message("doorbell: the provider refused a sign-in: ", encodeString(error))
-      abort_request(502L, "The provider refused the sign-in.\n")
-    }
-
-    request <- httr2::request(provider$token_endpoint) |>
-      httr2::req_body_form(
-        grant_type = "authorization_code",
-        code = req$query$code,
-        redirect_uri = callback_url,
-        client_id = client_id,
-        code_verifier = started$verifier
-      ) |>
-      # The body says what is wrong, such as `invalid_client`.
-      httr2::req_error(body = \(resp) httr2::resp_body_string(resp))
-    if (!is.null(client_secret)) {
-      methods <- unlist(provider$token_endpoint_auth_methods_supported)
-      request <- if ("client_secret_post" %in% methods) {
-        httr2::req_body_form(request, client_secret = client_secret)
-      } else {
-        httr2::req_auth_basic(
-          request,
-          encodeURIComponent(client_id),
-          encodeURIComponent(client_secret)
-        )
-      }
-    }
-
-    ask_provider(request) |>
-      promises::then(function(response) {
-        token <- read_json_response(response)$id_token
-        id <- jose::jwt_split(token)$header$kid
-        # Providers replace their keys from time to time.
-        if (is.null(find_key(keys, id))) {
-          httr2::request(provider$jwks_uri) |>
-            ask_provider() |>
-            promises::then(function(response) {
-              # Anything else would stop every later sign-in.
-              keys <<- Filter(is.list, read_json_response(response)$keys)
-              token
-            })
-        } else {
-          token
-        }
-      }) |>
-      promises::then(function(token) {
-        # The claims in an ID token. Anything wrong with it is an error.
-        refuse <- function(why) {
-          cli::cli_abort("The provider's ID token {why}.", call = NULL)
-        }
-        key <- find_key(keys, jose::jwt_split(token)$header$kid)
-        if (is.null(key)) {
-          refuse("has an unknown key")
-        }
-        # Checks the signature and the expiry, and accepts only public keys.
-        claims <- unclass(jose::jwt_decode_sig(token, jose::read_jwk(key)))
-        if (is.null(claims$exp)) {
-          refuse("never expires")
-        }
-        if (!identical(claims$iss, provider$issuer)) {
-          refuse("has another issuer")
-        }
-        if (!client_id %in% unlist(claims$aud)) {
-          refuse("is for another app")
-        }
-        if (!is.null(claims$azp) && !identical(claims$azp, client_id)) {
-          refuse("is for another app")
-        }
-        if (!identical(claims$nonce, started$nonce)) {
-          refuse("is from another sign-in")
-        }
-        if (!nzchar(claims[["sub"]] %||% "")) {
-          refuse("names nobody")
-        }
-        redirect(after_sign_in) |>
-          set_session(
-            user = claims,
-            # Only signing out at the provider needs the token.
-            id_token = if (!is.null(provider$end_session_endpoint)) token,
-            oidc = NULL
-          )
-      })
-  }
-
-  sign_out <- function(req) {
-    token <- req$session$id_token
-    url <- after_sign_out
-    if (!is.null(token)) {
-      url <- httr2::url_modify_query(
-        provider$end_session_endpoint,
-        client_id = client_id,
-        id_token_hint = token,
-        post_logout_redirect_uri = sprintf("%s%s", app_url, after_sign_out)
-      )
-    }
-    redirect(url, status = 303L) |> clear_session()
-  }
-
   router |>
-    route_get("/sign-in", sign_in, docs = FALSE) |>
-    route_get("/callback", callback, docs = FALSE) |>
-    route_post("/sign-out", sign_out, docs = FALSE)
+    route_get(
+      "/sign-in",
+      function() {
+        pkce <- httr2::oauth_flow_auth_code_pkce()
+        started <- list(
+          state = random_key(),
+          nonce = random_key(),
+          verifier = pkce$verifier
+        )
+        url <- httr2::url_modify_query(
+          provider$authorization_endpoint,
+          response_type = "code",
+          client_id = client_id,
+          redirect_uri = callback_url,
+          scope = paste(union("openid", scopes), collapse = " "),
+          state = started$state,
+          nonce = started$nonce,
+          code_challenge = pkce$challenge,
+          code_challenge_method = pkce$method
+        )
+        redirect(url) |> set_session(oidc = started)
+      },
+      docs = FALSE
+    ) |>
+    route_get(
+      "/callback",
+      function(req) {
+        started <- req$session$oidc
+        # Only the browser that started has this `state`.
+        if (is.null(started) || !identical(req$query$state, started$state)) {
+          abort_request(400L, "The sign-in expired. Go back and try again.\n")
+        }
+        error <- req$query$error
+        if (identical(error, "access_denied")) {
+          return(redirect(after_sign_out) |> set_session(oidc = NULL))
+        }
+        if (!is_string(req$query$code)) {
+          # The visitor can change it, so it can't start a new line in the log.
+          message(
+            "doorbell: the provider refused a sign-in: ",
+            encodeString(error)
+          )
+          abort_request(502L, "The provider refused the sign-in.\n")
+        }
+
+        request <- httr2::request(provider$token_endpoint) |>
+          httr2::req_body_form(
+            grant_type = "authorization_code",
+            code = req$query$code,
+            redirect_uri = callback_url,
+            client_id = client_id,
+            code_verifier = started$verifier
+          ) |>
+          # The body says what is wrong, such as `invalid_client`.
+          httr2::req_error(body = \(resp) httr2::resp_body_string(resp))
+        if (!is.null(client_secret)) {
+          methods <- unlist(provider$token_endpoint_auth_methods_supported)
+          request <- if ("client_secret_post" %in% methods) {
+            httr2::req_body_form(request, client_secret = client_secret)
+          } else {
+            httr2::req_auth_basic(
+              request,
+              encodeURIComponent(client_id),
+              encodeURIComponent(client_secret)
+            )
+          }
+        }
+
+        ask_provider(request) |>
+          promises::then(function(response) {
+            token <- read_json_response(response)$id_token
+            id <- jose::jwt_split(token)$header$kid
+            # Providers replace their keys from time to time.
+            if (is.null(find_key(keys, id))) {
+              httr2::request(provider$jwks_uri) |>
+                ask_provider() |>
+                promises::then(function(response) {
+                  # Anything else would stop every later sign-in.
+                  keys <<- Filter(is.list, read_json_response(response)$keys)
+                  token
+                })
+            } else {
+              token
+            }
+          }) |>
+          promises::then(function(token) {
+            # The claims in an ID token. Anything wrong with it is an error.
+            refuse <- function(why) {
+              cli::cli_abort("The provider's ID token {why}.", call = NULL)
+            }
+            key <- find_key(keys, jose::jwt_split(token)$header$kid)
+            if (is.null(key)) {
+              refuse("has an unknown key")
+            }
+            # Checks the signature and the expiry, and accepts only public keys.
+            claims <- unclass(jose::jwt_decode_sig(token, jose::read_jwk(key)))
+            if (is.null(claims$exp)) {
+              refuse("never expires")
+            }
+            if (!identical(claims$iss, provider$issuer)) {
+              refuse("has another issuer")
+            }
+            if (!client_id %in% unlist(claims$aud)) {
+              refuse("is for another app")
+            }
+            if (!is.null(claims$azp) && !identical(claims$azp, client_id)) {
+              refuse("is for another app")
+            }
+            if (!identical(claims$nonce, started$nonce)) {
+              refuse("is from another sign-in")
+            }
+            if (!nzchar(claims[["sub"]] %||% "")) {
+              refuse("names nobody")
+            }
+            redirect(after_sign_in) |>
+              set_session(
+                user = claims,
+                # Only signing out at the provider needs the token.
+                id_token = if (!is.null(provider$end_session_endpoint)) token,
+                oidc = NULL
+              )
+          })
+      },
+      docs = FALSE
+    ) |>
+    route_post(
+      "/sign-out",
+      function(req) {
+        token <- req$session$id_token
+        url <- after_sign_out
+        if (!is.null(token)) {
+          url <- httr2::url_modify_query(
+            provider$end_session_endpoint,
+            client_id = client_id,
+            id_token_hint = token,
+            post_logout_redirect_uri = sprintf("%s%s", app_url, after_sign_out)
+          )
+        }
+        redirect(url, status = 303L) |> clear_session()
+      },
+      docs = FALSE
+    )
 }
 
 # In httr2's own pool, one request without an answer holds up all the others, and

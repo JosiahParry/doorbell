@@ -3,8 +3,9 @@ skip_if_not_installed("fiery")
 skip_if_not_installed("callr")
 
 # fiery runs its own blocking event loop, so it gets its own process.
-start_fiery <- function(port) {
-  callr::r_bg(
+test_that("fiery apps run on doorbell with mask_fiery()", {
+  port <- randomPort()
+  proc <- callr::r_bg(
     function(port) {
       doorbell::mask_fiery()
       app <- fiery::Fire$new(host = "127.0.0.1", port = port)
@@ -18,11 +19,6 @@ start_fiery <- function(port) {
     },
     args = list(port = port)
   )
-}
-
-test_that("fiery apps run on doorbell with mask_fiery()", {
-  port <- randomPort()
-  proc <- start_fiery(port)
   on.exit(proc$kill())
 
   r <- NULL
@@ -40,17 +36,6 @@ test_that("fiery apps run on doorbell with mask_fiery()", {
   expect_equal(r$status_code, 200)
   expect_identical(rawToChar(r$content), "fiery on /hello")
 })
-
-wait_for_server <- function(url, tries = 100) {
-  for (i in seq_len(tries)) {
-    r <- tryCatch(curl::curl_fetch_memory(url), error = function(e) NULL)
-    if (!is.null(r)) {
-      return(r)
-    }
-    Sys.sleep(0.1)
-  }
-  NULL
-}
 
 # Start a Shiny app on doorbell and run one session over WebSocket. Returns
 # the page response and the session's messages.

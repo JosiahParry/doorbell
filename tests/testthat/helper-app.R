@@ -32,9 +32,43 @@ curl_fetch_async <- function(
 }
 
 
-# A way of sending an HTTP request using a socketConnection. This isn't as
-# reliable as using curl, so we'll use it only when curl can't do what we want.
-http_request_con_async <- function(request, host, port) {
+# Block until the promise is resolved/rejected. If resolved, return the value.
+# If rejected, throw (yes throw, not return) the error.
+extract <- function(promise) {
+  promise_value <- NULL
+  error <- NULL
+  promises::then(
+    promise,
+    onFulfilled = function(value) promise_value <<- value,
+    onRejected = function(reason) error <<- reason
+  )
+
+  while (!later::loop_empty()) {
+    later::run_now()
+  }
+  if (!is.null(error)) {
+    stop(error)
+  } else {
+    promise_value
+  }
+}
+
+
+# Make an HTTP request using curl.
+fetch <- function(url, handle = curl::new_handle(), gzip = TRUE) {
+  if (!gzip) {
+    # Disable gzip; this is often needed only because the unit tests predate
+    # gzip support in httpuv
+    curl::handle_setopt(handle, accept_encoding = NULL)
+  }
+
+  p <- curl_fetch_async(url, handle = handle)
+  extract(p)
+}
+
+# Make an HTTP request using a socketConnection. Not as robust as fetch(), so
+# we'll use this only when necessary.
+http_request_con <- function(request, host, port) {
   resolve_fun <- NULL
   reject_fun <- NULL
   con <- NULL
@@ -66,56 +100,10 @@ http_request_con_async <- function(request, host, port) {
   }
   poll()
 
-  p |>
+  p <- p |>
     promises::finally(function() {
       close(con)
     })
-}
-
-
-wait_for_it <- function() {
-  while (!later::loop_empty()) {
-    later::run_now()
-  }
-}
-
-
-# Block until the promise is resolved/rejected. If resolved, return the value.
-# If rejected, throw (yes throw, not return) the error.
-extract <- function(promise) {
-  promise_value <- NULL
-  error <- NULL
-  promises::then(
-    promise,
-    onFulfilled = function(value) promise_value <<- value,
-    onRejected = function(reason) error <<- reason
-  )
-
-  wait_for_it()
-  if (!is.null(error)) {
-    stop(error)
-  } else {
-    promise_value
-  }
-}
-
-
-# Make an HTTP request using curl.
-fetch <- function(url, handle = curl::new_handle(), gzip = TRUE) {
-  if (!gzip) {
-    # Disable gzip; this is often needed only because the unit tests predate
-    # gzip support in httpuv
-    curl::handle_setopt(handle, accept_encoding = NULL)
-  }
-
-  p <- curl_fetch_async(url, handle = handle)
-  extract(p)
-}
-
-# Make an HTTP request using a socketConnection. Not as robust as fetch(), so
-# we'll use this only when necessary.
-http_request_con <- function(request, host, port) {
-  p <- http_request_con_async(request, host, port)
   extract(p)
 }
 
@@ -123,10 +111,6 @@ http_request_con <- function(request, host, port) {
 local_url <- function(path, port) {
   stopifnot(grepl("^/", path))
   paste0("http://127.0.0.1:", port, path)
-}
-
-parse_http_date <- function(x) {
-  strptime(x, format = "%a, %d %b %Y %H:%M:%S GMT", tz = "GMT")
 }
 
 raw_file_content <- function(filename) {
@@ -163,6 +147,17 @@ http_date_string <- function(time) {
     paste0(weekday_name, ", %d ", month_name, " %Y %H:%M:%S GMT"),
     tz = "GMT"
   )
+}
+
+wait_for_server <- function(url, tries = 150) {
+  for (i in seq_len(tries)) {
+    r <- tryCatch(curl::curl_fetch_memory(url), error = function(e) NULL)
+    if (!is.null(r)) {
+      return(r)
+    }
+    Sys.sleep(0.1)
+  }
+  NULL
 }
 
 # Serve a router for the rest of the calling test.

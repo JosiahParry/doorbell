@@ -25,29 +25,6 @@ get_values <- function(framework, case, metric) {
   results$value[rows]
 }
 
-# The median, and half the range as a percentage of it.
-speed <- function(framework, case) {
-  x <- get_values(framework, case, "requests_per_second")
-  if (length(x) == 0) {
-    return("")
-  }
-  spread <- diff(range(x)) / 2 / median(x) * 100
-  paste0(number(median(x)), " ±", number(spread), "%")
-}
-
-latency <- function(framework, case) {
-  p50 <- get_values(framework, case, "p50_ms")
-  if (length(p50) == 0) {
-    return("")
-  }
-  p99 <- get_values(framework, case, "p99_ms")
-  paste(ms(median(p50)), "/", ms(median(p99)))
-}
-
-server <- function(framework, metric) {
-  number(median(get_values(framework, "server", metric)))
-}
-
 markdown <- function(rows, names, cell) {
   body <- vapply(
     seq_along(rows),
@@ -86,18 +63,35 @@ lines <- c(
   "",
   "Requests per second, where more is better:",
   "",
-  markdown(names(labels), labels, speed),
+  # The median, and half the range as a percentage of it.
+  markdown(names(labels), labels, function(framework, case) {
+    x <- get_values(framework, case, "requests_per_second")
+    if (length(x) == 0) {
+      return("")
+    }
+    spread <- diff(range(x)) / 2 / median(x) * 100
+    paste0(number(median(x)), " ±", number(spread), "%")
+  }),
   "",
   "Latency in milliseconds, median / 99th percentile:",
   "",
-  markdown(names(labels), labels, latency),
+  markdown(names(labels), labels, function(framework, case) {
+    p50 <- get_values(framework, case, "p50_ms")
+    if (length(p50) == 0) {
+      return("")
+    }
+    p99 <- get_values(framework, case, "p99_ms")
+    paste(ms(median(p50)), "/", ms(median(p99)))
+  }),
   "",
   "The R process:",
   "",
   markdown(
     c("startup_ms", "memory_start_mb", "memory_end_mb"),
     c("Startup, ms", "Memory at start, MB", "Memory after load, MB"),
-    server
+    function(framework, metric) {
+      number(median(get_values(framework, "server", metric)))
+    }
   ),
   if (nrow(failed) > 0) {
     c(

@@ -42,8 +42,8 @@
       Error in `set_error_handler()`:
       ! `handler` must be a function, not the string "a".
     Code
-      start(set_error_handler(route_get(router(), "/", function() 1), function(what)
-      1))
+      serve(set_error_handler(route_get(router(), "/", function() 1), function(what)
+      1), port = 0, block = FALSE)
     Condition
       Error in `serve()`:
       ! The error handler for "/" asks for `what`, which doorbell doesn't pass.

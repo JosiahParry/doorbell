@@ -171,22 +171,62 @@ test_that("routers refuse what can't work", {
   })
 })
 
-test_that("a request reports what it doesn't have", {
+test_that("req$session says why there is none", {
   s <- local_app(
     router() |>
       add_sessions(create_session_key()) |>
-      route_get("/typo", \(req) req$parms$id) |>
-      route_get("/cached", \(req) req$session, cache = 5) |>
-      route_get("/print", \(req) capture.output(print(req)))
+      route_get("/cached", \(req) req$session, cache = 5)
   )
-  expect_message(r <- ask(s, "/typo"), "parms")
-  expect_identical(r$status, 500L)
   expect_message(r <- ask(s, "/cached"), "cached route")
   expect_identical(r$status, 500L)
-  expect_identical(ask(s, "/print?a=1")$body, "<request> GET /print?a=1")
   s <- local_app(router() |> route_get("/", \(req) req$session))
   expect_message(r <- ask(s, "/"), "add_sessions")
   expect_identical(r$status, 500L)
+})
+
+test_that("requests that wait at the same time stay apart", {
+  s <- local_app(
+    router() |>
+      route_get("/ok/{id}", \(req) {
+        soon(1) |> promises::then(\(x) paste(req$params$id, req$query$q))
+      }) |>
+      route_get("/bad/{id}", \(req) {
+        soon(1) |> promises::then(\(x) stop("failed"))
+      }) |>
+      route_get("/now/{id}", \(req) req$params$id) |>
+      route_get("/layer/{id}", layers = list(\() soon(1)), \(req) {
+        soon(1) |> promises::then(\(x) paste("layer", req$params$id))
+      }) |>
+      route_get("/error/{id}", \() stop("failed")) |>
+      set_error_handler(\(req) {
+        soon(1) |>
+          promises::then(\(x) paste(c("error", req$params$id, req$query$q)))
+      })
+  )
+  paths <- c(rbind(
+    paste0("/ok/", 1:8, "?q=a", 1:8),
+    paste0("/bad/", 1:8, "?q=b", 1:8),
+    paste0("/now/", 1:8)
+  ))
+  paths <- c(paths, paste0("/layer/", 1:8), paste0("/error/", 1:8))
+  pool <- curl::new_pool(host_con = 100)
+  answers <- lapply(paths, \(path) {
+    curl_fetch_async(local_url(path, s$getPort()), pool = pool)
+  })
+  # R is busy while they arrive, so it gets several at once.
+  for (i in 1:5) {
+    curl::multi_run(timeout = 0, pool = pool)
+    Sys.sleep(0.05)
+  }
+  got <- extract(promises::promise_all(.list = answers))
+  expect_identical(
+    vapply(got, \(r) rawToChar(r$content), ""),
+    c(
+      rbind(paste0(1:8, " a", 1:8), paste0("error\n", 1:8, "\nb", 1:8), 1:8),
+      paste("layer", 1:8),
+      paste0("error\n", 1:8)
+    )
+  )
 })
 
 test_that("layers refuse event channels and WebSockets", {

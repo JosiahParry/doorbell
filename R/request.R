@@ -46,83 +46,34 @@
 #'   })
 NULL
 
-# An environment, so that the parts it has read stay read. Names that start with
-# a dot are doorbell's own.
-#
-# `page` is the request of a live page that connects again. `ptr` then has the
-# new headers and cookies, and `page` the path and query string.
-new_request <- function(ptr, params, route, page = NULL) {
-  req <- new.env(parent = emptyenv())
-  req$params <- params
-  req$.ptr <- ptr
-  req$.route <- route
-  if (!is.null(page)) {
-    req$.page <- page
-  }
-  class(req) <- "doorbell_request"
-  req
+# The arguments are the request: R computes each default when somebody reads it,
+# once. `.ptr` is the request that 'Rust' made.
+new_request <- function(
+  .ptr,
+  params,
+  .route,
+  query = .ptr$query_params(),
+  body = decode_body(.ptr, .route$types),
+  session = read_session(.ptr, .route),
+  query_string = \() .ptr$query(),
+  body_raw = \() .ptr$body(),
+  body_length = \() .ptr$body_length(),
+  method = \() .ptr$method(),
+  path = \() .ptr$path(),
+  header = \(name) .ptr$header(name),
+  headers = \() .ptr$headers(),
+  cookies = \() .ptr$cookies(),
+  elapsed = \() .ptr$elapsed(),
+  remote_addr = \() .ptr$remote_addr(),
+  remote_port = \() .ptr$remote_port()
+) {
+  # The event loop reuses its variables for the next request.
+  force(.ptr)
+  force(params)
+  environment()
 }
 
-get_pointer <- function(req) .subset2(req, ".ptr")
-
-request_methods <- c(
-  "method",
-  "path",
-  "header",
-  "headers",
-  "cookies",
-  "body_length",
-  "elapsed",
-  "remote_addr",
-  "remote_port"
-)
-
-#' @export
-`$.doorbell_request` <- function(x, name) {
-  value <- .subset2(x, name)
-  if (!is.null(value) || exists(name, envir = x, inherits = FALSE)) {
-    return(value)
-  }
-  page <- .subset2(x, ".page")
-  if (!is.null(page) && name %in% c("path", "query", "query_string")) {
-    return(`$.doorbell_request`(page, name))
-  }
-  ptr <- .subset2(x, ".ptr")
-  if (name %in% request_methods) {
-    return(`$.HttpRequest`(ptr, name))
-  }
-  route <- .subset2(x, ".route")
-  value <- switch(
-    name,
-    query_string = return(`$.HttpRequest`(ptr, "query")),
-    body_raw = return(`$.HttpRequest`(ptr, "body")),
-    query = ptr$query_params(),
-    body = decode_body(
-      ptr$body(),
-      ptr$header("content-type") %||% "",
-      route$types
-    ),
-    session = read_session(ptr, route),
-    cli::cli_abort(
-      c(
-        "A request has no {.code {name}}.",
-        i = "See {.help doorbell::request} for what it has."
-      ),
-      call = NULL
-    )
-  )
-  assign(name, value, envir = x)
-  value
-}
-
-#' @export
-`[[.doorbell_request` <- `$.doorbell_request`
-
-#' @export
-print.doorbell_request <- function(x, ...) {
-  cat("<request> ", x$method(), " ", x$path(), x$query_string(), "\n", sep = "")
-  invisible(x)
-}
+is_request <- function(x) is.environment(x) && env_has(x, ".ptr")
 
 read_session <- function(ptr, route) {
   if (is.null(route$sessions)) {
@@ -154,7 +105,7 @@ read_session <- function(ptr, route) {
 #'   route_post("/sum", \(req) list(total = sum(read_body(req)$values)))
 #' @export
 read_body <- function(req) {
-  if (!inherits(req, "doorbell_request")) {
+  if (!is_request(req)) {
     stop_input_type(req, "a request")
   }
   req$body

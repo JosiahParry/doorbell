@@ -169,10 +169,12 @@ prepare_json <- function(x) {
   x
 }
 
-decode_body <- function(bytes, content_type, types = list()) {
+decode_body <- function(ptr, types) {
+  bytes <- ptr$body()
   if (length(bytes) == 0) {
     return(NULL)
   }
+  content_type <- ptr$header("content-type") %||% ""
   type <- media_type(content_type)
   refuse <- function(text) abort_request(400L, paste0("The body ", text, "\n"))
   deserialize <- types[[type]]$deserialize

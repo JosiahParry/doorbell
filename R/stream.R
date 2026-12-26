@@ -210,8 +210,8 @@ handle_events <- function(handler) {
 
 # The doorbell request behind a framework's request object.
 find_request <- function(x) {
-  if (inherits(x, "doorbell_request")) {
-    return(get_pointer(x))
+  if (is_request(x)) {
+    return(x$.ptr)
   }
   origin <- tryCatch(x$origin, error = \(e) NULL)
   for (place in list(x, origin)) {

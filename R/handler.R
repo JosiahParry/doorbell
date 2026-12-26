@@ -52,12 +52,17 @@ compile_function <- function(f, known, what, route, call) {
     scope
   )
   # The same call for a route without layers, where it is all that runs.
-  if ("req" %in% wanted) {
-    values$req <- quote(new_request(ptr, params, route))
-  }
+  # A handler can read `req` long after it returns, so make it first.
   direct <- new_function(
     pairlist2(ptr = , params = ),
-    call2(quote(f), !!!values),
+    if ("req" %in% wanted) {
+      expr({
+        req <- new_request(ptr, params, route)
+        f(!!!values)
+      })
+    } else {
+      call2(quote(f), !!!values)
+    },
     scope
   )
   list(run = run, direct = direct)
@@ -127,7 +132,8 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
       }
       error_reply(e)
     }
-    attempt(on_error(request(ptr, params), error), failed)
+    req <- request(ptr, params)
+    attempt(on_error(req, error), failed)
   }
 
   # What to do once the layers let the request through.
@@ -138,7 +144,10 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
     !inherits(r$handler, "doorbell_constant")
   if (is_page) {
     check <- function(req, page) {
-      later <- new_request(get_pointer(req), page$params, route, page)
+      later <- request(req$.ptr, page$params)
+      later$query <- page$query
+      later$query_string <- page$query_string
+      later$path <- page$path
       attempt(run_layers(layers, later, \(req) NULL), error_reply)
     }
     finish <- wrap_page(handler$run, list(state = route$state, check = check))
@@ -147,7 +156,10 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
   run <- if (length(layers) > 0) {
     \(ptr, params) run_layers(layers, request(ptr, params), finish)
   } else if (is_page) {
-    \(ptr, params) finish(request(ptr, params))
+    function(ptr, params) {
+      req <- request(ptr, params)
+      finish(req)
+    }
   } else {
     handler$direct
   }
@@ -165,6 +177,7 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
 
 # Call each layer in turn. One that returns a response stops the request.
 run_layers <- function(layers, req, finish, i = 1L) {
+  force(req)
   while (i <= length(layers)) {
     value <- layers[[i]](req)
     i <- i + 1L
@@ -252,6 +265,8 @@ reply <- function(ptr, value, handler, params) {
       ptr$proceed()
       return(invisible())
     } else if (is_promising(value)) {
+      # The event loop reuses its variables for the next request.
+      list(ptr, handler, params)
       promises::then(value, \(value) reply(ptr, value, handler, params)) |>
         promises::catch(\(e) reply_error(ptr, e, handler, params))
       return(invisible())

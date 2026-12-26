@@ -213,13 +213,18 @@ test_that("latin1 text whose bytes are valid UTF-8 stays latin1", {
 test_that("Ctrl-C stops an idle server at once", {
   skip_on_os("windows")
   skip_if_not_installed("callr")
-  p <- callr::r_bg(\() {
-    doorbell::router() |>
-      doorbell::route_get("/", "a") |>
-      doorbell::serve(port = 0, block = TRUE)
-  })
+  started <- withr::local_tempfile()
+  p <- callr::r_bg(
+    \(started) {
+      later::later(\() file.create(started))
+      doorbell::router() |>
+        doorbell::route_get("/", "a") |>
+        doorbell::serve(port = 0, block = TRUE)
+    },
+    args = list(started)
+  )
   withr::defer(p$kill())
-  Sys.sleep(1.5)
+  run_until(\() file.exists(started))
   expect_true(p$is_alive())
   p$interrupt()
   p$wait(3000)

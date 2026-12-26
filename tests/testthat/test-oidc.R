@@ -263,3 +263,22 @@ test_that("add_oidc() checks its arguments and the issuer", {
   expect_error(oidc_app(), "says that it is")
   expect_error(oidc_app(after_sign_in = "x"), "must start with")
 })
+
+test_that("a provider that never answers holds up nobody else", {
+  s <- local_app(
+    router() |>
+      route_get("/never", \() promises::promise(\(resolve, reject) NULL)) |>
+      route_get("/token", \() "token")
+  )
+  request <- \(path) httr2::request(local_url(path, s$getPort()))
+  got <- list()
+  note <- \(name) \(x) got[[name]] <<- x
+  ask_provider(request("/never"), 1) |>
+    promises::then(note("first"), \(e) note("late")(conditionMessage(e)))
+  ask_provider(request("/token")) |>
+    promises::then(note("second"))
+  run_until(\() !is.null(got$second))
+  expect_named(got, "second")
+  run_until(\() !is.null(got$late))
+  expect_match(got$late, "too long")
+})

@@ -79,6 +79,7 @@ add_oidc <- function(
   callback_url <- paste0(app_url, "/callback")
   provider <- httr2::request(issuer) |>
     httr2::req_url_path_append(".well-known/openid-configuration") |>
+    httr2::req_timeout(30) |>
     httr2::req_perform() |>
     read_json_response()
   # Otherwise one provider could speak for another.
@@ -149,14 +150,14 @@ add_oidc <- function(
       }
     }
 
-    httr2::req_perform_promise(request) |>
+    ask_provider(request) |>
       promises::then(function(response) {
         token <- read_json_response(response)$id_token
         id <- jose::jwt_split(token)$header$kid
         # Providers replace their keys from time to time.
         if (is.null(find_key(keys, id))) {
           httr2::request(provider$jwks_uri) |>
-            httr2::req_perform_promise() |>
+            ask_provider() |>
             promises::then(function(response) {
               # Anything else would stop every later sign-in.
               keys <<- Filter(is.list, read_json_response(response)$keys)
@@ -202,6 +203,20 @@ add_oidc <- function(
     route_get("/sign-in", sign_in, docs = FALSE) |>
     route_get("/callback", callback, docs = FALSE) |>
     route_post("/sign-out", sign_out, docs = FALSE)
+}
+
+# In httr2's own pool, one request without an answer holds up all the others, and
+# `req_timeout()` doesn't end it.
+ask_provider <- function(request, seconds = 30) {
+  promises::promise(function(resolve, reject) {
+    cancel <- later::later(
+      \() reject("The provider took too long to answer."),
+      seconds
+    )
+    httr2::req_perform_promise(request, pool = curl::new_pool()) |>
+      promises::finally(cancel) |>
+      promises::then(resolve, reject)
+  })
 }
 
 read_json_response <- function(response) {

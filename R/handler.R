@@ -39,6 +39,12 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
     sessions = router$sessions,
     is_cached = !is.null(r$cache)
   )
+  # For the log.
+  place <- if (r$path == "/" && is.null(r$method)) {
+    "the fallback"
+  } else {
+    paste(r$method, r$path)
+  }
   at <- cli::format_inline("{.val {r$path}}")
   # Building the call once keeps each request cheap and reports a misspelled
   # argument when the app starts. `extra` is the WebSocket or the error.
@@ -107,15 +113,15 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
   recover <- function(error, ptr, params) {
     error <- as_condition(error)
     if (is.null(on_error) || inherits(error, "doorbell_abort")) {
-      return(error_reply(error))
+      return(error_reply(error, place))
     }
     failed <- function(e) {
       e <- as_condition(e)
       if (!inherits(e, "doorbell_abort")) {
-        message("doorbell: error in handler: ", conditionMessage(error))
+        log_error(error, place)
         message("doorbell: the error handler also failed")
       }
-      error_reply(e)
+      error_reply(e, place)
     }
     req <- request(ptr, params)
     attempt(on_error(req, error), failed)
@@ -133,7 +139,9 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
       later$query <- page$query
       later$query_string <- page$query_string
       later$path <- page$path
-      attempt(run_layers(layers, later, \(req) NULL), error_reply)
+      attempt(run_layers(layers, later, \(req) NULL), \(e) {
+        error_reply(e, place)
+      })
     }
     finish <- wrap_page(handler$run, list(state = route$state, check = check))
   }
@@ -155,6 +163,7 @@ compile_route <- function(r, router, wrap_page = NULL, call = caller_env()) {
     request = request,
     open = \(ws) handler$run(ws$request, ws),
     is_gated = length(layers) > 0,
+    place = place,
     sessions = route$sessions,
     types = route$types
   )
@@ -201,12 +210,25 @@ as_condition <- function(x) {
   if (is_condition(x)) x else simpleError(paste(format(x), collapse = " "))
 }
 
-error_reply <- function(error) {
+# Where the error happened, except in the handler itself, which `place` names.
+log_error <- function(error, place) {
+  call <- conditionCall(error)
+  in_handler <- is.call(call) && identical(call[[1]], quote(f))
+  where <- if (!in_handler) format_error_call(call)
+  message(
+    "doorbell: error in ",
+    paste(c(place, where), collapse = ", "),
+    ": ",
+    conditionMessage(error)
+  )
+}
+
+error_reply <- function(error, place = "a handler") {
   error <- as_condition(error)
   if (inherits(error, "doorbell_abort")) {
     return(error$response)
   }
-  message("doorbell: error in handler: ", conditionMessage(error))
+  log_error(error, place)
   response("500 Internal Server Error\n", status = 500L)
 }
 
@@ -260,9 +282,11 @@ reply <- function(ptr, value, handler, params) {
 # The answer to an error may fail too. The plain response that follows can't.
 reply_error <- function(ptr, error, handler, params) {
   value <- handler$recover(error, ptr, params)
-  handler$recover <- \(error, ptr, params) error_reply(error)
+  handler$recover <- \(error, ptr, params) error_reply(error, handler$place)
   tryCatch(
     reply(ptr, value, handler, params),
-    error = \(e) reply(ptr, error_reply(e), handler, params)
+    error = \(e) {
+      reply(ptr, error_reply(e, handler$place), handler, params)
+    }
   )
 }

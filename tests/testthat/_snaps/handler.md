@@ -70,3 +70,18 @@
       x It contains an environment.
       i Return text, a data frame or a list of plain values.
 
+# the log says where an error happened
+
+    Code
+      . <- ask(s, "/users/7")
+    Message
+      doorbell: error in GET /users/{id}, `find_user()`: No user 7
+    Code
+      . <- ask(s, "/", "POST")
+    Message
+      doorbell: error in POST /: Out of tea
+    Code
+      . <- ask(s, "/nope")
+    Message
+      doorbell: error in the fallback: Lost
+

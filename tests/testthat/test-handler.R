@@ -177,3 +177,18 @@ test_that("an object that JSON can't hold gets a clear error", {
     write_json(list(as.POSIXct(time)))
   )
 })
+
+test_that("the log says where an error happened", {
+  find_user <- function(id) stop("No user ", id)
+  s <- local_app(
+    router() |>
+      route_get("/users/{id}", \(req) find_user(req$params$id)) |>
+      route_post("/", \() stop("Out of tea")) |>
+      route_fallback(\() stop("Lost"))
+  )
+  expect_snapshot({
+    . <- ask(s, "/users/7")
+    . <- ask(s, "/", "POST")
+    . <- ask(s, "/nope")
+  })
+})

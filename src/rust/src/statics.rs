@@ -12,8 +12,8 @@ use extendr_api::prelude::*;
 use http_body_util::BodyExt;
 use hyper::{
     header::{
-        HeaderName, HeaderValue, ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_TYPE, IF_MODIFIED_SINCE,
-        LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
+        HeaderMap, HeaderName, HeaderValue, ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_TYPE, ETAG,
+        IF_MODIFIED_SINCE, IF_NONE_MATCH, LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
     },
     http::request::Parts,
     Method, Request, Response, StatusCode,
@@ -310,19 +310,42 @@ pub async fn serve(cfg: &StaticConfig, parts: &Parts, gzip: bool) -> Option<Resp
     }
 }
 
+/// Does `If-None-Match` name the `ETag` from the path's `headers`? `None` without
+/// that header. With it, `If-Modified-Since` doesn't count (RFC 9110 §13.1.3).
+fn matches_etag(headers: &HeaderMap, o: &StaticOptions) -> Option<bool> {
+    let mut wanted = headers.get_all(IF_NONE_MATCH).iter().peekable();
+    wanted.peek()?;
+    let strong = |tag: &str| tag.trim().trim_start_matches("W/").to_string();
+    let etag = o
+        .headers
+        .iter()
+        .flatten()
+        .find(|(name, _)| ETAG == name.to_ascii_lowercase().as_str())
+        .map(|(_, value)| strong(value));
+    Some(
+        wanted
+            .filter_map(|v| v.to_str().ok())
+            .flat_map(|v| v.split(','))
+            .any(|tag| tag.trim() == "*" || etag.as_ref() == Some(&strong(tag))),
+    )
+}
+
 /// Answer from memory. Conditional requests are honoured; range requests
 /// never get here.
 fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool) -> Response<Body> {
-    let not_modified = parts
-        .headers
-        .get(IF_MODIFIED_SINCE)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| httpdate::parse_http_date(s).ok())
-        // HTTP dates have whole-second precision.
-        .is_some_and(|since| match f.mtime.duration_since(since) {
-            Ok(newer) => newer < Duration::from_secs(1),
-            Err(_) => true,
-        });
+    let is_current = || {
+        parts
+            .headers
+            .get(IF_MODIFIED_SINCE)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|s| httpdate::parse_http_date(s).ok())
+            // HTTP dates have whole-second precision.
+            .is_some_and(|since| match f.mtime.duration_since(since) {
+                Ok(newer) => newer < Duration::from_secs(1),
+                Err(_) => true,
+            })
+    };
+    let not_modified = matches_etag(&parts.headers, o).unwrap_or_else(is_current);
 
     let mut resp = Response::new(empty());
     let h = resp.headers_mut();
@@ -354,7 +377,8 @@ fn cached_response(f: &CachedFile, o: &StaticOptions, parts: &Parts, gzip: bool)
 async fn serve_file(path: &Path, o: &StaticOptions, parts: &Parts) -> Response<Body> {
     // `ServeFile` panics if a header can't express the file's date.
     let mtime = tokio::fs::metadata(path).await.and_then(|m| m.modified());
-    if mtime.is_ok_and(|t| filecache::http_date(t).is_none()) {
+    let modified = mtime.map(filecache::http_date);
+    if matches!(modified, Ok(None)) {
         let spec = ResponseSpec {
             status: 200,
             headers: vec![("Content-Type".into(), filecache::media_type(path).into())],
@@ -368,6 +392,15 @@ async fn serve_file(path: &Path, o: &StaticOptions, parts: &Parts) -> Response<B
     let mut req = Request::new(());
     *req.method_mut() = parts.method.clone();
     *req.headers_mut() = parts.headers.clone();
+    let etag = matches_etag(&parts.headers, o);
+    if etag == Some(true) {
+        let mut resp = Response::new(empty());
+        *resp.status_mut() = StatusCode::NOT_MODIFIED;
+        return decorate(resp, o);
+    }
+    if etag.is_some() {
+        req.headers_mut().remove(IF_MODIFIED_SINCE);
+    }
     let resp = match ServeFile::new(path).oneshot(req).await {
         Ok(r) => r,
         Err(never) => match never {},

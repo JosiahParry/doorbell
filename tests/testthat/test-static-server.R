@@ -185,3 +185,26 @@ test_that("runStaticServer() prints informative console messages", {
     }
   )
 })
+
+test_that("If-None-Match counts more than If-Modified-Since", {
+  dir <- withr::local_tempdir()
+  cat("a", file = file.path(dir, "a.txt"))
+  writeBin(raw(2^20 + 1), file.path(dir, "big.bin"))
+  s <- local_app(
+    router() |>
+      route_static("/", dir) |>
+      route_static("/tag", dir, headers = c(ETag = '"v2"'))
+  )
+  status <- function(path, tag) {
+    since <- "Thu, 01 Jan 2099 00:00:00 GMT"
+    headers <- c("if-none-match" = tag, "if-modified-since" = since)
+    ask(s, path, headers = headers)$status
+  }
+  for (file in c("/a.txt", "/big.bin")) {
+    tagged <- paste0("/tag", file)
+    expect_identical(status(file, '"v1"'), 200L, info = file)
+    expect_identical(status(tagged, '"v1"'), 200L, info = file)
+    expect_identical(status(tagged, 'W/"v1", "v2"'), 304L, info = file)
+    expect_identical(status(file, "*"), 304L, info = file)
+  }
+})

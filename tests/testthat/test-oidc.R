@@ -205,6 +205,23 @@ test_that("doorbell reads the keys again when the provider has new ones", {
   expect_length(provider$seen$`/keys`, 2)
 })
 
+test_that("doorbell forgets keys that make no sense", {
+  provider <- local_provider()
+  s <- oidc_app()
+  good <- provider$keys
+  for (keys in list("x", 1:2)) {
+    provider$keys <- keys
+    jar <- new.env()
+    path <- start(s, jar, provider)
+    expect_message(r <- browse(s, path, jar), "unknown key")
+    expect_identical(r$status, 500L)
+  }
+  provider$keys <- good
+  provider$claims <- list()
+  jar <- new.env()
+  expect_identical(browse(s, start(s, jar, provider), jar)$status, 302L)
+})
+
 test_that("the client secret goes where the provider wants it", {
   provider <- local_provider(
     token_endpoint_auth_methods_supported = list("client_secret_post")

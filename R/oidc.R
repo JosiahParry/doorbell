@@ -157,7 +157,8 @@ add_oidc <- function(
           httr2::request(provider$jwks_uri) |>
             httr2::req_perform_promise() |>
             promises::then(function(response) {
-              keys <<- read_json_response(response)$keys
+              # Anything else would stop every later sign-in.
+              keys <<- Filter(is.list, read_json_response(response)$keys)
               token
             })
         } else {

@@ -110,10 +110,19 @@ test_that("plumber2 routes can be cached and served from Rust", {
 })
 
 test_that("plumber2 paths convert to router paths", {
-  expect_identical(plumber2_path("/users/<id>"), "/users/{id}")
-  expect_identical(
-    plumber2_path("/users/<id:int>/posts/<post>"),
-    "/users/{id}/posts/{post}"
+  data <- new.env()
+  api <- structure(
+    list(
+      get_data = \(name) data[[name]],
+      set_data = \(name, value) data[[name]] <- value
+    ),
+    class = "Fire"
   )
-  expect_identical(plumber2_path("/files/*"), "/files/{*rest}")
+  api_respond(api, "GET", "/users/<id>", "ok")
+  api_respond(api, "GET", "/users/<id:int>/posts/<post>", "ok")
+  api_respond(api, "GET", "/files/*", "ok")
+  expect_identical(
+    vapply(data$doorbell_routes, `[[`, "", "path"),
+    c("/users/{id}", "/users/{id}/posts/{post}", "/files/{*rest}")
+  )
 })

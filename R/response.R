@@ -58,7 +58,23 @@ response <- function(
       headers <- headers[tolower(names(headers)) != "content-type"]
     }
     if (!is.null(body) && !is.raw(body)) {
-      content_type <- add_charset(content_type)
+      # R sends text as UTF-8. Matching text costs more than the rest of this
+      # function, so the usual types skip it.
+      content_type <- switch(
+        content_type,
+        "text/plain" = "text/plain; charset=UTF-8",
+        "text/html" = html_type,
+        "application/json" = content_type,
+        {
+          lower <- tolower(content_type)
+          if (
+            startsWith(lower, "text/") && !grepl("charset", lower, fixed = TRUE)
+          ) {
+            content_type <- sprintf("%s; charset=UTF-8", content_type)
+          }
+          content_type
+        }
+      )
     }
     headers[["Content-Type"]] <- content_type
     # Plain text needs no more work.
@@ -84,26 +100,6 @@ response <- function(
     }
   }
   build_response(body, status, headers)
-}
-
-# R sends text as UTF-8. Matching text costs more than the rest of response(), so
-# the usual types skip it.
-add_charset <- function(type) {
-  switch(
-    type,
-    "text/plain" = "text/plain; charset=UTF-8",
-    "text/html" = html_type,
-    "application/json" = type,
-    {
-      lower <- tolower(type)
-      if (
-        startsWith(lower, "text/") && !grepl("charset", lower, fixed = TRUE)
-      ) {
-        type <- sprintf("%s; charset=UTF-8", type)
-      }
-      type
-    }
-  )
 }
 
 new_response <- function(body, status, headers) {

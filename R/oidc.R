@@ -168,16 +168,37 @@ add_oidc <- function(
         }
       }) |>
       promises::then(function(token) {
-        user <- check_id_token(
-          token,
-          keys,
-          provider$issuer,
-          client_id,
-          started$nonce
-        )
+        # The claims in an ID token. Anything wrong with it is an error.
+        refuse <- function(why) {
+          cli::cli_abort("The provider's ID token {why}.", call = NULL)
+        }
+        key <- find_key(keys, jose::jwt_split(token)$header$kid)
+        if (is.null(key)) {
+          refuse("has an unknown key")
+        }
+        # Checks the signature and the expiry, and accepts only public keys.
+        claims <- unclass(jose::jwt_decode_sig(token, jose::read_jwk(key)))
+        if (is.null(claims$exp)) {
+          refuse("never expires")
+        }
+        if (!identical(claims$iss, provider$issuer)) {
+          refuse("has another issuer")
+        }
+        if (!client_id %in% unlist(claims$aud)) {
+          refuse("is for another app")
+        }
+        if (!is.null(claims$azp) && !identical(claims$azp, client_id)) {
+          refuse("is for another app")
+        }
+        if (!identical(claims$nonce, started$nonce)) {
+          refuse("is from another sign-in")
+        }
+        if (!nzchar(claims[["sub"]] %||% "")) {
+          refuse("names nobody")
+        }
         redirect(after_sign_in) |>
           set_session(
-            user = user,
+            user = claims,
             # Only signing out at the provider needs the token.
             id_token = if (!is.null(provider$end_session_endpoint)) token,
             oidc = NULL
@@ -234,36 +255,4 @@ find_key <- function(keys, id) {
     Filter(\(key) identical(key$kid, id), keys)
   }
   if (length(found) == 1) found[[1]]
-}
-
-# The claims in an ID token. Anything wrong with it is an error.
-check_id_token <- function(token, keys, issuer, client_id, nonce) {
-  refuse <- function(why) {
-    cli::cli_abort("The provider's ID token {why}.", call = NULL)
-  }
-  key <- find_key(keys, jose::jwt_split(token)$header$kid)
-  if (is.null(key)) {
-    refuse("has an unknown key")
-  }
-  # Checks the signature and the expiry, and accepts only public keys.
-  claims <- unclass(jose::jwt_decode_sig(token, jose::read_jwk(key)))
-  if (is.null(claims$exp)) {
-    refuse("never expires")
-  }
-  if (!identical(claims$iss, issuer)) {
-    refuse("has another issuer")
-  }
-  if (!client_id %in% unlist(claims$aud)) {
-    refuse("is for another app")
-  }
-  if (!is.null(claims$azp) && !identical(claims$azp, client_id)) {
-    refuse("is for another app")
-  }
-  if (!identical(claims$nonce, nonce)) {
-    refuse("is from another sign-in")
-  }
-  if (!nzchar(claims[["sub"]] %||% "")) {
-    refuse("names nobody")
-  }
-  claims
 }

@@ -63,19 +63,16 @@ add_front_route <- function(
   }
   check_string(method, call = call)
   check_path(path, call = call)
-  route <- front_route(method, plumber2_path(path), handler, cache)
+  # `/users/<id>` and `/users/<id:int>` become `/users/{id}`, and a trailing `*`
+  # matches the rest of the path.
+  path <- gsub("<([^:>]+)(:[^>]*)?>", "{\\1}", path)
+  path <- sub("/\\*$", "/{*rest}", path)
+  route <- front_route(method, path, handler, cache)
   api$set_data(
     "doorbell_routes",
     c(api$get_data("doorbell_routes"), list(route))
   )
   invisible(api)
-}
-
-# `/users/<id>` and `/users/<id:int>` become `/users/{id}`, and a trailing `*`
-# matches the rest of the path.
-plumber2_path <- function(path) {
-  path <- gsub("<([^:>]+)(:[^>]*)?>", "{\\1}", path)
-  sub("/\\*$", "/{*rest}", path)
 }
 
 # Give 'plumber2' annotations the `@sse` and `@cache` tags.

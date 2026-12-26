@@ -95,7 +95,59 @@ Server <- R6Class(
     static_options = NULL,
 
     launch = function(app, start) {
-      handlers <- rook_handlers(app)
+      if (is.function(app)) {
+        app <- list(call = app)
+      }
+      call <- app_handler(app, "call")
+      on_headers <- app_handler(app, "onHeaders")
+      on_ws_open <- app_handler(app, "onWSOpen")
+
+      handlers <- list(
+        has_headers = !is.null(on_headers),
+        has_ws = !is.null(on_ws_open),
+
+        request = function(req) {
+          env <- if (!is.null(on_headers)) take_pending(req$id())
+          if (is.null(env)) {
+            env <- rook_env(req)
+          } else {
+            # The body arrived after onHeaders saw this environment.
+            env$rook.input <- body_stream(req)
+          }
+          if (is.null(call)) {
+            send_response(req, not_found)
+          } else {
+            answer(req, call(env))
+          }
+        },
+
+        # A request without a body: onHeaders, then call, in one trip.
+        full = function(req) {
+          env <- rook_env(req)
+          resp <- on_headers(env)
+          if (!is.null(resp)) {
+            send_response(req, resp)
+          } else if (is.null(call)) {
+            send_response(req, not_found)
+          } else {
+            answer(req, call(env))
+          }
+        },
+
+        headers = function(req) {
+          env <- rook_env(req)
+          resp <- on_headers(env)
+          if (is.null(resp)) {
+            id <- req$id()
+            assign(id, env, envir = .doorbell$pending)
+            if (!req$proceed()) take_pending(id)
+          } else {
+            send_response(req, resp)
+          }
+        },
+
+        ws_open = on_ws_open
+      )
       private$static_paths <- normalizeStaticPaths(app_member(
         app,
         "staticPaths"

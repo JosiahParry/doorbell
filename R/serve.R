@@ -60,10 +60,227 @@ RouterServer <- R6Class(
   public = list(
     initialize = function(router, host, port, call) {
       private$host <- host
-      compiled <- compile_router(router, call = call)
+      # Give 'Rust' the route table. Handlers get a number, which each event
+      # returns.
+      router <- add_openapi_routes(router)
+      answers_options <- vapply(router$routes, \(r) r$method == "OPTIONS", NA)
+      if (!is.null(router$cors) && any(answers_options)) {
+        cli::cli_abort(
+          "{.fn allow_cors} answers every {.val OPTIONS} request, so a route can't.",
+          call = call
+        )
+      }
+      table <- HttpRouter$new()
+      handlers <- list()
+      pages <- .doorbell$pages
+      # Adds what the event loop needs for one route, and returns its number:
+      # * `run(ptr, params)` gives a value that reply() can send.
+      # * `recover(error, ptr, params)` does too.
+      # * `open(ws)` starts a WebSocket.
+      # * `sessions` and `types` are for reply().
+      #
+      # `wrap_page()` comes from register_pages(). It wraps the handler of a
+      # `GET` route.
+      add_handler <- function(r, router, wrap_page = NULL) {
+        route <- list(
+          path = r$path,
+          state = merge_values(router$state, r$state),
+          types = merge_types(router$content_types, r$content_types),
+          sessions = router$sessions,
+          is_cached = !is.null(r$cache)
+        )
+        # For the log.
+        place <- if (r$path == "/" && is.null(r$method)) {
+          "the fallback"
+        } else {
+          paste(r$method, r$path)
+        }
+        # Building the call once keeps each request cheap and reports a misspelled
+        # argument when the app starts. `extra` is the WebSocket or the error.
+        compile <- function(f, what, extra = character()) {
+          known <- c(extra, "req", "state")
+          args <- formals(args(f))
+          wanted <- intersect(names(args), known)
+          required <- names(args)[vapply(args, is_missing, NA)]
+          unknown <- setdiff(required, c(wanted, "..."))
+          if (length(unknown) > 0) {
+            name <- unknown[[1]]
+            code <- if (name %in% path_params(route$path)) {
+              sprintf("req$params$%s", name)
+            } else if (name %in% c("params", "query", "body", "session")) {
+              sprintf("req$%s", name)
+            } else if (name %in% names(route$state)) {
+              sprintf("state$%s", name)
+            }
+            cli::cli_abort(
+              c(
+                "{what} {.val {r$path}} asks for {.arg {unknown}}, which
+                 doorbell doesn't pass.",
+                i = "It can name {.arg {known}}.",
+                i = if (!is.null(code)) "Use {.code {code}}."
+              ),
+              call = call
+            )
+          }
+          values <- set_names(
+            lapply(wanted, \(x) {
+              if (x %in% c("req", "state")) as.name(x) else quote(extra)
+            }),
+            wanted
+          )
+          scope <- env(
+            ns_env("doorbell"),
+            f = f,
+            state = route$state,
+            route = route
+          )
+          run <- new_function(
+            pairlist2(req = , extra = ),
+            call2(quote(f), !!!values),
+            scope
+          )
+          # The same call for a route without layers, where it is all that runs.
+          # A handler can read `req` long after it returns, so make it first.
+          call_f <- call2(quote(f), !!!values)
+          if ("req" %in% wanted) {
+            make_req <- quote(req <- new_request(ptr, params, route))
+            call_f <- call2("{", make_req, call_f)
+          }
+          direct <- new_function(pairlist2(ptr = , params = ), call_f, scope)
+          list(run = run, direct = direct)
+        }
+        handler <- switch(
+          r$type,
+          handler = compile(r$handler, "The handler for"),
+          socket = compile(r$handler, "The handler for", "ws")
+        )
+        layers <- lapply(
+          seq_along(r$layers),
+          \(i) compile(r$layers[[i]], paste("Layer", i, "of"))$run
+        )
+        on_error <- r$on_error %||% router$on_error
+        if (!is.null(on_error)) {
+          on_error <- compile(on_error, "The error handler for", "error")$run
+        }
+
+        request <- function(ptr, params) new_request(ptr, params, route)
+
+        # What to do once the layers let the request through.
+        finish <- if (r$type == "handler") handler$run else \(req) proceed
+        is_page <- !is.null(wrap_page) &&
+          identical(r$method, "GET") &&
+          is.null(r$cache) &&
+          !inherits(r$handler, "doorbell_constant")
+        if (is_page) {
+          finish <- wrap_page(
+            handler$run,
+            list(state = route$state, check = function(req, page) {
+              later <- request(req$.ptr, page$params)
+              later$query <- page$query
+              later$query_string <- page$query_string
+              later$path <- page$path
+              attempt(run_layers(layers, later, \(req) NULL), \(e) {
+                error_reply(e, place)
+              })
+            })
+          )
+        }
+
+        run <- if (length(layers) > 0) {
+          \(ptr, params) run_layers(layers, request(ptr, params), finish)
+        } else if (is_page) {
+          function(ptr, params) {
+            req <- request(ptr, params)
+            finish(req)
+          }
+        } else {
+          handler$direct
+        }
+
+        handlers[[length(handlers) + 1L]] <<- list(
+          run = run,
+          recover = function(error, ptr, params) {
+            error <- as_condition(error)
+            if (is.null(on_error) || inherits(error, "doorbell_abort")) {
+              return(error_reply(error, place))
+            }
+            req <- request(ptr, params)
+            attempt(on_error(req, error), function(e) {
+              e <- as_condition(e)
+              if (!inherits(e, "doorbell_abort")) {
+                log_error(error, place)
+                message("doorbell: the error handler also failed")
+              }
+              error_reply(e, place)
+            })
+          },
+          request = request,
+          open = \(ws) handler$run(ws$request, ws),
+          is_gated = length(layers) > 0,
+          place = place,
+          sessions = route$sessions,
+          types = route$types
+        )
+        length(handlers)
+      }
+      max_bytes <- getOption("doorbell.cache_max_bytes", 64 * 1024^2)
+      add_to_table <- function(r, router, wrap_page = NULL) {
+        checked <- length(r$layers) > 0
+        if (r$type == "fixed") {
+          if (checked) {
+            r$type <- "handler"
+            value <- r$handler
+            r$handler <- structure(\() value, class = "doorbell_constant")
+          } else {
+            types <- merge_types(router$content_types, r$content_types)
+            r$handler <- encode_response(r$handler, types)
+          }
+        }
+        switch(
+          r$type,
+          fixed = table$fixed(r$method, r$path, unclass(r$handler)),
+          channel = table$channel(
+            r$method,
+            r$path,
+            r$handler,
+            if (checked) add_handler(r, router) else 0L
+          ),
+          socket = {
+            id <- add_handler(r, router)
+            table$socket(r$path, id, r$origins, handlers[[id]]$is_gated)
+          },
+          handler = table$handler(
+            r$method,
+            r$path,
+            add_handler(r, router, wrap_page),
+            r$cache %||% 0,
+            max_bytes
+          )
+        )
+      }
+      withCallingHandlers(
+        {
+          for (r in router$routes) {
+            add_to_table(r, router, pages$wrap)
+          }
+          for (r in pages$routes$routes) {
+            add_to_table(r, pages$routes)
+          }
+        },
+        # An error from 'Rust' has an internal call.
+        simpleError = \(e) cli::cli_abort("{conditionMessage(e)}", call = call)
+      )
+      if (!is.null(router$fallback)) {
+        fallback <- list(
+          type = "handler",
+          path = "/",
+          handler = router$fallback
+        )
+        table$fallback(add_handler(fallback, router))
+      }
       withCallingHandlers(
         private$launch_handlers(
-          list(routes = compiled$handlers),
+          list(routes = handlers),
           normalizeStaticPaths(router$static),
           staticPathOptions(),
           function(id, handlers, paths, opts) {
@@ -76,14 +293,41 @@ RouterServer <- R6Class(
               use_gzip(),
               paths,
               opts,
-              compiled$table,
+              table,
               FALSE,
               max_body_bytes(),
               router$cors
             )
           }
         ),
-        simpleError = \(e) stop_listening(e, host, port, call)
+        # Say what to do when the address isn't free.
+        simpleError = function(e) {
+          why <- conditionMessage(e)
+          prefix <- "Failed to create server: "
+          if (!startsWith(why, prefix)) {
+            return()
+          }
+          is_ours <- vapply(
+            listServers(),
+            \(x) {
+              inherits(x, c("RouterServer", "WebServer")) && x$getPort() == port
+            },
+            NA
+          )
+          cli::cli_abort(
+            c(
+              "Can't listen on {.val {host}}, port {.val {port}}.",
+              x = sub(prefix, "", why, fixed = TRUE),
+              i = if (any(is_ours)) {
+                "This R session has a server there. Stop it with
+                 {.run doorbell::stopAllServers()}."
+              } else if (port > 0) {
+                "Try another {.arg port}, or {.code port = 0} for any free one."
+              }
+            ),
+            call = call
+          )
+        }
       )
       private$port <- private$handle$port()
     },
@@ -109,29 +353,3 @@ RouterServer <- R6Class(
   ),
   private = list(host = NULL, port = NULL)
 )
-
-# Say what to do when the address isn't free.
-stop_listening <- function(error, host, port, call) {
-  why <- conditionMessage(error)
-  prefix <- "Failed to create server: "
-  if (!startsWith(why, prefix)) {
-    return()
-  }
-  is_ours <- function(server) {
-    inherits(server, c("RouterServer", "WebServer")) &&
-      server$getPort() == port
-  }
-  cli::cli_abort(
-    c(
-      "Can't listen on {.val {host}}, port {.val {port}}.",
-      x = sub(prefix, "", why, fixed = TRUE),
-      i = if (any(vapply(listServers(), is_ours, NA))) {
-        "This R session has a server there. Stop it with
-         {.run doorbell::stopAllServers()}."
-      } else if (port > 0) {
-        "Try another {.arg port}, or {.code port = 0} for any free one."
-      }
-    ),
-    call = call
-  )
-}

@@ -200,7 +200,12 @@ add_route <- function(
     cli::cli_abort("{.arg handler} is missing.", call = call)
   }
   check_layers(layers, call = call)
-  check_docs(docs, call = call)
+  if (!is.null(docs) && !isFALSE(docs) && !inherits(docs, "doorbell_docs")) {
+    cli::cli_abort(
+      "{.arg docs} must be {.fn describe_route} or {.val {FALSE}}.",
+      call = call
+    )
+  }
   # What the caller wrote for `handler`.
   name <- substitute(handler, call)
   type <- if (is.function(handler)) {
@@ -603,80 +608,4 @@ check_layers <- function(x, call = caller_env()) {
   if (!is.list(x) || !all(vapply(x, is.function, NA))) {
     cli::cli_abort("{.arg layers} must be a list of functions.", call = call)
   }
-}
-
-# Give 'Rust' the route table. Handlers get a number, which each event returns.
-compile_router <- function(router, call = caller_env()) {
-  router <- add_openapi_routes(router)
-  answers_options <- vapply(router$routes, \(r) r$method == "OPTIONS", NA)
-  if (!is.null(router$cors) && any(answers_options)) {
-    cli::cli_abort(
-      "{.fn allow_cors} answers every {.val OPTIONS} request, so a route can't.",
-      call = call
-    )
-  }
-  table <- HttpRouter$new()
-  handlers <- list()
-  pages <- .doorbell$pages
-  add_handler <- function(r, router, wrap_page = NULL) {
-    compiled <- compile_route(r, router, wrap_page, call = call)
-    handlers[[length(handlers) + 1L]] <<- compiled
-    length(handlers)
-  }
-  max_bytes <- getOption("doorbell.cache_max_bytes", 64 * 1024^2)
-  add_to_table <- function(r, router, wrap_page = NULL) {
-    checked <- length(r$layers) > 0
-    if (r$type == "fixed") {
-      if (checked) {
-        r$type <- "handler"
-        value <- r$handler
-        r$handler <- structure(\() value, class = "doorbell_constant")
-      } else {
-        types <- merge_types(router$content_types, r$content_types)
-        r$handler <- encode_response(r$handler, types)
-      }
-    }
-    switch(
-      r$type,
-      fixed = table$fixed(r$method, r$path, unclass(r$handler)),
-      channel = table$channel(
-        r$method,
-        r$path,
-        r$handler,
-        if (checked) add_handler(r, router) else 0L
-      ),
-      socket = {
-        id <- add_handler(r, router)
-        table$socket(r$path, id, r$origins, handlers[[id]]$is_gated)
-      },
-      handler = table$handler(
-        r$method,
-        r$path,
-        add_handler(r, router, wrap_page),
-        r$cache %||% 0,
-        max_bytes
-      )
-    )
-  }
-  withCallingHandlers(
-    {
-      for (r in router$routes) {
-        add_to_table(r, router, pages$wrap)
-      }
-      for (r in pages$routes$routes) {
-        add_to_table(r, pages$routes)
-      }
-    },
-    # An error from 'Rust' has an internal call.
-    simpleError = \(e) cli::cli_abort("{conditionMessage(e)}", call = call)
-  )
-  if (!is.null(router$fallback)) {
-    fallback <- list(
-      type = "handler",
-      path = "/",
-      handler = router$fallback
-    )
-    table$fallback(add_handler(fallback, router))
-  }
-  list(table = table, handlers = handlers)
 }

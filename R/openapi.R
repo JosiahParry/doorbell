@@ -137,15 +137,6 @@ check_examples <- function(x, arg = caller_arg(x), call = caller_env()) {
   }
 }
 
-check_docs <- function(x, call = caller_env()) {
-  if (!is.null(x) && !isFALSE(x) && !inherits(x, "doorbell_docs")) {
-    cli::cli_abort(
-      "{.arg docs} must be {.fn describe_route} or {.val {FALSE}}.",
-      call = call
-    )
-  }
-}
-
 # OpenAPI needs a description, so use the name of the status.
 describe_response <- function(status, content = NULL) {
   name <- sub("^[0-9]+ ", "", status_text(as.integer(status)))
@@ -213,15 +204,59 @@ openapi_methods <- c(
   "TRACE"
 )
 
-openapi_paths <- function(routes) {
+# Turn add_openapi() into two fixed responses, once every route is known.
+add_openapi_routes <- function(router) {
+  openapi <- router$openapi
+  if (is.null(openapi)) {
+    return(router)
+  }
   routes <- Filter(
     \(r) r$method %in% openapi_methods && !isFALSE(r$docs),
-    routes
+    router$routes
   )
   handlers <- unlist(lapply(routes, `[[`, "name"))
   paths <- empty_object
   for (r in routes) {
-    operation <- openapi_operation(r)
+    # What the route says about itself, then what describe_route() says.
+    type <- switch(
+      r$type,
+      channel = "text/event-stream",
+      fixed = header_type(r$handler$headers)
+    )
+    # The value of a fixed response stays out, because `layers` may protect it.
+    content <- if (!is.null(type)) {
+      set_names(list(empty_object), media_type(type))
+    }
+    status <- if (r$type == "fixed") r$handler$status else 200L
+    known <- list(
+      summary = if (!is.null(r$name)) {
+        words <- gsub("[_.]+", " ", r$name)
+        sprintf("%s%s", toupper(substr(words, 1, 1)), substring(words, 2))
+      },
+      tags = as.list(r$tag),
+      responses = if (r$type != "handler") {
+        set_names(list(describe_response(status, content)), status)
+      }
+    )
+    operation <- merge_values(known[lengths(known) > 0], unclass(r$docs))
+    parameters <- c(
+      lapply(path_params(r$path), \(name) {
+        list(
+          name = name,
+          `in` = "path",
+          required = TRUE,
+          schema = list(type = "string")
+        )
+      }),
+      operation$parameters
+    )
+    if (length(parameters) > 0) {
+      operation$parameters <- parameters
+    }
+    # An empty list would be an array.
+    if (length(operation) == 0) {
+      operation <- empty_object
+    }
     # An `operationId` must be unique.
     if (sum(handlers == r$name) == 1) {
       operation <- merge_values(list(operationId = r$name), operation)
@@ -229,57 +264,7 @@ openapi_paths <- function(routes) {
     path <- gsub("{*", "{", r$path, fixed = TRUE)
     paths[[path]][[tolower(r$method)]] <- operation
   }
-  paths
-}
-
-# What the route says about itself, then what describe_route() says.
-openapi_operation <- function(r) {
-  type <- switch(
-    r$type,
-    channel = "text/event-stream",
-    fixed = header_type(r$handler$headers)
-  )
-  # The value of a fixed response stays out, because `layers` may protect it.
-  content <- if (!is.null(type)) {
-    set_names(list(empty_object), media_type(type))
-  }
-  status <- if (r$type == "fixed") r$handler$status else 200L
-  known <- list(
-    summary = if (!is.null(r$name)) {
-      words <- gsub("[_.]+", " ", r$name)
-      sprintf("%s%s", toupper(substr(words, 1, 1)), substring(words, 2))
-    },
-    tags = as.list(r$tag),
-    responses = if (r$type != "handler") {
-      set_names(list(describe_response(status, content)), status)
-    }
-  )
-  operation <- merge_values(known[lengths(known) > 0], unclass(r$docs))
-  parameters <- c(
-    lapply(path_params(r$path), \(name) {
-      list(
-        name = name,
-        `in` = "path",
-        required = TRUE,
-        schema = list(type = "string")
-      )
-    }),
-    operation$parameters
-  )
-  if (length(parameters) > 0) {
-    operation$parameters <- parameters
-  }
-  # An empty list would be an array.
-  if (length(operation) > 0) operation else empty_object
-}
-
-# Turn add_openapi() into two fixed responses, once every route is known.
-add_openapi_routes <- function(router) {
-  openapi <- router$openapi
-  if (is.null(openapi)) {
-    return(router)
-  }
-  document <- c(openapi$fields, list(paths = openapi_paths(router$routes)))
+  document <- c(openapi$fields, list(paths = paths))
   json <- rawToChar(write_json(document))
   Encoding(json) <- "UTF-8"
   router <- route_get(
@@ -292,29 +277,13 @@ add_openapi_routes <- function(router) {
   if (is.null(openapi$page)) {
     return(router)
   }
-  route_get(
-    router,
-    openapi$page,
-    response(
-      scalar_page(openapi$title, json, openapi$page),
-      content_type = "text/html"
-    ),
-    layers = openapi$layers,
-    docs = FALSE
-  )
-}
-
-scalar_version <- "1.89.0"
-scalar_hash <- "sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRon0voFzu5RRIIc+3+XDsFp5zB"
-
-# The document is in the page, which adds the address it was opened at. So both
-# work behind a proxy that puts the app under another path.
-scalar_page <- function(title, json, path) {
-  title <- gsub("&", "&amp;", title, fixed = TRUE)
+  # The document is in the page, which adds the address it was opened at. So both
+  # work behind a proxy that puts the app under another path.
+  title <- gsub("&", "&amp;", openapi$title, fixed = TRUE)
   title <- gsub("<", "&lt;", title, fixed = TRUE)
   # Text such as `</script>` would end the script early.
   json <- gsub("<", "\\u003c", json, fixed = TRUE)
-  paste0(
+  page <- paste0(
     '<!doctype html>
 <html lang="en">
 <head>
@@ -336,7 +305,7 @@ scalar_page <- function(title, json, path) {
     json,
     ';
     const root = location.pathname.slice(0, -',
-    nchar(encodeURI(path)),
+    nchar(encodeURI(openapi$page)),
     ');
     api.servers ??= [{ url: location.origin + root }];
     Scalar.createApiReference("#docs", {
@@ -351,4 +320,14 @@ scalar_page <- function(title, json, path) {
 </body>
 </html>'
   )
+  route_get(
+    router,
+    openapi$page,
+    response(page, content_type = "text/html"),
+    layers = openapi$layers,
+    docs = FALSE
+  )
 }
+
+scalar_version <- "1.89.0"
+scalar_hash <- "sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRon0voFzu5RRIIc+3+XDsFp5zB"

@@ -194,67 +194,6 @@ prepare_json <- function(x, whole = x) {
   x
 }
 
-decode_body <- function(ptr, types) {
-  bytes <- ptr$body()
-  if (length(bytes) == 0) {
-    return(NULL)
-  }
-  content_type <- ptr$header("content-type") %||% ""
-  type <- media_type(content_type)
-  refuse <- function(text) abort_request(400L, sprintf("The body %s\n", text))
-  deserialize <- types[[type]]$deserialize
-  if (!is.null(deserialize)) {
-    tryCatch(deserialize(bytes), error = function(e) {
-      if (inherits(e, "doorbell_abort")) {
-        stop(e)
-      }
-      # The mistake may be in the function, not in the body.
-      message("doorbell: can't read ", type, ": ", conditionMessage(e))
-      refuse(paste("is not valid", type))
-    })
-  } else if (is_json_type(type)) {
-    if (nests_deeper(bytes, 500L)) {
-      refuse("nests too deeply")
-    }
-    tryCatch(
-      yyjsonr::read_json_raw(bytes),
-      error = \(e) refuse("is not valid JSON")
-    )
-  } else if (type == "application/x-www-form-urlencoded") {
-    tryCatch(parse_form_body(bytes), error = \(e) refuse("is not a valid form"))
-  } else if (type == "multipart/form-data") {
-    parts <- tryCatch(
-      parse_multipart(bytes, content_type),
-      error = \(e) refuse("is not a valid form")
-    )
-    values <- lapply(parts, function(part) {
-      if (is.null(part$filename)) {
-        return(decode_text(part$content))
-      }
-      list(
-        name = part$filename,
-        type = part$media_type %||% "application/octet-stream",
-        content = part$content
-      )
-    })
-    fields <- vapply(parts, `[[`, "", "field")
-    groups <- split(values, factor(fields, unique(fields)))
-    lapply(groups, function(group) {
-      if (all(vapply(group, is.character, NA))) {
-        unlist(group)
-      } else if (length(group) == 1) {
-        group[[1]]
-      } else {
-        group
-      }
-    })
-  } else if (startsWith(type, "text/")) {
-    decode_text(bytes)
-  } else {
-    bytes
-  }
-}
-
 decode_text <- function(bytes) {
   text <- if (any(bytes == 0)) NA else rawToChar(bytes)
   if (is.na(text) || !validUTF8(text)) {

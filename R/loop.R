@@ -116,8 +116,14 @@ session_handlers <- list(
 drain <- function(timeout = 0) {
   batch <- poll_events(timeout, batch_size)
   n <- 0L
-  # `batch` is empty at the end, unless someone interrupted R.
+  # The requests that R works on, and the current one.
+  reqs <- list()
+  i <- 0L
+  # Both are empty at the end, unless someone interrupted R.
   on.exit({
+    if (length(reqs) > 0) {
+      abandon_requests(reqs[i:length(reqs)])
+    }
     for (type in names(batch)) {
       if (type %in% c("dropped", "ws_close", "stream_close")) {
         each_event(batch[[type]], session_handlers[[type]])
@@ -135,12 +141,56 @@ drain <- function(timeout = 0) {
       n <- n + length(events)
       each_event(events, session_handlers[[type]])
     } else {
-      n <- n + length(events$req)
+      reqs <- events$req
+      i <- 0L
+      n <- n + length(reqs)
+      servers <- events$server
       if (type == "route") {
-        run_routes(events)
+        # `events` has one element per request in each field. One tryCatch() for
+        # all of them, where an error becomes that request's response.
+        route_ids <- events$route
+        server <- 0L
+        handler <- NULL
+        while (i < length(reqs)) {
+          tryCatch(
+            while (i < length(reqs)) {
+              i <- i + 1L
+              req <- reqs[[i]]
+              if (servers[[i]] != server) {
+                server <- servers[[i]]
+                key <- as.character(server)
+              }
+              routes <- .doorbell$servers[[key]]$routes
+              if (is.null(routes)) {
+                req$respond(server_stopped)
+              } else {
+                handler <- routes[[route_ids[[i]]]]
+                params <- events$params[[i]]
+                reply(req, handler$run(req, params), handler, params)
+              }
+            },
+            error = function(e) {
+              try(reply_error(reqs[[i]], e, handler, events$params[[i]]))
+            }
+          )
+        }
       } else {
-        run_app(events, type)
+        # For httpuv-style apps. `type` is the name of the app's handler.
+        each_event(
+          reqs,
+          function(req) {
+            i <<- i + 1L
+            server <- .doorbell$servers[[as.character(servers[[i]])]]
+            if (is.null(server)) {
+              send_response(req, server_stopped)
+            } else {
+              server[[type]](req)
+            }
+          },
+          function(req, error) send_response(req, error_response(error))
+        )
       }
+      reqs <- list()
     }
   }
   n
@@ -173,66 +223,6 @@ each_event <- function(
       error = function(e) recover(events[[i]], e)
     )
   }
-  invisible()
-}
-
-# Requests for httpuv-style apps. `type` names the app's handler.
-run_app <- function(events, type) {
-  i <- 0L
-  done <- FALSE
-  on.exit(if (!done) abandon_requests(events$req[i:length(events$req)]))
-  each_event(
-    events$req,
-    function(req) {
-      i <<- i + 1L
-      server <- .doorbell$servers[[as.character(events$server[[i]])]]
-      if (is.null(server)) {
-        send_response(req, server_stopped)
-      } else {
-        server[[type]](req)
-      }
-    },
-    function(req, error) send_response(req, error_response(error))
-  )
-  done <- TRUE
-}
-
-# The same loop for routes, where an error becomes that request's response.
-# `events` has one element per request in each field.
-run_routes <- function(events) {
-  reqs <- events$req
-  servers <- events$server
-  route_ids <- events$route
-  n <- length(reqs)
-  i <- 0L
-  server <- 0L
-  handler <- NULL
-  done <- FALSE
-  on.exit(if (!done) abandon_requests(reqs[i:n]))
-  while (i < n) {
-    tryCatch(
-      while (i < n) {
-        i <- i + 1L
-        req <- reqs[[i]]
-        if (servers[[i]] != server) {
-          server <- servers[[i]]
-          key <- as.character(server)
-        }
-        routes <- .doorbell$servers[[key]]$routes
-        if (is.null(routes)) {
-          req$respond(server_stopped)
-        } else {
-          handler <- routes[[route_ids[[i]]]]
-          params <- events$params[[i]]
-          reply(req, handler$run(req, params), handler, params)
-        }
-      },
-      error = function(e) {
-        try(reply_error(reqs[[i]], e, handler, events$params[[i]]))
-      }
-    )
-  }
-  done <- TRUE
   invisible()
 }
 

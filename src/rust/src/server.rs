@@ -1,42 +1,51 @@
-use std::convert::Infallible;
-use std::future::Future;
-use std::net::SocketAddr;
-use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::{
+    convert::Infallible,
+    future::Future,
+    net::SocketAddr,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use extendr_api::prelude::*;
 use http_body_util::BodyExt;
-use hyper::body::Incoming;
-
-use hyper::server::conn::http1;
 
 use bytes::{Bytes, BytesMut};
-use hyper::header::{HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, ORIGIN, UPGRADE};
-use hyper::http::request::Parts;
-use hyper::http::Extensions;
-use hyper::{HeaderMap, Method, Request, Response, StatusCode, Version};
-use hyper_util::rt::TokioIo;
-use hyper_util::service::TowerToHyperService;
-use tokio::io::{AsyncRead, AsyncWrite};
-use tokio::sync::{broadcast, oneshot};
+use hyper::{
+    body::Incoming,
+    header::{HeaderName, HeaderValue, ACCEPT, AUTHORIZATION, ORIGIN, UPGRADE},
+    http::{request::Parts, Extensions},
+    server::conn::http1,
+    HeaderMap, Method, Request, Response, StatusCode, Version,
+};
+use hyper_util::{rt::TokioIo, service::TowerToHyperService};
+use tokio::{
+    io::{AsyncRead, AsyncWrite},
+    sync::{broadcast, oneshot},
+};
 use tokio_util::sync::CancellationToken;
 use tower::ServiceBuilder;
-use tower_http::compression::predicate::{NotForContentType, Predicate, SizeAbove};
-use tower_http::compression::CompressionLayer;
-use tower_http::cors::{AllowHeaders, AllowMethods, AllowOrigin, CorsLayer, ExposeHeaders};
+use tower_http::{
+    compression::{
+        predicate::{NotForContentType, Predicate, SizeAbove},
+        CompressionLayer,
+    },
+    cors::{AllowHeaders, AllowMethods, AllowOrigin, CorsLayer, ExposeHeaders},
+};
 
-use crate::cache::{CachedResponse, RouteCache, HIT, MISS};
-use crate::error::{Error, Result};
-use crate::precompressed::accepts_gzip;
-use crate::queue::{self, Event};
-use crate::request::{DropGuard, Reply, RequestInner};
-use crate::response::{error_response, status_response, Body, ResponseSpec};
-use crate::router::{long_time, method_not_allowed, HttpRouter, Match, RouteTable, Target};
-use crate::runtime::{lock, runtime};
-use crate::sse;
-use crate::statics::{StaticConfig, StaticOptions, StaticPath, Statics};
-use crate::stream::Streaming;
-use crate::ws::{self, WsTarget};
+use crate::{
+    cache::{CachedResponse, RouteCache, HIT, MISS},
+    error::{Error, Result},
+    precompressed::accepts_gzip,
+    queue::{self, Event},
+    request::{DropGuard, Reply, RequestInner},
+    response::{error_response, status_response, Body, ResponseSpec},
+    router::{long_time, method_not_allowed, HttpRouter, Match, RouteTable, Target},
+    runtime::{lock, runtime},
+    sse,
+    statics::{StaticConfig, StaticOptions, StaticPath, Statics},
+    stream::Streaming,
+    ws::{self, WsTarget},
+};
 
 /// State shared by every connection of one server.
 pub struct ServerShared {
@@ -710,8 +719,10 @@ fn start_pipe(settings: Settings, name: &str, mask: i32) -> Result<HttpServer> {
     queue::events()?;
     // Replace a socket left by a previous run, but no other file and no socket
     // that a server still uses.
-    use std::os::unix::fs::{FileTypeExt, MetadataExt};
-    use std::path::Path;
+    use std::{
+        os::unix::fs::{FileTypeExt, MetadataExt},
+        path::Path,
+    };
     if std::fs::symlink_metadata(name).is_ok_and(|m| m.file_type().is_socket()) {
         match std::os::unix::net::UnixStream::connect(name) {
             Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {

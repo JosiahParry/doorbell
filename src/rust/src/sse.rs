@@ -1,23 +1,27 @@
 //! Server-sent events. R puts formatted events on a channel, and a tokio worker
 //! writes them, sends keep-alive comments, and tells R when the client leaves.
 
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::Duration;
+use std::{
+    sync::{
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
 
 use bytes::Bytes;
-use extendr_api::prelude::*;
-use extendr_api::Result;
+use extendr_api::{prelude::*, Result};
 use futures_util::stream;
 use http_body_util::{BodyExt, StreamBody};
 use hyper::body::Frame;
 use tokio::sync::{broadcast, mpsc};
 
-use crate::response::scalar_to_string;
-use crate::response::Body;
-use crate::runtime::runtime;
-use crate::stream::{self as rstream, CloseGuard};
-use crate::util::to_utf8;
+use crate::{
+    response::{scalar_to_string, Body},
+    runtime::runtime,
+    stream::{self as rstream, CloseGuard},
+    util::to_utf8,
+};
 
 /// Idle time before a keep-alive comment, so proxies keep the connection.
 const KEEPALIVE: Duration = Duration::from_secs(15);

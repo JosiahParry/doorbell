@@ -1,8 +1,7 @@
 //! Gzip for responses in memory. The first client that accepts gzip pays for the
 //! compression, and later ones reuse it.
 
-use std::io::Write;
-use std::sync::OnceLock;
+use std::{io::Write, sync::OnceLock};
 
 use bytes::Bytes;
 use hyper::header::{HeaderMap, HeaderValue, ACCEPT_ENCODING};

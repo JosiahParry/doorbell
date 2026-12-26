@@ -1,27 +1,33 @@
 //! Static files with httpuv's path rules. [`crate::filecache`] answers small
 //! files, and tower-http's `ServeFile` answers large files and range requests.
 
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, RwLock};
-use std::time::{Duration, SystemTime};
+use std::{
+    collections::HashMap,
+    path::{Path, PathBuf},
+    sync::{Arc, RwLock},
+    time::{Duration, SystemTime},
+};
 
 use extendr_api::prelude::*;
 use http_body_util::BodyExt;
-use hyper::header::{
-    HeaderName, HeaderValue, ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_TYPE, IF_MODIFIED_SINCE,
-    LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
+use hyper::{
+    header::{
+        HeaderName, HeaderValue, ACCEPT_RANGES, CONTENT_LENGTH, CONTENT_TYPE, IF_MODIFIED_SINCE,
+        LAST_MODIFIED, RANGE, TRANSFER_ENCODING,
+    },
+    http::request::Parts,
+    Method, Request, Response, StatusCode,
 };
-use hyper::http::request::Parts;
-use hyper::{Method, Request, Response, StatusCode};
 use tower::ServiceExt;
 use tower_http::services::ServeFile;
 
-use crate::error::{Error, Result};
-use crate::filecache::{self, CachedFile, Found};
-use crate::precompressed::gzip_headers;
-use crate::response::{check_headers, empty, full, status_response, Body, BodySpec, ResponseSpec};
-use crate::ws;
+use crate::{
+    error::{Error, Result},
+    filecache::{self, CachedFile, Found},
+    precompressed::gzip_headers,
+    response::{check_headers, empty, full, status_response, Body, BodySpec, ResponseSpec},
+    ws,
+};
 
 /// Options for a static path. `None` means "inherit the server default".
 #[derive(Clone, Default, Debug)]

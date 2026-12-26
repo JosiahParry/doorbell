@@ -4,16 +4,24 @@
 //! task writes one byte per burst of events to a socket, the "doorbell", that
 //! `later::later_fd()` watches.
 
-use std::sync::atomic::{fence, AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
-use std::time::Duration;
+use std::{
+    sync::{
+        atomic::{fence, AtomicBool, Ordering},
+        Arc, Mutex, OnceLock,
+    },
+    time::Duration,
+};
 
-use tokio::io::AsyncWriteExt;
-use tokio::sync::{mpsc, Notify};
+use tokio::{
+    io::AsyncWriteExt,
+    sync::{mpsc, Notify},
+};
 
-use crate::request::RequestInner;
-use crate::runtime::{lock, runtime};
-use crate::ws::WsConn;
+use crate::{
+    request::RequestInner,
+    runtime::{lock, runtime},
+    ws::WsConn,
+};
 
 pub enum Event {
     /// Headers arrived and the app wants to see them before the body.

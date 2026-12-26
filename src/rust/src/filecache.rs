@@ -1,18 +1,21 @@
 //! In-memory cache of small static files. A hit makes no file system calls. The
 //! first request after [`REVALIDATE`] checks the file for changes.
 
-use std::collections::HashMap;
-use std::ffi::OsStr;
-use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, RwLock};
-use std::time::{Duration, Instant, SystemTime};
+use std::{
+    collections::HashMap,
+    ffi::OsStr,
+    path::{Component, Path, PathBuf},
+    sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc, Mutex, OnceLock, RwLock,
+    },
+    time::{Duration, Instant, SystemTime},
+};
 
 use bytes::Bytes;
 use hyper::header::HeaderValue;
 
-use crate::precompressed::Gzipped;
-use crate::runtime::lock;
+use crate::{precompressed::Gzipped, runtime::lock};
 
 const REVALIDATE: Duration = Duration::from_secs(1);
 /// Files larger than this are always streamed from disk.

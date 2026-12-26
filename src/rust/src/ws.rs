@@ -1,26 +1,39 @@
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
-use std::time::Duration;
+use std::{
+    sync::{
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
 
 use bytes::Bytes;
 use extendr_api::prelude::*;
 use futures_util::{SinkExt, StreamExt};
-use hyper::body::Incoming;
-use hyper::header::{HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY, UPGRADE};
-use hyper::{HeaderMap, Request, Response, StatusCode};
+use hyper::{
+    body::Incoming,
+    header::{HeaderValue, CONNECTION, SEC_WEBSOCKET_ACCEPT, SEC_WEBSOCKET_KEY, UPGRADE},
+    HeaderMap, Request, Response, StatusCode,
+};
 use hyper_util::rt::TokioIo;
-use tokio::sync::mpsc;
-use tokio::time::{Instant, MissedTickBehavior};
-use tokio_tungstenite::tungstenite::handshake::derive_accept_key;
-use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
-use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Role, WebSocketConfig};
-use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::WebSocketStream;
+use tokio::{
+    sync::mpsc,
+    time::{Instant, MissedTickBehavior},
+};
+use tokio_tungstenite::{
+    tungstenite::{
+        handshake::derive_accept_key,
+        protocol::{frame::coding::CloseCode, CloseFrame, Role, WebSocketConfig},
+        Message,
+    },
+    WebSocketStream,
+};
 
-use crate::queue::{send, Event, WsPayload};
-use crate::request::{DropGuard, RequestInner};
-use crate::response::{empty, status_response, Body};
-use crate::server::ServerShared;
+use crate::{
+    queue::{send, Event, WsPayload},
+    request::{DropGuard, RequestInner},
+    response::{empty, status_response, Body},
+    server::ServerShared,
+};
 
 static NEXT_CONN: AtomicU64 = AtomicU64::new(1);
 

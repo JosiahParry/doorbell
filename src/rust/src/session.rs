@@ -2,8 +2,7 @@
 //! and a changed value doesn't decrypt.
 
 use cookie::{Cookie, CookieJar, Key};
-use extendr_api::prelude::*;
-use extendr_api::Result;
+use extendr_api::{prelude::*, Result};
 
 /// `Key::derive_from()` panics on a shorter one.
 const MIN_KEY_BYTES: usize = 32;

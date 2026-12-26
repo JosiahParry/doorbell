@@ -1,20 +1,25 @@
-use std::collections::HashMap;
-use std::net::SocketAddr;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::{
+    collections::HashMap,
+    net::SocketAddr,
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc, Mutex,
+    },
+    time::Instant,
+};
 
 use bytes::Bytes;
-use extendr_api::prelude::*;
-use extendr_api::Result;
+use extendr_api::{prelude::*, Result};
 use hyper::{HeaderMap, Method};
 use tokio::sync::oneshot;
 
-use crate::queue::{self, Event};
-use crate::response::{BodySpec, ResponseSpec};
-use crate::runtime::lock;
-use crate::sse::{self, SseStream};
-use crate::stream::{self, ResponseStream};
+use crate::{
+    queue::{self, Event},
+    response::{BodySpec, ResponseSpec},
+    runtime::lock,
+    sse::{self, SseStream},
+    stream::{self, ResponseStream},
+};
 
 /// What R decided to do with a request.
 pub enum Reply {

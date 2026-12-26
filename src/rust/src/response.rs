@@ -4,14 +4,18 @@ use bytes::Bytes;
 use extendr_api::prelude::*;
 use futures_util::StreamExt;
 use http_body_util::{combinators::UnsyncBoxBody, BodyExt, Empty, Full, StreamBody};
-use hyper::body::Frame;
-use hyper::header::{HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE};
-use hyper::{Response, StatusCode};
+use hyper::{
+    body::Frame,
+    header::{HeaderName, HeaderValue, CONTENT_LENGTH, CONTENT_TYPE},
+    Response, StatusCode,
+};
 use tokio_util::io::ReaderStream;
 
-use crate::error::{Error, Result};
-use crate::stream::Streaming;
-use crate::util::to_utf8;
+use crate::{
+    error::{Error, Result},
+    stream::Streaming,
+    util::to_utf8,
+};
 
 pub type Body = UnsyncBoxBody<Bytes, std::io::Error>;
 

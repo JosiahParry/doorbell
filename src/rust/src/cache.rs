@@ -1,19 +1,20 @@
 //! Response caches for routes. moka makes concurrent misses for one key wait
 //! for a single call to R.
 
-use std::sync::Arc;
-use std::time::Duration;
-
-use bytes::Bytes;
-use hyper::header::{
-    HeaderName, HeaderValue, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE,
-    SET_COOKIE, VARY,
+use crate::{
+    precompressed::{gzip_headers, Gzipped},
+    response::{empty, full, header_value, Body, BodySpec, ResponseSpec},
 };
-use hyper::{Response, StatusCode};
+use bytes::Bytes;
+use hyper::{
+    header::{
+        HeaderName, HeaderValue, CACHE_CONTROL, CONTENT_ENCODING, CONTENT_LENGTH, CONTENT_TYPE,
+        SET_COOKIE, VARY,
+    },
+    Response, StatusCode,
+};
 use moka::future::Cache;
-
-use crate::precompressed::{gzip_headers, Gzipped};
-use crate::response::{empty, full, header_value, Body, BodySpec, ResponseSpec};
+use std::{sync::Arc, time::Duration};
 
 pub const HIT: Option<&str> = Some("HIT");
 pub const MISS: Option<&str> = Some("MISS");
@@ -65,9 +66,11 @@ impl CachedResponse {
             .find(|(n, _)| n == CONTENT_TYPE)
             .and_then(|(_, v)| v.to_str().ok())
             .map(str::to_string);
+
         let encoded = headers
             .iter()
             .any(|(n, v)| n == CONTENT_ENCODING && v != "identity");
+
         Some(CachedResponse {
             status,
             headers,

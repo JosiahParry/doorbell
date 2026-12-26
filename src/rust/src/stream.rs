@@ -1,20 +1,23 @@
 //! Streamed responses. R puts chunks on a channel, and a tokio worker sends them
 //! and tells R when the client leaves.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+    Arc,
+};
 
 use bytes::Bytes;
-use extendr_api::prelude::*;
-use extendr_api::Result;
+use extendr_api::{prelude::*, Result};
 use futures_util::stream;
 use http_body_util::{BodyExt, StreamBody};
 use hyper::body::Frame;
 use tokio::sync::mpsc;
 
-use crate::queue::{self, Event};
-use crate::response::Body;
-use crate::util::to_utf8;
+use crate::{
+    queue::{self, Event},
+    response::Body,
+    util::to_utf8,
+};
 
 static NEXT_STREAM: AtomicU64 = AtomicU64::new(1);
 

@@ -3,12 +3,13 @@
 
 use std::sync::Arc;
 
-use extendr_api::prelude::*;
-use extendr_api::Result;
+use extendr_api::{prelude::*, Result};
 
-use crate::queue::{Event, WsPayload};
-use crate::request::{HttpRequest, RequestInner};
-use crate::ws::WsHandle;
+use crate::{
+    queue::{Event, WsPayload},
+    request::{HttpRequest, RequestInner},
+    ws::WsHandle,
+};
 
 /// Requests have one element per request in each field: under load, a list per
 /// request costs more than answering it.

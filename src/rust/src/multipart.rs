@@ -1,7 +1,6 @@
 //! `multipart/form-data` bodies, which browsers send for forms with files.
 
-use extendr_api::prelude::*;
-use extendr_api::Result;
+use extendr_api::{prelude::*, Result};
 use memchr::memmem;
 
 #[derive(Debug, Default, PartialEq)]

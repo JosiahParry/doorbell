@@ -1,23 +1,23 @@
 //! Matches requests to routes on tokio workers, so 404, 405 and fixed responses
 //! never call R.
 
-use std::borrow::Cow;
-use std::collections::HashMap;
-use std::sync::Arc;
-use std::time::Duration;
+use std::{borrow::Cow, collections::HashMap, sync::Arc, time::Duration};
 
 use bytes::Bytes;
-use extendr_api::prelude::*;
-use extendr_api::Result;
-use hyper::header::{HeaderValue, ALLOW};
-use hyper::{Method, Response};
+use extendr_api::{prelude::*, Result};
+use hyper::{
+    header::{HeaderValue, ALLOW},
+    Method, Response,
+};
 use percent_encoding::{percent_decode_str, percent_encode, AsciiSet, CONTROLS};
 use tokio::sync::broadcast;
 
-use crate::cache::{route_cache, CachedResponse, RouteCache};
-use crate::error::Error;
-use crate::response::{status_response, Body, ResponseSpec};
-use crate::sse::SseChannel;
+use crate::{
+    cache::{route_cache, CachedResponse, RouteCache},
+    error::Error,
+    response::{status_response, Body, ResponseSpec},
+    sse::SseChannel,
+};
 
 #[derive(Clone)]
 pub enum Target {

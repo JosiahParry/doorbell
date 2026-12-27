@@ -111,8 +111,12 @@ fn drop_nul(json: Raw) -> Raw {
 /// @noRd
 #[extendr]
 fn nests_deeper(json: Raw, limit: i32) -> bool {
+    is_nested_deeper(json.as_slice(), limit)
+}
+
+pub fn is_nested_deeper(json: &[u8], limit: i32) -> bool {
     let (mut depth, mut quoted, mut escaped) = (0, false, false);
-    for byte in json.as_slice() {
+    for byte in json {
         match byte {
             _ if escaped => escaped = false,
             b'\\' => escaped = quoted,

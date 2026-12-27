@@ -3,7 +3,7 @@ TARGET = @WINDOWS_TARGET@
 TARGET_DIR = ./rust/target
 LIBDIR = $(TARGET_DIR)/$(TARGET)/@LIBDIR@
 STATLIB = $(LIBDIR)/libdoorbell.a
-PKG_LIBS = -L$(LIBDIR) -ldoorbell -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
+PKG_LIBS = -L$(LIBDIR) -ldoorbell -lws2_32 -lcrypt32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 
 all: $(SHLIB) wrappers rust_clean
 

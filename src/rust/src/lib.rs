@@ -15,6 +15,7 @@ mod filecache;
 mod multipart;
 mod precompressed;
 mod queue;
+mod reader;
 mod request;
 mod response;
 mod router;
@@ -121,6 +122,7 @@ extendr_module! {
     fn poll_events;
     fn doorbell_fd;
     use multipart;
+    use reader;
     use request;
     use router;
     use server;

@@ -18,7 +18,8 @@ arm_doorbell <- function() {
   is_quiet <- length(.doorbell$servers) == 0 &&
     length(.doorbell$ws) == 0 &&
     length(.doorbell$streams) == 0 &&
-    length(.doorbell$chunks) == 0
+    length(.doorbell$chunks) == 0 &&
+    length(.doorbell$readers) == 0
   if (.doorbell$is_armed || is_quiet) {
     return(invisible())
   }
@@ -127,6 +128,22 @@ session_handlers <- list(
     } else {
       waiting$resolve(ev$data)
     }
+  },
+
+  incoming = function(ev) {
+    reader <- .doorbell$readers[[ev$reader]]
+    if (!is.null(reader)) {
+      read_batch(reader, reader$ptr$take(batch_size), 0L)
+    }
+  },
+
+  reader_problem = function(ev) {
+    if (!is.null(.doorbell$readers[[ev$reader]])) {
+      message("doorbell: ", ev$text)
+      if (ev$is_over) {
+        rm(list = ev$reader, envir = .doorbell$readers)
+      }
+    }
   }
 )
 
@@ -146,11 +163,22 @@ drain <- function(timeout = 0) {
     for (type in names(batch)) {
       if (
         type %in%
-          c("dropped", "ws_close", "stream_room", "stream_close", "chunk")
+          c(
+            "dropped",
+            "ws_close",
+            "stream_room",
+            "stream_close",
+            "chunk",
+            "reader_problem"
+          )
       ) {
         each_event(batch[[type]], session_handlers[[type]])
       } else if (type == "ws_open") {
         each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))
+      } else if (type == "incoming") {
+        # Your code runs for these events, so not before R is idle again.
+        events <- batch[[type]]
+        later::later(\() each_event(events, session_handlers$incoming))
       } else if (type != "ws_message") {
         abandon_requests(batch[[type]]$req)
       }

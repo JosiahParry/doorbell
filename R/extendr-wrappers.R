@@ -85,6 +85,45 @@ decode_uri_component <- function(value) .Call(wrap__decode_uri_component, value)
 #' @export
 ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 
+#' Reads events until R closes it.
+#' @noRd
+#'
+#' @section Methods:
+#'\subsection{Method `new`}{
+#'Subscribe to `url`. `names` and `values` are the request's headers.
+#'}
+#'
+#'\subsection{Method `take`}{
+#'Take up to `max` events.
+#'}
+#'
+#'\subsection{Method `finish_batch`}{
+#'R is done with a batch. If more events wait, they come after the requests
+#'that arrived in the meantime.
+#'}
+#'
+#'\subsection{Method `close`}{
+#'Close the connection.
+#'}
+#'
+EventReader <- new.env(parent = emptyenv())
+
+EventReader$new <- function(url, names, values) .Call(wrap__EventReader__new, url, names, values)
+
+EventReader$id <- function() .Call(wrap__EventReader__id, self)
+
+EventReader$take <- function(max) .Call(wrap__EventReader__take, self, max)
+
+EventReader$finish_batch <- function() .Call(wrap__EventReader__finish_batch, self)
+
+EventReader$close <- function() .Call(wrap__EventReader__close, self)
+
+#' @export
+`$.EventReader` <- function (self, name) { func <- EventReader[[name]]; environment(func) <- environment(); func }
+
+#' @export
+`[[.EventReader` <- `$.EventReader`
+
 #' An HTTP request as seen from R. Nothing is copied into R until the app asks.
 #' @noRd
 #'
@@ -355,6 +394,10 @@ SseStream$is_open <- function() .Call(wrap__SseStream__is_open, self)
 #'Send an event to every subscriber. Returns how many are subscribed.
 #'}
 #'
+#'\subsection{Method `read`}{
+#'Read the events in this R process, without a server in between.
+#'}
+#'
 SseChannel <- new.env(parent = emptyenv())
 
 SseChannel$new <- function(capacity = 256) .Call(wrap__SseChannel__new, capacity)
@@ -362,6 +405,8 @@ SseChannel$new <- function(capacity = 256) .Call(wrap__SseChannel__new, capacity
 SseChannel$publish <- function(data, event = NULL, id = NULL) .Call(wrap__SseChannel__publish, self, data, event, id)
 
 SseChannel$subscribers <- function() .Call(wrap__SseChannel__subscribers, self)
+
+SseChannel$read <- function() .Call(wrap__SseChannel__read, self)
 
 #' @export
 `$.SseChannel` <- function (self, name) { func <- SseChannel[[name]]; environment(func) <- environment(); func }

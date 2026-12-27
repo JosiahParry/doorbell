@@ -69,6 +69,18 @@ struct StreamCloseEvent {
     stream: String,
 }
 
+#[derive(IntoList)]
+struct IncomingEvent {
+    reader: String,
+}
+
+#[derive(IntoList)]
+struct ReaderProblemEvent {
+    reader: String,
+    text: String,
+    is_over: bool,
+}
+
 /// `data` is `NULL` after the last chunk, and when `failed`.
 #[derive(IntoList)]
 struct ChunkEvent {
@@ -122,6 +134,8 @@ impl TryFrom<Vec<Event>> for Batch {
         let mut stream_room = Vec::new();
         let mut stream_close = Vec::new();
         let mut chunks = Vec::new();
+        let mut incoming = Vec::new();
+        let mut reader_problem = Vec::new();
 
         for ev in events {
             // The client of a read-only request left before R started on it.
@@ -200,6 +214,18 @@ impl TryFrom<Vec<Event>> for Batch {
                         _ => ().into(),
                     },
                 })),
+                Event::Incoming { reader } => incoming.push(Robj::from(IncomingEvent {
+                    reader: reader.to_string(),
+                })),
+                Event::ReaderProblem {
+                    reader,
+                    text,
+                    is_over,
+                } => reader_problem.push(Robj::from(ReaderProblemEvent {
+                    reader: reader.to_string(),
+                    text,
+                    is_over,
+                })),
                 Event::StreamRoom { stream } => stream_room.push(Robj::from(StreamRoomEvent {
                     stream: stream.to_string(),
                 })),
@@ -235,6 +261,8 @@ impl TryFrom<Vec<Event>> for Batch {
             ("stream_room", group(stream_room)),
             ("stream_close", group(stream_close)),
             ("chunk", group(chunks)),
+            ("incoming", group(incoming)),
+            ("reader_problem", group(reader_problem)),
         ];
         Ok(Batch(List::from_pairs(
             types

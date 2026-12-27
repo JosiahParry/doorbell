@@ -28,6 +28,7 @@
 .doorbell$ws <- new.env(parent = emptyenv())
 .doorbell$streams <- new.env(parent = emptyenv())
 .doorbell$chunks <- new.env(parent = emptyenv())
+.doorbell$readers <- new.env(parent = emptyenv())
 .doorbell$next_id <- 0L
 .doorbell$is_armed <- FALSE
 .doorbell$paused <- FALSE

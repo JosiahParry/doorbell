@@ -70,6 +70,13 @@ cfg <- if (is_debug) "debug" else "release"
   ""
 )
 
+# The certificates in the macOS keychain.
+.frameworks <- if (Sys.info()[["sysname"]] == "Darwin" && !is_wasm) {
+  "-framework Security -framework CoreFoundation"
+} else {
+  ""
+}
+
 # read in the Makevars.in file checking
 is_windows <- .Platform[["OS.type"]] == "windows"
 .windows_target <- if (grepl("aarch", R.version$platform)) {
@@ -112,7 +119,8 @@ new_txt <- gsub("@CRAN_FLAGS@", .cran_flags, mv_txt) |>
   gsub("@CLEAN_TARGET@", .clean_targets, x = _) |>
   gsub("@LIBDIR@", .libdir, x = _) |>
   gsub("@TARGET@", .target, x = _) |>
-  gsub("@PANIC_EXPORTS@", .panic_exports, x = _)
+  gsub("@PANIC_EXPORTS@", .panic_exports, x = _) |>
+  gsub("@FRAMEWORKS@", .frameworks, x = _)
 
 message("Writing `", mv_ofp, "`.")
 con <- file(mv_ofp, open = "wb")

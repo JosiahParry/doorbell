@@ -71,6 +71,16 @@ pub enum Event {
     StreamRoom {
         stream: u64,
     },
+    /// A reader has events for R to take.
+    Incoming {
+        reader: u64,
+    },
+    /// A reader can't connect. It gives up if `is_over`.
+    ReaderProblem {
+        reader: u64,
+        text: String,
+        is_over: bool,
+    },
     /// A streamed or SSE response ended (client left, or R closed it).
     StreamClose {
         server: i32,

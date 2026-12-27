@@ -106,6 +106,7 @@ reference:
       - stream_response
       - stream_events
       - event_channel
+      - read_events
 
   - title: Run other frameworks
     contents:

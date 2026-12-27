@@ -1,14 +1,24 @@
 //! Server-sent events. R puts formatted events on a channel, and a tokio worker
 //! writes them, sends keep-alive comments, and tells R when the client leaves.
 
-use std::time::Duration;
+use std::{
+    sync::{Arc, Mutex, Weak},
+    time::Duration,
+};
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
 use hyper::body::Frame;
 use tokio::sync::{broadcast, mpsc};
 
-use crate::{response::scalar_to_string, runtime::runtime, stream::Outbox, util::to_utf8};
+use crate::{
+    queue,
+    reader::{EventReader, Inbox, Message},
+    response::scalar_to_string,
+    runtime::{lock, runtime},
+    stream::Outbox,
+    util::to_utf8,
+};
 
 /// Idle time before a keep-alive comment, so proxies keep the connection.
 pub const KEEPALIVE: Duration = Duration::from_secs(15);
@@ -145,6 +155,8 @@ pub struct SseChannel {
     /// Events from R, broadcast in order by one tokio task so `publish()`
     /// never wakes subscribers on R's thread.
     outbox: mpsc::UnboundedSender<Bytes>,
+    /// Readers in this R process.
+    readers: Mutex<Vec<Weak<Inbox>>>,
 }
 
 #[extendr]
@@ -166,7 +178,11 @@ impl SseChannel {
                     let _ = fanout.send(event);
                 }
             });
-        Ok(SseChannel { tx, outbox })
+        Ok(SseChannel {
+            tx,
+            outbox,
+            readers: Mutex::default(),
+        })
     }
 
     /// Send an event to every subscriber. Returns how many are subscribed.
@@ -176,17 +192,30 @@ impl SseChannel {
         #[extendr(default = "NULL")] event: Robj,
         #[extendr(default = "NULL")] id: Robj,
     ) -> Result<i32> {
-        let _ = self.outbox.send(format_event(
-            &data_text(&data)?,
-            scalar_to_string(&event).as_deref(),
-            scalar_to_string(&id).as_deref(),
-            None,
-        ));
-        Ok(i32::try_from(self.tx.receiver_count()).unwrap_or(i32::MAX))
+        let data = data_text(&data)?;
+        let event = scalar_to_string(&event);
+        let id = scalar_to_string(&id);
+        let bytes = format_event(&data, event.as_deref(), id.as_deref(), None);
+        let _ = self.outbox.send(bytes);
+        for reader in lock(&self.readers).iter().filter_map(Weak::upgrade) {
+            reader.push(Message::new(event.as_deref(), data.clone(), id.clone()));
+        }
+        Ok(self.subscribers())
     }
 
     fn subscribers(&self) -> i32 {
-        i32::try_from(self.tx.receiver_count()).unwrap_or(i32::MAX)
+        let mut readers = lock(&self.readers);
+        readers.retain(|reader| reader.strong_count() > 0);
+        i32::try_from(self.tx.receiver_count() + readers.len()).unwrap_or(i32::MAX)
+    }
+
+    /// Read the events in this R process, without a server in between.
+    fn read(&self) -> Result<EventReader> {
+        // R waits for events on this channel.
+        queue::events().map_err(|e| Error::Other(e.to_string()))?;
+        let inbox = Arc::new(Inbox::default());
+        lock(&self.readers).push(Arc::downgrade(&inbox));
+        Ok(inbox.into())
     }
 }
 

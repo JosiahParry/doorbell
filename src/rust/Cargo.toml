@@ -12,9 +12,11 @@ name = 'doorbell'
 [dependencies]
 extendr-api = { git = 'https://github.com/extendr/extendr' }
 tokio = { version = '1', features = ['rt-multi-thread', 'net', 'sync', 'fs', 'io-util', 'macros', 'time'] }
-tokio-util = { version = '0.7', features = ['io'] }
-hyper = { version = '1', features = ['server', 'http1'] }
-hyper-util = { version = '0.1', features = ['tokio', 'service'] }
+tokio-util = { version = '0.7', features = ['io', 'codec'] }
+hyper = { version = '1', features = ['server', 'client', 'http1'] }
+hyper-util = { version = '0.1', features = ['tokio', 'service', 'client-legacy', 'http1'] }
+hyper-rustls = { version = '0.27', default-features = false, features = ['http1', 'ring', 'tls12', 'rustls-platform-verifier'] }
+rustls = { version = '0.23', default-features = false, features = ['ring', 'std', 'tls12'] }
 http-body-util = '0.1'
 bytes = '1'
 futures-util = { version = '0.3', default-features = false, features = ['sink', 'std'] }
@@ -26,6 +28,8 @@ httpdate = '1'
 constant_time_eq = '0.4'
 matchit = '0.8'
 memchr = '2'
+serde = { version = '1', default-features = false }
+serde_json = { version = '1', default-features = false, features = ['std'] }
 moka = { version = '0.12', features = ['future'] }
 tower = { version = '0.5', features = ['util'] }
 tower-http = { version = '0.6', features = ['fs', 'compression-gzip', 'cors'] }

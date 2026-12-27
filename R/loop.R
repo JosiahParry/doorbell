@@ -181,7 +181,7 @@ drain <- function(timeout = 0) {
     if (!is_done) {
       suspendInterrupts({
         if (i > 0) {
-          reqs[[i]]$respond(interrupted)
+          reqs[[i]]$respond(unavailable)
         }
         if (i < length(reqs)) {
           left <- lapply(events, `[`, seq_along(reqs) > i)
@@ -231,7 +231,7 @@ drain <- function(timeout = 0) {
               }
               routes <- .doorbell$servers[[key]]$routes
               if (is.null(routes)) {
-                req$respond(server_stopped)
+                req$respond(unavailable)
               } else {
                 handler <- routes[[route_ids[[i]]]]
                 params <- events$params[[i]]
@@ -251,7 +251,7 @@ drain <- function(timeout = 0) {
             i <<- i + 1L
             server <- .doorbell$servers[[as.character(servers[[i]])]]
             if (is.null(server)) {
-              send_response(req, server_stopped)
+              send_response(req, unavailable)
             } else {
               server[[type]](req)
             }
@@ -267,9 +267,7 @@ drain <- function(timeout = 0) {
   n
 }
 
-interrupted <- list(status = 503L, body = "503 Service Unavailable\n")
-
-server_stopped <- list(status = 503L, body = "503 Service Unavailable\n")
+unavailable <- list(status = 503L, body = "503 Service Unavailable\n")
 
 # One tryCatch per type, not per event: after an error, resume with the next.
 # After an interrupt, `keep` receives the events that are left.

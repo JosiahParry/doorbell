@@ -64,6 +64,14 @@ struct StreamCloseEvent {
     stream: String,
 }
 
+/// `data` is `NULL` after the last chunk, and when `failed`.
+#[derive(IntoList)]
+struct ChunkEvent {
+    id: String,
+    failed: bool,
+    data: Robj,
+}
+
 /// One batch of events, grouped by type. R handles the types in list
 /// order, which keeps causal order: headers before their request, and a
 /// WebSocket's open before its messages before its close.
@@ -107,6 +115,7 @@ impl TryFrom<Vec<Event>> for Batch {
         let mut ws_message = Vec::new();
         let mut ws_close = Vec::new();
         let mut stream_close = Vec::new();
+        let mut chunks = Vec::new();
 
         for ev in events {
             // The client of a read-only request left before R started on it.
@@ -177,6 +186,14 @@ impl TryFrom<Vec<Event>> for Batch {
                     server,
                     conn: conn.to_string(),
                 })),
+                Event::Chunk { id, chunk } => chunks.push(Robj::from(ChunkEvent {
+                    id: id.to_string(),
+                    failed: chunk.is_none(),
+                    data: match chunk {
+                        Some(bytes) if !bytes.is_empty() => Raw::from_bytes(&bytes).into(),
+                        _ => ().into(),
+                    },
+                })),
                 Event::StreamClose { server, stream } => {
                     stream_close.push(Robj::from(StreamCloseEvent {
                         server,
@@ -207,6 +224,7 @@ impl TryFrom<Vec<Event>> for Batch {
             ("ws_message", group(ws_message)),
             ("ws_close", group(ws_close)),
             ("stream_close", group(stream_close)),
+            ("chunk", group(chunks)),
         ];
         Ok(Batch(List::from_pairs(
             types

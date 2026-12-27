@@ -54,6 +54,8 @@ pub struct RequestInner {
     /// alive long after, and its GC cannot see how large the body is.
     body: Mutex<Bytes>,
     pub reply: Mutex<Option<oneshot::Sender<Reply>>>,
+    /// Where R asks for the body of a `stream_request()` handler.
+    pub pulls: Mutex<Option<mpsc::UnboundedSender<Pull>>>,
 }
 
 impl RequestInner {
@@ -91,6 +93,7 @@ impl RequestInner {
             peer,
             body: Mutex::new(Bytes::new()),
             reply: Mutex::new(None),
+            pulls: Mutex::new(None),
         }
     }
 
@@ -162,6 +165,23 @@ impl RequestInner {
 #[extendr]
 pub struct HttpRequest {
     pub(crate) inner: Arc<RequestInner>,
+}
+
+/// R waits for a piece of the body. Every pull gets an answer, also one that nobody
+/// reads because the client left or the server stopped.
+pub struct Pull {
+    id: u64,
+    /// `None` is a failure, and empty bytes are the end of the body.
+    pub chunk: Option<Bytes>,
+}
+
+impl Drop for Pull {
+    fn drop(&mut self) {
+        queue::send(Event::Chunk {
+            id: self.id,
+            chunk: self.chunk.take(),
+        });
+    }
 }
 
 /// Tells R to forget a request that `onHeaders` has seen, unless the rest of
@@ -320,6 +340,16 @@ impl HttpRequest {
             .filter(|(_, value)| !value.contains('\0'))
             .collect();
         named_list(pairs)
+    }
+
+    /// Ask for the next piece of the body. The answer is an event with this id.
+    fn next_chunk(&self) -> String {
+        let id = stream::next_id();
+        let pull = Pull { id, chunk: None };
+        if let Some(tx) = &*lock(&self.inner.pulls) {
+            let _ = tx.send(pull);
+        }
+        id.to_string()
     }
 
     /// The request body as a raw vector.

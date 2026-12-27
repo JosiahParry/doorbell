@@ -18,11 +18,12 @@ deregister_server <- function(id) {
 }
 
 # After the last server stops, its connections still have to run their close
-# callbacks.
+# callbacks, and promises from `next_chunk()` still have to reject.
 is_quiet <- function() {
   length(.doorbell$servers) == 0 &&
     length(.doorbell$ws) == 0 &&
-    length(.doorbell$streams) == 0
+    length(.doorbell$streams) == 0 &&
+    length(.doorbell$chunks) == 0
 }
 
 arm_doorbell <- function() {
@@ -108,6 +109,19 @@ session_handlers <- list(
     for (callback in stream$close_callbacks()) {
       try(callback())
     }
+  },
+
+  # The answer to `next_chunk()`.
+  chunk = function(ev) {
+    waiting <- .doorbell$chunks[[ev$id]]
+    rm(list = ev$id, envir = .doorbell$chunks)
+    if (ev$failed) {
+      waiting$reject(simpleError(
+        "The request ended before its whole body arrived."
+      ))
+    } else {
+      waiting$resolve(ev$data)
+    }
   }
 )
 
@@ -125,7 +139,7 @@ drain <- function(timeout = 0) {
       abandon_requests(reqs[i:length(reqs)])
     }
     for (type in names(batch)) {
-      if (type %in% c("dropped", "ws_close", "stream_close")) {
+      if (type %in% c("dropped", "ws_close", "stream_close", "chunk")) {
         each_event(batch[[type]], session_handlers[[type]])
       } else if (type == "ws_open") {
         each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))

@@ -149,9 +149,14 @@ RouterServer <- R6Class(
           direct <- new_function(pairlist2(ptr = , params = ), call_f, scope)
           list(run = run, direct = direct)
         }
+        is_streamed <- inherits(r$handler, "doorbell_stream_request")
         handler <- switch(
           r$type,
-          handler = compile(r$handler, "The handler for"),
+          handler = compile(
+            r$handler,
+            "The handler for",
+            if (is_streamed) "stream"
+          ),
           socket = compile(r$handler, "The handler for", "ws")
         )
         layers <- lapply(
@@ -166,7 +171,25 @@ RouterServer <- R6Class(
         request <- function(ptr, params) new_request(ptr, params, route)
 
         # What to do once the layers let the request through.
-        finish <- if (r$type == "handler") handler$run else \(req) proceed
+        finish <- if (is_streamed) {
+          function(req) {
+            handler$run(
+              req,
+              list(next_chunk = function() {
+                promises::promise(function(resolve, reject) {
+                  id <- req$.ptr$next_chunk()
+                  waiting <- list(resolve = resolve, reject = reject)
+                  assign(id, waiting, envir = .doorbell$chunks)
+                  arm_doorbell()
+                })
+              })
+            )
+          }
+        } else if (r$type == "handler") {
+          handler$run
+        } else {
+          \(req) proceed
+        }
         is_page <- !is.null(wrap_page) &&
           identical(r$method, "GET") &&
           is.null(r$cache) &&
@@ -186,7 +209,7 @@ RouterServer <- R6Class(
           )
         }
 
-        run <- if (length(layers) > 0) {
+        run <- if (length(layers) > 0 || is_streamed) {
           \(ptr, params) run_layers(layers, request(ptr, params), finish)
         } else if (is_page) {
           function(ptr, params) {
@@ -254,7 +277,8 @@ RouterServer <- R6Class(
             r$path,
             add_handler(r, router, wrap_page),
             r$cache %||% 0,
-            max_bytes
+            max_bytes,
+            inherits(r$handler, "doorbell_stream_request")
           )
         )
       }
@@ -276,7 +300,10 @@ RouterServer <- R6Class(
           path = "/",
           handler = router$fallback
         )
-        table$fallback(add_handler(fallback, router))
+        table$fallback(
+          add_handler(fallback, router),
+          inherits(router$fallback, "doorbell_stream_request")
+        )
       }
       withCallingHandlers(
         private$launch_handlers(

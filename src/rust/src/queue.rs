@@ -62,6 +62,11 @@ pub enum Event {
         server: i32,
         conn: u64,
     },
+    /// The answer to a [`Pull`](crate::request::Pull) with the same `id`.
+    Chunk {
+        id: u64,
+        chunk: Option<bytes::Bytes>,
+    },
     /// A streamed or SSE response ended (client left, or R closed it).
     StreamClose {
         server: i32,

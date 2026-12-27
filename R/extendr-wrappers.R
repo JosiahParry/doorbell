@@ -118,6 +118,10 @@ ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 #'The cookies the client sent, as a named list.
 #'}
 #'
+#'\subsection{Method `next_chunk`}{
+#'Ask for the next piece of the body. The answer is an event with this id.
+#'}
+#'
 #'\subsection{Method `body`}{
 #'The request body as a raw vector.
 #'}
@@ -172,6 +176,8 @@ HttpRequest$query_params <- function() .Call(wrap__HttpRequest__query_params, se
 
 HttpRequest$cookies <- function() .Call(wrap__HttpRequest__cookies, self)
 
+HttpRequest$next_chunk <- function() .Call(wrap__HttpRequest__next_chunk, self)
+
 HttpRequest$body <- function() .Call(wrap__HttpRequest__body, self)
 
 HttpRequest$body_length <- function() .Call(wrap__HttpRequest__body_length, self)
@@ -216,7 +222,8 @@ HttpRequest$proceed <- function() .Call(wrap__HttpRequest__proceed, self)
 #'\subsection{Method `handler`}{
 #'Route `method path` to R handler number `id`. With `cache_ttl > 0`,
 #'successful responses are cached for that many seconds, keyed by path
-#'and query string, in at most `cache_max_bytes`.
+#'and query string, in at most `cache_max_bytes`. If `streams`, R reads the
+#'body in chunks.
 #'}
 #'
 #'\subsection{Method `fixed`}{
@@ -240,13 +247,13 @@ HttpRouter$channel <- function(method, path, channel, gate = 0L) .Call(wrap__Htt
 
 HttpRouter$pass <- function(method, path, cache_ttl, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__pass, self, method, path, cache_ttl, cache_max_bytes)
 
-HttpRouter$handler <- function(method, path, id, cache_ttl = 0, cache_max_bytes = 67108864) .Call(wrap__HttpRouter__handler, self, method, path, id, cache_ttl, cache_max_bytes)
+HttpRouter$handler <- function(method, path, id, cache_ttl = 0, cache_max_bytes = 67108864, streams = FALSE) .Call(wrap__HttpRouter__handler, self, method, path, id, cache_ttl, cache_max_bytes, streams)
 
 HttpRouter$fixed <- function(method, path, response) .Call(wrap__HttpRouter__fixed, self, method, path, response)
 
 HttpRouter$socket <- function(path, id, origins, gated) .Call(wrap__HttpRouter__socket, self, path, id, origins, gated)
 
-HttpRouter$fallback <- function(id) .Call(wrap__HttpRouter__fallback, self, id)
+HttpRouter$fallback <- function(id, streams = FALSE) .Call(wrap__HttpRouter__fallback, self, id, streams)
 
 #' @export
 `$.HttpRouter` <- function (self, name) { func <- HttpRouter[[name]]; environment(func) <- environment(); func }

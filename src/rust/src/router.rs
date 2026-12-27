@@ -24,6 +24,8 @@ pub enum Target {
     R {
         id: i32,
         cache: Option<RouteCache>,
+        /// Does R read the body in chunks?
+        streams: bool,
     },
     Fixed(Arc<CachedResponse>),
     /// Subscribe the client to a broadcast event stream. R handler `gate`, if
@@ -61,7 +63,7 @@ pub struct RouteTable {
     /// WebSocket routes, by path.
     pub sockets: matchit::Router<Socket>,
     /// R handler for requests no route matched.
-    fallback: Option<i32>,
+    fallback: Option<Target>,
 }
 
 impl RouteTable {
@@ -96,8 +98,8 @@ impl RouteTable {
             allowed.sort_by(|a, b| a.as_str().cmp(b.as_str()));
             return Match::MethodNotAllowed(allowed);
         }
-        match self.fallback {
-            Some(id) => Match::Found(Target::R { id, cache: None }, Vec::new()),
+        match &self.fallback {
+            Some(target) => Match::Found(target.clone(), Vec::new()),
             None => Match::NotFound,
         }
     }
@@ -226,7 +228,8 @@ impl HttpRouter {
 
     /// Route `method path` to R handler number `id`. With `cache_ttl > 0`,
     /// successful responses are cached for that many seconds, keyed by path
-    /// and query string, in at most `cache_max_bytes`.
+    /// and query string, in at most `cache_max_bytes`. If `streams`, R reads the
+    /// body in chunks.
     fn handler(
         &mut self,
         method: &str,
@@ -234,10 +237,12 @@ impl HttpRouter {
         id: i32,
         #[extendr(default = "0")] cache_ttl: f64,
         #[extendr(default = "67108864")] cache_max_bytes: f64,
+        #[extendr(default = "FALSE")] streams: bool,
     ) -> Result<()> {
         let cache = (cache_ttl > 0.0)
             .then(|| route_cache(long_time(cache_ttl), cache_max_bytes.max(0.0) as u64));
-        Ok(self.table.insert(method, path, Target::R { id, cache })?)
+        let target = Target::R { id, cache, streams };
+        Ok(self.table.insert(method, path, target)?)
     }
 
     /// Route `method path` to a response that never involves R.
@@ -264,8 +269,12 @@ impl HttpRouter {
     }
 
     /// R handler number `id` answers requests no route matched.
-    fn fallback(&mut self, id: i32) {
-        self.table.fallback = Some(id);
+    fn fallback(&mut self, id: i32, #[extendr(default = "FALSE")] streams: bool) {
+        self.table.fallback = Some(Target::R {
+            id,
+            cache: None,
+            streams,
+        });
     }
 }
 

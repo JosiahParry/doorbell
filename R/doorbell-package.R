@@ -27,6 +27,7 @@
 .doorbell$pending <- new.env(parent = emptyenv())
 .doorbell$ws <- new.env(parent = emptyenv())
 .doorbell$streams <- new.env(parent = emptyenv())
+.doorbell$chunks <- new.env(parent = emptyenv())
 .doorbell$next_id <- 0L
 .doorbell$cancel_doorbell <- NULL
 .doorbell$paused <- FALSE

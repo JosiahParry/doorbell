@@ -215,6 +215,15 @@ add_route <- function(
   } else {
     "fixed"
   }
+  if (
+    inherits(handler, "doorbell_stream_request") &&
+      any(toupper(method) %in% c("GET", "HEAD"))
+  ) {
+    cli::cli_abort(
+      "{.fn stream_request} can't handle {.val GET} or {.val HEAD}, which have no body.",
+      call = call
+    )
+  }
   if (type == "fixed") {
     handler <- as_response(handler)
     if (!inherits(handler, "doorbell_response")) {

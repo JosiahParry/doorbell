@@ -155,6 +155,12 @@ new_request <- function(
   environment()
 }
 
+#' @export
+stream_request <- function(handler) {
+  check_function(handler)
+  structure(handler, class = c("doorbell_stream_request", class(handler)))
+}
+
 is_request <- function(x) is.environment(x) && env_has(x, ".ptr")
 
 #' Decode a request body

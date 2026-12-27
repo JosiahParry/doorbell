@@ -16,8 +16,8 @@ use hyper::{
     body::{Frame, Incoming},
     header::{
         HeaderName, HeaderValue, ACCEPT, ACCEPT_RANGES, ALLOW, AUTHORIZATION, CACHE_CONTROL,
-        CONTENT_LENGTH, CONTENT_TYPE, IF_MODIFIED_SINCE, LAST_MODIFIED, ORIGIN, RANGE, SET_COOKIE,
-        TRANSFER_ENCODING, UPGRADE, VARY,
+        CONTENT_LENGTH, CONTENT_TYPE, EXPECT, IF_MODIFIED_SINCE, LAST_MODIFIED, ORIGIN, RANGE,
+        SET_COOKIE, TRANSFER_ENCODING, UPGRADE, VARY,
     },
     http::{request::Parts, Extensions},
     server::conn::http1,
@@ -26,7 +26,8 @@ use hyper::{
 use hyper_util::{rt::TokioIo, service::TowerToHyperService};
 use tokio::{
     io::{AsyncRead, AsyncWrite},
-    sync::{broadcast, oneshot},
+    sync::{broadcast, mpsc, oneshot},
+    time::{timeout_at, Instant as Deadline},
 };
 use tokio_util::sync::CancellationToken;
 use tower::ServiceBuilder;
@@ -80,6 +81,12 @@ const ACCEPT_RETRY: Duration = Duration::from_millis(50);
 
 /// How long a client may keep sending a body that is too large.
 const DISCARD_TIME: Duration = Duration::from_secs(10);
+
+/// The most bytes that `next_chunk()` returns.
+const CHUNK_SIZE: usize = 1024 * 1024;
+
+/// How long a slow client may take to fill a chunk after its first bytes.
+const CHUNK_TIME: Duration = Duration::from_millis(50);
 
 struct ConnCtx {
     server: Arc<ServerShared>,
@@ -668,7 +675,7 @@ where
                                     }
                                     wants_socket = true;
                                 }
-                                let (id, cache, params) = match router
+                                let (id, cache, streams, params) = match router
                                     .lookup(&parts.method, parts.uri.path())
                                 {
                                     Match::NotFound if wants_socket => {
@@ -713,8 +720,8 @@ where
                                         }
                                         return subscribe(&tx);
                                     }
-                                    Match::Found(Target::R { id, cache }, params) => {
-                                        (id, cache, params)
+                                    Match::Found(Target::R { id, cache, streams }, params) => {
+                                        (id, cache, streams, params)
                                     }
                                     Match::Found(Target::Pass { .. }, _) => {
                                         return status_response(404)
@@ -734,6 +741,73 @@ where
                                     ctx.local,
                                     ctx.peer,
                                 ));
+                                if streams {
+                                    let limit = ctx.server.max_body;
+                                    let mut body = body;
+                                    let mut started = false;
+                                    let resp = if declared_length(&parts.headers) > limit {
+                                        status_response(413)
+                                    } else {
+                                        let (tx, mut pulls) = mpsc::unbounded_channel();
+                                        *lock(&inner.pulls) = Some(tx);
+                                        // Reads only what R asks for, and ends only with an error.
+                                        let feed = async {
+                                            let mut buf = BytesMut::new();
+                                            let mut total = 0;
+                                            let mut ended = false;
+                                            while let Some(mut pull) = pulls.recv().await {
+                                                started = true;
+                                                let mut deadline = None;
+                                                while !ended && buf.len() < CHUNK_SIZE {
+                                                    if deadline.is_none() && !buf.is_empty() {
+                                                        deadline =
+                                                            Some(Deadline::now() + CHUNK_TIME);
+                                                    }
+                                                    let frame = match deadline {
+                                                        None => body.frame().await,
+                                                        Some(at) => {
+                                                            match timeout_at(at, body.frame()).await
+                                                            {
+                                                                Ok(frame) => frame,
+                                                                Err(_) => break,
+                                                            }
+                                                        }
+                                                    };
+                                                    match frame {
+                                                        None => ended = true,
+                                                        Some(Err(_)) => return 400,
+                                                        Some(Ok(frame)) => {
+                                                            if let Ok(data) = frame.into_data() {
+                                                                total += data.len() as u64;
+                                                                if total > limit {
+                                                                    return 413;
+                                                                }
+                                                                buf.extend_from_slice(&data);
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                                let n = buf.len().min(CHUNK_SIZE);
+                                                pull.chunk = Some(buf.split_to(n).freeze());
+                                            }
+                                            // R can't ask any more, but its response is on the way.
+                                            std::future::pending().await
+                                        };
+                                        tokio::select! {
+                                            spec = ask_route(id, params, inner) => match spec {
+                                                Some(spec) => spec.into_response().await,
+                                                None => error_response(500, "request was dropped"),
+                                            },
+                                            status = feed => status_response(status),
+                                        }
+                                    };
+                                    // A client that sent `Expect` waits for the answer before
+                                    // the body.
+                                    if started || !parts.headers.contains_key(EXPECT) {
+                                        discard(body);
+                                    }
+                                    return resp;
+                                }
                                 let bytes = match read_body(
                                     body,
                                     &parts.headers,
@@ -1286,6 +1360,15 @@ fn discard(mut body: Incoming) {
     }));
 }
 
+/// `Content-Length`, or 0 if the client doesn't send it.
+fn declared_length(headers: &HeaderMap) -> u64 {
+    headers
+        .get(CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(0)
+}
+
 /// Read a request body into one buffer, sized from `Content-Length` when
 /// the client sends it. A body over `limit` bytes is answered with 413.
 async fn read_body(
@@ -1293,19 +1376,16 @@ async fn read_body(
     headers: &HeaderMap,
     limit: u64,
 ) -> std::result::Result<Bytes, Response<Body>> {
-    let declared = headers
-        .get(hyper::header::CONTENT_LENGTH)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.parse::<u64>().ok());
-    if declared.is_some_and(|n| n > limit) {
+    let declared = declared_length(headers);
+    if declared > limit {
         // A client that sent `Expect` waits for the answer before the body.
-        if !headers.contains_key(hyper::header::EXPECT) {
+        if !headers.contains_key(EXPECT) {
             discard(body);
         }
         return Err(status_response(413));
     }
     // Trust Content-Length for the first allocation only up to 64 MB.
-    let capacity = declared.unwrap_or(0).min(64 * 1024 * 1024) as usize;
+    let capacity = declared.min(64 * 1024 * 1024) as usize;
     let mut buf = BytesMut::with_capacity(capacity);
     let mut body = body;
     while let Some(frame) = body.frame().await {

@@ -202,7 +202,7 @@ test_that("bodies over doorbell.max_body_bytes get 413", {
     port = 0,
     block = FALSE
   )
-  on.exit(s$stop())
+  on.exit(s$stop(), add = TRUE)
   post <- function(n) {
     h <- curl::new_handle(postfields = strrep("x", n))
     fetch(local_url("/up", s$getPort()), handle = h)

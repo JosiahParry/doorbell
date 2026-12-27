@@ -257,6 +257,9 @@ start_stream <- function(req, stream) {
   close <- function() invisible(ptr$close())
   report <- function(e) {
     message("doorbell: error in ", source, ": ", conditionMessage(e))
+    if (!is_events) {
+      ptr$fail()
+    }
   }
   # Most calls end at "room", so this is the shortest way there.
   has_room <- .doorbell$room

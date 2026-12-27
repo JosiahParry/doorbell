@@ -453,9 +453,9 @@ impl HttpRequest {
         let mut handle = SseStream { outbox };
         let frames = unfold((rx, guard), |(mut rx, guard)| async move {
             match tokio::time::timeout(sse::KEEPALIVE, rx.recv()).await {
-                Ok(Some(bytes)) => {
-                    guard.sent(bytes.len());
-                    Some((Ok(Frame::data(bytes)), (rx, guard)))
+                Ok(Some(chunk)) => {
+                    guard.sent(chunk.as_ref().map_or(0, Bytes::len));
+                    Some((chunk.map(Frame::data), (rx, guard)))
                 }
                 Ok(None) => None,
                 Err(_) => Some((sse::keepalive_frame(), (rx, guard))),
@@ -476,10 +476,13 @@ impl HttpRequest {
         let (outbox, rx, guard) = Outbox::new(self.inner.server);
         let mut handle = ResponseStream { outbox };
         let frames = unfold((rx, guard), |(mut rx, guard)| async move {
-            let bytes = rx.recv().await?;
-            guard.sent(bytes.len());
-            let frame: std::result::Result<Frame<Bytes>, std::io::Error> = Ok(Frame::data(bytes));
-            Some((frame, (rx, guard)))
+            let chunk = rx.recv().await?;
+            if chunk.is_err() {
+                // hyper writes what it has before it sees the error.
+                tokio::task::yield_now().await;
+            }
+            guard.sent(chunk.as_ref().map_or(0, Bytes::len));
+            Some((chunk.map(Frame::data), (rx, guard)))
         });
         spec.body = BodySpec::Stream(BodyExt::boxed_unsync(StreamBody::new(frames)));
         if !self.inner.reply(Reply::Respond(spec)) {

@@ -71,7 +71,7 @@ struct Backlog {
 /// R's end of a streamed or SSE response.
 pub(crate) struct Outbox {
     pub id: u64,
-    tx: Option<mpsc::UnboundedSender<Bytes>>,
+    tx: Option<mpsc::UnboundedSender<std::io::Result<Bytes>>>,
     open: Arc<AtomicBool>,
     backlog: Arc<Backlog>,
 }
@@ -79,7 +79,13 @@ pub(crate) struct Outbox {
 impl Outbox {
     /// The connection takes chunks from the receiver, reports each to the guard,
     /// and drops the guard at the end.
-    pub fn new(server: i32) -> (Self, mpsc::UnboundedReceiver<Bytes>, CloseGuard) {
+    pub fn new(
+        server: i32,
+    ) -> (
+        Self,
+        mpsc::UnboundedReceiver<std::io::Result<Bytes>>,
+        CloseGuard,
+    ) {
         let (tx, rx) = mpsc::unbounded_channel();
         let outbox = Outbox {
             id: next_id(),
@@ -105,7 +111,7 @@ impl Outbox {
         let len = bytes.len();
         let mut waiting = self.backlog.bytes.fetch_add(len, Ordering::SeqCst) + len;
         // An empty chunk has nothing to send.
-        if len > 0 && tx.send(bytes).is_err() {
+        if len > 0 && tx.send(Ok(bytes)).is_err() {
             return "closed";
         }
         if waiting >= MAX_WAITING {
@@ -160,6 +166,13 @@ impl ResponseStream {
     /// End the response.
     pub(crate) fn close(&mut self) {
         self.outbox.close();
+    }
+
+    /// Break the connection, so that an incomplete response never looks complete.
+    fn fail(&mut self) {
+        if let Some(tx) = self.outbox.tx.take() {
+            let _ = tx.send(Err(std::io::Error::other("the stream failed")));
+        }
     }
 
     fn is_open(&self) -> bool {

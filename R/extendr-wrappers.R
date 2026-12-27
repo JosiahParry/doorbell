@@ -427,6 +427,10 @@ SseChannel$read <- function() .Call(wrap__SseChannel__read, self)
 #'End the response.
 #'}
 #'
+#'\subsection{Method `fail`}{
+#'Break the connection, so that an incomplete response never looks complete.
+#'}
+#'
 ResponseStream <- new.env(parent = emptyenv())
 
 ResponseStream$id <- function() .Call(wrap__ResponseStream__id, self)
@@ -434,6 +438,8 @@ ResponseStream$id <- function() .Call(wrap__ResponseStream__id, self)
 ResponseStream$send <- function(data) .Call(wrap__ResponseStream__send, self, data)
 
 ResponseStream$close <- function() .Call(wrap__ResponseStream__close, self)
+
+ResponseStream$fail <- function() .Call(wrap__ResponseStream__fail, self)
 
 ResponseStream$is_open <- function() .Call(wrap__ResponseStream__is_open, self)
 

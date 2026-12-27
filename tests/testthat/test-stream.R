@@ -301,7 +301,7 @@ test_that("send_chunks() stops when the client leaves, and cleans up once", {
   expect_equal(after, 0)
 })
 
-test_that("an error in send_chunks() ends the response with a message", {
+test_that("an error in send_chunks() leaves the response incomplete, with a message", {
   n <- 0
   expect_message(
     {
@@ -316,7 +316,26 @@ test_that("an error in send_chunks() ends the response with a message", {
     "error in stream_response(): no more rows",
     fixed = TRUE
   )
-  expect_equal(file.size(client$out), 7e6)
+  # What a slow client has not taken yet is lost.
+  expect_lte(file.size(client$out), 7e6)
+  # curl: "transfer closed with outstanding read data remaining"
+  expect_equal(client$process$get_exit_status(), 18)
+})
+
+test_that("a chunk arrives if the function fails right after it", {
+  expect_message(
+    {
+      client <- read_slowly(function(stream) {
+        stream$send("a")
+        stop("no more rows")
+      })
+      run_while(\() client$process$is_alive())
+    },
+    "error in stream_response(): no more rows",
+    fixed = TRUE
+  )
+  expect_identical(readLines(client$out, warn = FALSE), "a")
+  expect_equal(client$process$get_exit_status(), 18)
 })
 
 test_that("send() without await queues everything", {
@@ -375,7 +394,7 @@ test_that("the response ends after an async function that never waits", {
   }
 })
 
-test_that("an error in an async function ends the response with a message", {
+test_that("an error in an async function leaves the response incomplete, with a message", {
   skip_if_not_installed("coro")
   expect_message(
     {
@@ -389,6 +408,7 @@ test_that("an error in an async function ends the response with a message", {
     fixed = TRUE
   )
   expect_identical(readLines(client$out, warn = FALSE), "a")
+  expect_equal(client$process$get_exit_status(), 18)
 })
 
 test_that("objects are lines of JSON", {

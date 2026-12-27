@@ -434,12 +434,7 @@ where
                             if parts.method != Method::GET && parts.method != Method::HEAD {
                                 return (!fallthrough).then(|| status_response(400));
                             }
-                            let has_body = parts
-                                .headers
-                                .get(CONTENT_LENGTH)
-                                .is_some_and(|v| v.as_bytes() != b"0")
-                                || parts.headers.contains_key(TRANSFER_ENCODING);
-                            if has_body || path.is_none() {
+                            if has_body(&parts.headers) || path.is_none() {
                                 return (!fallthrough).then(|| status_response(400));
                             }
 
@@ -1007,35 +1002,6 @@ fn build_statics(paths: &Robj, options: &Robj) -> Result<StaticConfig> {
     Ok(cfg)
 }
 
-struct Settings {
-    id: i32,
-    on_headers: bool,
-    websockets: bool,
-    gzip: bool,
-    max_body: u64,
-    router: Option<RouteTable>,
-    app: bool,
-    cors: Option<CorsLayer>,
-    statics: StaticConfig,
-}
-
-impl Settings {
-    fn into_shared(self) -> Arc<ServerShared> {
-        Arc::new(ServerShared {
-            id: self.id,
-            statics: Statics(RwLock::new(Arc::new(self.statics))),
-            on_headers: self.on_headers,
-            websockets: self.websockets,
-            gzip: self.gzip,
-            max_body: self.max_body,
-            router: self.router,
-            app: self.app,
-            cors: self.cors,
-            shutdown: CancellationToken::new(),
-        })
-    }
-}
-
 #[extendr]
 impl HttpServer {
     /// Bind a TCP listener and start serving.
@@ -1054,17 +1020,21 @@ impl HttpServer {
         max_body: f64,
         cors: Robj,
     ) -> extendr_api::Result<HttpServer> {
-        let settings = Settings {
+        let shared = Arc::new(ServerShared {
             id,
             on_headers,
             websockets,
             gzip,
-            statics: build_statics(&static_paths, &static_options)?,
+            statics: Statics(RwLock::new(Arc::new(build_statics(
+                &static_paths,
+                &static_options,
+            )?))),
             router: route_table(&router)?,
             app,
             max_body: body_limit(max_body),
             cors: cors_layer(&cors)?,
-        };
+            shutdown: CancellationToken::new(),
+        });
         let rt = runtime().map_err(Error::from)?;
         queue::events().map_err(Error::from)?;
         let port_u16 =
@@ -1073,7 +1043,6 @@ impl HttpServer {
             .block_on(tokio::net::TcpListener::bind((host, port_u16)))
             .map_err(|e| Error::Server(format!("Failed to create server: {e}")))?;
         let local = listener.local_addr().map_err(Error::from)?;
-        let shared = settings.into_shared();
         let (done_tx, done_rx) = oneshot::channel();
         let s = shared.clone();
         rt.spawn(async move {
@@ -1117,17 +1086,21 @@ impl HttpServer {
         max_body: f64,
         cors: Robj,
     ) -> extendr_api::Result<HttpServer> {
-        let settings = Settings {
+        let shared = Arc::new(ServerShared {
             id,
             on_headers,
             websockets,
             gzip,
-            statics: build_statics(&static_paths, &static_options)?,
+            statics: Statics(RwLock::new(Arc::new(build_statics(
+                &static_paths,
+                &static_options,
+            )?))),
             router: route_table(&router)?,
             app,
             max_body: body_limit(max_body),
             cors: cors_layer(&cors)?,
-        };
+            shutdown: CancellationToken::new(),
+        });
         #[cfg(unix)]
         {
             let rt = runtime().map_err(Error::from)?;
@@ -1165,7 +1138,6 @@ impl HttpServer {
                 }
                 l.map_err(|e| Error::Server(format!("Failed to create server: {e}")))?
             };
-            let shared = settings.into_shared();
             let (done_tx, done_rx) = oneshot::channel();
             let s = shared.clone();
             // R may change its working directory before the server stops.
@@ -1215,7 +1187,6 @@ impl HttpServer {
                     .create(name)
                     .map_err(create_err)?
             };
-            let shared = settings.into_shared();
             let (done_tx, done_rx) = oneshot::channel();
             let s = shared.clone();
             let name = name.to_string();
@@ -1337,9 +1308,9 @@ fn cache_key(parts: &Parts) -> String {
 
 /// Does the request declare a body?
 fn has_body(headers: &HeaderMap) -> bool {
-    headers.contains_key(hyper::header::TRANSFER_ENCODING)
+    headers.contains_key(TRANSFER_ENCODING)
         || headers
-            .get(hyper::header::CONTENT_LENGTH)
+            .get(CONTENT_LENGTH)
             .is_some_and(|v| v.as_bytes() != b"0")
 }
 

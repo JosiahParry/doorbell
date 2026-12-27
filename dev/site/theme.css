@@ -1,56 +1,173 @@
-/* The colors of doorbell, as the names that basecoat reads. */
+/* The ricochet theme, as on the basecoat site, and the names that basecoat reads. */
 :root {
-  --background: #fcfaf9;
-  --foreground: #231a14;
-  --card: #ffffff;
-  --card-foreground: #231a14;
-  --popover: #ffffff;
-  --popover-foreground: #231a14;
-  --primary: #8a4b1f;
-  --primary-foreground: #ffffff;
-  --secondary: #f5ede8;
-  --secondary-foreground: #3a2a1f;
-  --muted: #f7f1ed;
-  --muted-foreground: #715d50;
-  --accent: #f5ede8;
-  --accent-foreground: #3a2a1f;
-  --border: #e6dad2;
-  --input: #dccdc3;
-  --ring: #a25c29;
-  --radius: 0.4rem;
-  --brand: #a25c29;
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  /* Light Theme - Wine-berry tinted blacks with purple accents */
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0.015 343.46); /* black with wine-berry tint */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0.015 343.46);
+  /* Plate behind content thumbnails. Uploaded logos are commonly dark ink on
+     transparency, so this surface stays light in both themes. */
+  --thumbnail: oklch(0.97 0.005 343.46);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0.015 343.46);
 
-  --code-function: #8a4b1f;
-  --code-string: #3f6b2f;
-  --code-number: #9a3b52;
-  --code-comment: #806c5f;
-  --code-operator: #6d5a4d;
+  /* Primary - tinted black for buttons */
+  --primary: oklch(0.205 0.025 343.46); /* wine-berry tinted black */
+  --primary-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.97 0.005 343.46); /* whisper of wine-berry */
+  --secondary-foreground: oklch(0.205 0.025 343.46);
+
+  --muted: oklch(0.97 0.005 343.46);
+  --muted-foreground: oklch(0.5 0.02 343.46); /* tinted gray */
+
+  --accent: oklch(0.97 0.005 343.46);
+  --accent-foreground: oklch(0.205 0.025 343.46);
+
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(1 0 0);
+
+  --border: oklch(0.9 0.008 343.46); /* subtle tinted border */
+  --input: oklch(0.9 0.008 343.46);
+
+  /* Ring - landing page magenta for focus states */
+  --ring: oklch(0.5441 0.1579 320);
+
+  /* Tag accents. Distinct hues, unlike the monochromatic chart ramp. Lightness is tuned per
+     theme so the same token is legible as text and as a 15% tint behind it. */
+  --label-1: oklch(0.48 0.15 255); /* blue */
+  --label-2: oklch(0.48 0.13 160); /* green */
+  --label-3: oklch(0.48 0.13 75); /* amber */
+  --label-4: oklch(0.48 0.18 10); /* red */
+  --label-5: oklch(0.48 0.16 305); /* violet */
+  --label-6: oklch(0.48 0.11 200); /* teal */
+
+  /* Charts using purple/wine-berry palette */
+  --chart-1: oklch(0.75 0.08 300); /* light purple */
+  --chart-2: oklch(0.6 0.12 310); /* mid purple */
+  --chart-3: oklch(0.5 0.15 320); /* rich purple */
+  --chart-4: oklch(0.4 0.12 330); /* wine-ish */
+  --chart-5: oklch(0.28 0.08 330); /* dark purple */
+
+  /* Sidebar - wine-berry tinted monochromatic */
+  --sidebar: oklch(1 0 0);
+  --sidebar-foreground: oklch(0.145 0.015 343.46);
+  --sidebar-primary: oklch(0.205 0.025 343.46); /* tinted black for active */
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0.005 343.46);
+  --sidebar-accent-foreground: oklch(0.205 0.025 343.46);
+  --sidebar-border: oklch(0.9 0.008 343.46);
+  --sidebar-ring: oklch(0.4 0.12 343.46);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --radius: 0rem;
+  --shadow-2xs: 0 1px 2px 0px hsl(0 0% 0% / 0.01);
+  --shadow-xs: 0 1px 2px 0px hsl(0 0% 0% / 0.01);
+  --shadow-sm: 0 1px 2px 0px hsl(0 0% 0% / 0.02), 0 1px 2px -1px hsl(0 0% 0% / 0.02);
+  --shadow: 0 1px 2px 0px hsl(0 0% 0% / 0.02), 0 1px 2px -1px hsl(0 0% 0% / 0.02);
+  --shadow-md: 0 1px 2px 0px hsl(0 0% 0% / 0.02), 0 2px 4px -1px hsl(0 0% 0% / 0.02);
+  --shadow-lg: 0 1px 2px 0px hsl(0 0% 0% / 0.02), 0 4px 6px -1px hsl(0 0% 0% / 0.02);
+  --shadow-xl: 0 1px 2px 0px hsl(0 0% 0% / 0.02), 0 8px 10px -1px hsl(0 0% 0% / 0.02);
+  --shadow-2xl: 0 1px 2px 0px hsl(0 0% 0% / 0.05);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+}
+
+.dark {
+  /* Dark Theme - Revolver-tinted blacks with fog/purple accents */
+  --background: oklch(0.1448 0.015 330.91); /* tinted black */
+  --foreground: oklch(0.9851 0 0);
+  --card: oklch(0.2046 0.012 330.91); /* tinted dark gray */
+  --card-foreground: oklch(0.9851 0 0);
+  --thumbnail: oklch(0.9251 0.004 330.91);
+  --popover: oklch(0.2686 0.01 330.91); /* tinted medium-dark */
+  --popover-foreground: oklch(0.9851 0 0);
+  --primary: oklch(0.8561 0.0681 301.14); /* fog */
+  --primary-foreground: oklch(0.1448 0.015 330.91);
+  --secondary: oklch(0.2686 0.01 330.91);
+  --secondary-foreground: oklch(0.9851 0 0);
+  --muted: oklch(0.2686 0.01 330.91);
+  --muted-foreground: oklch(0.709 0 0);
+  --accent: oklch(0.3715 0.02 330.91);
+  --accent-foreground: oklch(0.9851 0 0);
+  --destructive: oklch(0.7022 0.1892 22.2279);
+  --destructive-foreground: oklch(0.9851 0 0);
+  --border: oklch(0.2768 0.012 330.91); /* tinted border */
+  --input: oklch(0.325 0.01 330.91);
+  --ring: oklch(0.8561 0.0681 301.14); /* fog */
+
+  /* Charts */
+  --label-1: oklch(0.8 0.13 255);
+  --label-2: oklch(0.8 0.12 160);
+  --label-3: oklch(0.8 0.12 75);
+  --label-4: oklch(0.8 0.13 10);
+  --label-5: oklch(0.8 0.13 305);
+  --label-6: oklch(0.8 0.1 200);
+
+  --chart-1: oklch(0.8561 0.0681 301.14); /* fog */
+  --chart-2: oklch(0.7 0.08 305); /* mid fog */
+  --chart-3: oklch(0.55 0.1 320); /* purple */
+  --chart-4: oklch(0.45 0.0815 343.46); /* wine berry */
+  --chart-5: oklch(0.35 0.06 330.91); /* revolver */
+
+  /* Sidebar */
+  --sidebar: oklch(0.2046 0.012 330.91);
+  --sidebar-foreground: oklch(0.9851 0 0);
+  --sidebar-primary: oklch(0.8561 0.0681 301.14); /* fog */
+  --sidebar-primary-foreground: oklch(0.1448 0.015 330.91);
+  --sidebar-accent: oklch(0.3715 0.02 330.91);
+  --sidebar-accent-foreground: oklch(0.9851 0 0);
+  --sidebar-border: oklch(0.2768 0.012 330.91);
+  --sidebar-ring: oklch(0.5418 0.0731 274.3); /* waikawa gray */
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-serif: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --radius: 0rem;
+  --shadow-2xs: 0 1px 2px 0px hsl(0 0% 0% / 0.1);
+  --shadow-xs: 0 1px 2px 0px hsl(0 0% 0% / 0.1);
+  --shadow-sm: 0 1px 2px 0px hsl(0 0% 0% / 0.2), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
+  --shadow: 0 1px 2px 0px hsl(0 0% 0% / 0.2), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
+  --shadow-md: 0 1px 2px 0px hsl(0 0% 0% / 0.2), 0 2px 4px -1px hsl(0 0% 0% / 0.2);
+  --shadow-lg: 0 1px 2px 0px hsl(0 0% 0% / 0.2), 0 4px 6px -1px hsl(0 0% 0% / 0.2);
+  --shadow-xl: 0 1px 2px 0px hsl(0 0% 0% / 0.2), 0 8px 10px -1px hsl(0 0% 0% / 0.2);
+  --shadow-2xl: 0 1px 2px 0px hsl(0 0% 0% / 0.5);
+  --tracking-normal: 0em;
+  --spacing: 0.25rem;
+}
+
+
+body {
+  letter-spacing: var(--tracking-normal);
+}
+
+/* Prevent descenders (g, y, p, q, j) from being clipped in card titles
+   when combined with the truncate class. Override here instead of
+   basecoat.css so upstream updates don't clobber the fix. */
+.card > header h2 {
+  line-height: calc(1.25 * 1em);
+}
+
+/* Code colors, from the basecoat site. */
+:root {
+  --hl-fn: oklch(0.5 0.19 272);
+  --hl-string: oklch(0.48 0.13 150);
+  --hl-number: oklch(0.52 0.17 35);
+  --hl-keyword: oklch(0.5 0.17 340);
+  --hl-comment: oklch(0.58 0.02 260);
+  --hl-op: oklch(0.52 0.02 260);
 }
 .dark {
-  --background: #16110d;
-  --foreground: #f3ebe6;
-  --card: #1e1712;
-  --card-foreground: #f3ebe6;
-  --popover: #1e1712;
-  --popover-foreground: #f3ebe6;
-  --primary: #e5a273;
-  --primary-foreground: #1c120b;
-  --secondary: #2c221b;
-  --secondary-foreground: #f3ebe6;
-  --muted: #1f1813;
-  --muted-foreground: #b5a195;
-  --accent: #2c221b;
-  --accent-foreground: #f3ebe6;
-  --border: #362a22;
-  --input: #46372d;
-  --ring: #e5a273;
-  --brand: #d08850;
-
-  --code-function: #e5a273;
-  --code-string: #a9cf93;
-  --code-number: #e9a0b1;
-  --code-comment: #a08c80;
-  --code-operator: #b5a195;
+  --hl-fn: oklch(0.8 0.12 272);
+  --hl-string: oklch(0.84 0.13 150);
+  --hl-number: oklch(0.83 0.11 55);
+  --hl-keyword: oklch(0.82 0.11 340);
+  --hl-comment: oklch(0.62 0.02 260);
+  --hl-op: oklch(0.72 0.02 260);
 }

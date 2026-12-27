@@ -251,7 +251,7 @@ dir.create(out)
 from_basecoat <- \(...) system.file("basecoat", ..., package = "basecoat")
 copied <- file.copy(
   c(
-    from_basecoat("basecoat-vega.min.css"),
+    from_basecoat("basecoat-lyra.min.css"),
     from_basecoat("js", "basecoat.min.js"),
     "dev/site/theme.css",
     "dev/site/site.css",

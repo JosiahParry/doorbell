@@ -31,8 +31,12 @@ pub const SSE_HEADERS: [(&str, &str); 3] = [
 ];
 
 /// A field value can't contain line breaks.
-fn field(s: &str) -> String {
-    s.replace(['\r', '\n'], " ")
+fn field(s: String) -> String {
+    if s.contains(['\r', '\n']) {
+        s.replace(['\r', '\n'], " ")
+    } else {
+        s
+    }
 }
 
 /// Lines as an event stream defines them: after `\n`, `\r` or `\r\n`.
@@ -41,16 +45,17 @@ fn lines(text: &str) -> impl Iterator<Item = &str> {
         .flat_map(|line| line.strip_suffix('\r').unwrap_or(line).split('\r'))
 }
 
+/// `event` and `id` must be a [`field`].
 fn format_event(data: &str, event: Option<&str>, id: Option<&str>, retry: Option<i32>) -> Bytes {
     let mut out = String::with_capacity(data.len() + 32);
     if let Some(e) = event {
         out.push_str("event: ");
-        out.push_str(&field(e));
+        out.push_str(e);
         out.push('\n');
     }
     if let Some(i) = id {
         out.push_str("id: ");
-        out.push_str(&field(i));
+        out.push_str(i);
         out.push('\n');
     }
     if let Some(r) = retry {
@@ -125,8 +130,8 @@ impl SseStream {
     ) -> Result<&'static str> {
         Ok(self.outbox.push(format_event(
             &data_text(&data)?,
-            scalar_to_string(&event).as_deref(),
-            scalar_to_string(&id).as_deref(),
+            scalar_to_string(&event).map(field).as_deref(),
+            scalar_to_string(&id).map(field).as_deref(),
             scalar_to_string(&retry).and_then(|s| s.parse().ok()),
         )))
     }
@@ -192,9 +197,12 @@ impl SseChannel {
         #[extendr(default = "NULL")] event: Robj,
         #[extendr(default = "NULL")] id: Robj,
     ) -> Result<i32> {
-        let data = data_text(&data)?;
-        let event = scalar_to_string(&event);
-        let id = scalar_to_string(&id);
+        let mut data = data_text(&data)?;
+        if data.contains('\r') {
+            data = lines(&data).collect::<Vec<_>>().join("\n");
+        }
+        let event = scalar_to_string(&event).map(field);
+        let id = scalar_to_string(&id).map(field);
         let bytes = format_event(&data, event.as_deref(), id.as_deref(), None);
         let _ = self.outbox.send(bytes);
         for reader in lock(&self.readers).iter().filter_map(Weak::upgrade) {

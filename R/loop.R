@@ -175,11 +175,17 @@ drain <- function(timeout = 0) {
         each_event(batch[[type]], session_handlers[[type]])
       } else if (type == "ws_open") {
         each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))
-      } else if (type == "incoming") {
+      } else if (type %in% c("incoming", "ws_message")) {
         # Your code runs for these events, so not before R is idle again.
-        events <- batch[[type]]
-        later::later(\() each_event(events, session_handlers$incoming))
-      } else if (type != "ws_message") {
+        lapply(
+          batch[[type]],
+          function(ev, handle) {
+            force(handle)
+            later::later(\() handle(ev))
+          },
+          session_handlers[[type]]
+        )
+      } else {
         abandon_requests(batch[[type]]$req)
       }
     }
@@ -189,7 +195,11 @@ drain <- function(timeout = 0) {
     batch[[type]] <- NULL
     if (type %in% names(session_handlers)) {
       n <- n + length(events)
-      each_event(events, session_handlers[[type]])
+      each_event(
+        events,
+        session_handlers[[type]],
+        keep = \(rest) batch[[type]] <<- rest
+      )
     } else {
       reqs <- events$req
       i <- 0L
@@ -255,15 +265,18 @@ interrupted <- list(status = 503L, body = "503 Service Unavailable\n")
 server_stopped <- list(status = 503L, body = "503 Service Unavailable\n")
 
 # One tryCatch per type, not per event: after an error, resume with the next.
+# After an interrupt, `keep` receives the events that are left.
 each_event <- function(
   events,
   handle,
   recover = function(event, error) {
     message("doorbell: error while dispatching: ", conditionMessage(error))
-  }
+  },
+  keep = \(rest) NULL
 ) {
   n <- length(events)
   i <- 0L
+  on.exit(if (i < n) keep(events[(i + 1L):n]))
   while (i < n) {
     tryCatch(
       while (i < n) {

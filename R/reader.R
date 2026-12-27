@@ -87,8 +87,18 @@ read_batch <- function(reader, batch, i) {
   n <- length(batch$data)
   promise <- NULL
   is_done <- FALSE
-  # Someone interrupted R.
-  on.exit(if (!is_done) later::later(\() read_batch(reader, batch, i)))
+  # Also after someone interrupted R.
+  on.exit(
+    if (!is.null(promise)) {
+      promise |>
+        promises::catch(report) |>
+        promises::then(\(...) read_batch(reader, batch, i))
+    } else if (is_done) {
+      reader$ptr$finish_batch()
+    } else {
+      later::later(\() read_batch(reader, batch, i))
+    }
+  )
   report <- function(e) {
     message("doorbell: error in read_events(): ", conditionMessage(e))
   }
@@ -128,12 +138,5 @@ read_batch <- function(reader, batch, i) {
   # After `around`, this usually has nothing left to do.
   run()
   is_done <- TRUE
-  if (is.null(promise)) {
-    reader$ptr$finish_batch()
-  } else {
-    promise |>
-      promises::catch(report) |>
-      promises::then(\(...) read_batch(reader, batch, i))
-  }
   invisible()
 }

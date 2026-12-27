@@ -41,6 +41,9 @@ use crate::{
 /// Bytes of events that may wait for R before the task stops reading the connection.
 const MAX_WAITING: usize = 2_000_000;
 
+/// The largest event. A server that never ends one would fill the memory.
+const MAX_EVENT: usize = 64_000_000;
+
 /// The wait before connecting again, unless the server sends `retry`.
 const RETRY: Duration = Duration::from_secs(1);
 
@@ -49,6 +52,8 @@ const FIRST_WAIT: Duration = Duration::from_millis(100);
 const LONGEST_WAIT: Duration = Duration::from_secs(10);
 
 const MAX_REDIRECTS: usize = 10;
+
+const LAST_EVENT_ID: HeaderName = HeaderName::from_static("last-event-id");
 
 pub(crate) struct Message {
     name: String,
@@ -72,13 +77,14 @@ impl Message {
                 && serde_json::from_str::<IgnoredAny>(&data).is_ok()
                 && !is_nested_deeper(data.as_bytes(), 500),
             data,
-            id,
+            id: id.filter(|id| !id.is_empty()),
         }
     }
 
     /// Roughly how much memory it takes.
     fn size(&self) -> usize {
-        size_of::<Self>() + self.data.len()
+        let id = self.id.as_ref().map_or(0, String::len);
+        size_of::<Self>() + self.name.len() + self.data.len() + id
     }
 }
 
@@ -89,6 +95,8 @@ struct Waiting {
     bytes: usize,
     /// R works on a batch, or will.
     is_announced: bool,
+    /// Why the task gave up. R hears it after the last event.
+    problem: Option<String>,
 }
 
 pub(crate) struct Inbox {
@@ -119,7 +127,7 @@ struct Parser {
     name: String,
     data: Option<String>,
     id: Option<String>,
-    /// `id` at the end of the last complete event.
+    /// The last `id` of a complete event.
     last_id: Option<String>,
     retry: Option<Duration>,
 }
@@ -149,10 +157,13 @@ impl Decoder for Parser {
                 line = line.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(line);
             }
             if line.is_empty() {
-                self.last_id.clone_from(&self.id);
+                let id = self.id.take();
+                if id.is_some() {
+                    self.last_id.clone_from(&id);
+                }
                 let name = std::mem::take(&mut self.name);
                 if let Some(data) = self.data.take() {
-                    return Ok(Some(Message::new(Some(&name), data, self.id.clone())));
+                    return Ok(Some(Message::new(Some(&name), data, id)));
                 }
                 continue;
             }
@@ -171,7 +182,7 @@ impl Decoder for Parser {
                 },
                 b"event" => self.name = value.replace('\0', ""),
                 b"id" if !value.contains('\0') => {
-                    self.id = Some(value.into_owned()).filter(|id| !id.is_empty());
+                    self.id = Some(value.into_owned());
                 }
                 b"retry" if value.bytes().all(|b| b.is_ascii_digit()) => {
                     self.retry = value.parse().ok().map(Duration::from_millis).or(self.retry);
@@ -286,19 +297,15 @@ impl EventReader {
         let inbox = Arc::new(Inbox::default());
         let mut reader = EventReader::from(inbox.clone());
         let task = runtime.spawn(async move {
-            let report = |problem: String, is_over| {
+            let describe = |problem: String| {
                 // Without the password and the query, which can contain a key.
                 let server = source.authority().map_or("", |s| s.as_str());
-                queue::send(Event::ReaderProblem {
-                    reader: inbox.id,
-                    text: format!(
-                        "can't read events from {}://{}{}: {problem}",
-                        source.scheme_str().unwrap_or_default(),
-                        server.rsplit('@').next().unwrap_or_default(),
-                        source.path()
-                    ),
-                    is_over,
-                });
+                format!(
+                    "can't read events from {}://{}{}: {problem}",
+                    source.scheme_str().unwrap_or_default(),
+                    server.rsplit('@').next().unwrap_or_default(),
+                    source.path()
+                )
             };
             let mut parser = Parser::default();
             let mut failures = 0;
@@ -310,8 +317,16 @@ impl EventReader {
                     };
                     let mut url = source.clone();
                     let mut headers = given.clone();
-                    if let Some(id) = parser.last_id.as_deref().and_then(header_value) {
-                        headers.insert("last-event-id", id);
+                    match parser.last_id.as_deref() {
+                        // The server took the id back.
+                        Some("") => {
+                            headers.remove(LAST_EVENT_ID);
+                        }
+                        id => {
+                            if let Some(id) = id.and_then(header_value) {
+                                headers.insert(LAST_EVENT_ID, id);
+                            }
+                        }
                     }
                     let mut redirects = 0;
                     let mut body = loop {
@@ -336,18 +351,34 @@ impl EventReader {
                             redirects += 1;
                             let next = header(LOCATION).and_then(|to| {
                                 let to = to.split('#').next()?;
+                                if to.parse::<Uri>().is_ok_and(|to| to.scheme().is_some()) {
+                                    return parse_url(to);
+                                }
                                 let scheme = url.scheme_str()?;
-                                let origin = format!("{scheme}://{}", url.authority()?);
-                                let folder = url.path().rsplit_once('/')?.0;
-                                parse_url(&if to.contains("://") {
-                                    to.to_string()
-                                } else if to.starts_with("//") {
-                                    format!("{scheme}:{to}")
-                                } else if to.starts_with('/') {
-                                    origin + to
+                                if to.starts_with("//") {
+                                    return parse_url(&format!("{scheme}:{to}"));
+                                }
+                                let (path, query) = to.split_at(to.find('?').unwrap_or(to.len()));
+                                let path = if path.is_empty() {
+                                    url.path().to_string()
+                                } else if path.starts_with('/') {
+                                    path.to_string()
                                 } else {
-                                    format!("{origin}{folder}/{to}")
-                                })
+                                    format!("{}/{path}", url.path().rsplit_once('/')?.0)
+                                };
+                                let mut parts = Vec::new();
+                                for part in path.split('/') {
+                                    match part {
+                                        "." => {}
+                                        ".." if parts.len() > 1 => {
+                                            parts.pop();
+                                        }
+                                        ".." => {}
+                                        _ => parts.push(part),
+                                    }
+                                }
+                                let path = parts.join("/");
+                                parse_url(&format!("{scheme}://{}{path}{query}", url.authority()?))
                             });
                             let Some(next) = next.filter(|_| redirects <= MAX_REDIRECTS) else {
                                 let problem = format!("{status}, which leads nowhere");
@@ -359,7 +390,9 @@ impl EventReader {
                                 && (next.scheme() == url.scheme()
                                     || next.scheme_str() == Some("https"));
                             if !is_same_server {
+                                let id = headers.remove(LAST_EVENT_ID);
                                 headers = defaults.clone();
+                                headers.extend(id.map(|id| (LAST_EVENT_ID, id)));
                             }
                             url = next;
                             continue;
@@ -380,7 +413,6 @@ impl EventReader {
                         };
                     };
                     parser = Parser {
-                        id: parser.last_id.clone(),
                         last_id: parser.last_id,
                         retry: parser.retry,
                         ..Parser::default()
@@ -393,6 +425,10 @@ impl EventReader {
                         buffer.extend_from_slice(&bytes);
                         while let Ok(Some(message)) = parser.decode(&mut buffer) {
                             inbox.push(message);
+                        }
+                        if buffer.len() + parser.data.as_ref().map_or(0, String::len) > MAX_EVENT {
+                            let problem = "an event is larger than 64 MB".into();
+                            break 'connection End::Refused(problem);
                         }
                         while lock(&inbox.waiting).bytes >= MAX_WAITING {
                             inbox.room.notified().await;
@@ -409,13 +445,30 @@ impl EventReader {
                         failures += 1;
                         // A server that restarts is often back before that.
                         if failures == 4 {
-                            report(format!("{problem}. Trying again."), false);
+                            queue::send(Event::ReaderProblem {
+                                reader: inbox.id,
+                                text: describe(format!("{problem}. Trying again.")),
+                                is_over: false,
+                            });
                         }
                         (FIRST_WAIT * 2u32.pow(failures.min(8) - 1))
                             .min(LONGEST_WAIT)
                             .max(parser.retry.unwrap_or_default())
                     }
-                    End::Refused(problem) => return report(problem, true),
+                    End::Refused(problem) => {
+                        let text = describe(problem);
+                        let mut waiting = lock(&inbox.waiting);
+                        if waiting.is_announced {
+                            waiting.problem = Some(text);
+                        } else {
+                            queue::send(Event::ReaderProblem {
+                                reader: inbox.id,
+                                text,
+                                is_over: true,
+                            });
+                        }
+                        return;
+                    }
                 };
                 tokio::time::sleep(wait).await;
             }
@@ -466,6 +519,12 @@ impl EventReader {
         waiting.is_announced = !waiting.messages.is_empty();
         if waiting.is_announced {
             queue::send(Event::Incoming { reader: inbox.id });
+        } else if let Some(text) = waiting.problem.take() {
+            queue::send(Event::ReaderProblem {
+                reader: inbox.id,
+                text,
+                is_over: true,
+            });
         }
     }
 

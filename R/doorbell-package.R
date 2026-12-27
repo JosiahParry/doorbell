@@ -29,6 +29,8 @@
 .doorbell$streams <- new.env(parent = emptyenv())
 .doorbell$chunks <- new.env(parent = emptyenv())
 .doorbell$readers <- new.env(parent = emptyenv())
+# Events that an interrupt left.
+.doorbell$batch <- NULL
 .doorbell$next_id <- 0L
 .doorbell$is_armed <- FALSE
 .doorbell$paused <- FALSE

@@ -418,15 +418,6 @@ test_that("`around` covers each group of events", {
   suppressMessages(expect_true(run_until(\() identical(seen, "e"))))
 })
 
-# Run the event loop until `cond()`, as the console does after Ctrl-C.
-run_past_interrupts <- function(cond) {
-  end <- proc.time()[[3]] + 5
-  while (!cond() && proc.time()[[3]] < end) {
-    tryCatch(run_until(cond), interrupt = \(e) NULL)
-  }
-  cond()
-}
-
 test_that("an interrupt loses only the event it stops", {
   got <- list(integer(), integer(), integer())
   channels <- lapply(1:3, \(i) event_channel())

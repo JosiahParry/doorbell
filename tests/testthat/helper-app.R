@@ -204,3 +204,12 @@ run_until <- function(done) {
   }
   done()
 }
+
+# The same after an interrupt, as the console does after Ctrl-C.
+run_past_interrupts <- function(done) {
+  end <- Sys.time() + 5
+  while (!done() && Sys.time() < end) {
+    tryCatch(run_until(done), interrupt = \(e) NULL)
+  }
+  done()
+}

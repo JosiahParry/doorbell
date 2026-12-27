@@ -84,7 +84,6 @@ read_events <- function(source, on_event, headers = list(), around = NULL) {
 # Call `on_event` for each event of a batch after the first `i`.
 read_batch <- function(reader, batch, i) {
   on_event <- reader$on_event
-  n <- length(batch$data)
   promise <- NULL
   is_done <- FALSE
   # Also after someone interrupted R.
@@ -102,6 +101,9 @@ read_batch <- function(reader, batch, i) {
   report <- function(e) {
     message("doorbell: error in read_events(): ", conditionMessage(e))
   }
+  # This takes the events from 'Rust'.
+  suspendInterrupts(force(batch))
+  n <- length(batch$data)
   run <- function() {
     while (i < n && is.null(promise)) {
       tryCatch(

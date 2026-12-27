@@ -60,11 +60,20 @@ session_handlers <- list(
     }
     ws <- WebSocket$new(ev$handle, request)
     assign(ev$conn, ws, envir = .doorbell$ws)
+    is_open <- FALSE
+    # Also after an interrupt.
+    on.exit(if (!is_open) ws$close(1011L, "Error in onWSOpen"))
     tryCatch(
-      if (is.null(route)) server$ws_open(ws) else route$open(ws),
+      {
+        if (is.null(route)) {
+          server$ws_open(ws)
+        } else {
+          route$open(ws)
+        }
+        is_open <- TRUE
+      },
       error = function(e) {
         message("doorbell: error in WebSocket handler: ", conditionMessage(e))
-        ws$close(1011L, "Error in onWSOpen")
       }
     )
   },
@@ -98,8 +107,10 @@ session_handlers <- list(
   stream_room = function(ev) {
     stream <- .doorbell$streams[[ev$stream]]
     if (!is.null(stream$room)) {
-      stream$room <- NULL
-      stream$resolve(NULL)
+      suspendInterrupts({
+        stream$room <- NULL
+        stream$resolve(NULL)
+      })
     }
   },
 
@@ -119,15 +130,17 @@ session_handlers <- list(
 
   # The answer to `next_chunk()`.
   chunk = function(ev) {
-    waiting <- .doorbell$chunks[[ev$id]]
-    rm(list = ev$id, envir = .doorbell$chunks)
-    if (ev$failed) {
-      waiting$reject(simpleError(
-        "The request ended before its whole body arrived."
-      ))
-    } else {
-      waiting$resolve(ev$data)
-    }
+    suspendInterrupts({
+      waiting <- .doorbell$chunks[[ev$id]]
+      rm(list = ev$id, envir = .doorbell$chunks)
+      if (ev$failed) {
+        waiting$reject(simpleError(
+          "The request ended before its whole body arrived."
+        ))
+      } else {
+        waiting$resolve(ev$data)
+      }
+    })
   },
 
   incoming = function(ev) {
@@ -150,46 +163,36 @@ session_handlers <- list(
 # poll_events() groups a batch by type. Requests have one element per request in
 # each field, and other types are lists of events.
 drain <- function(timeout = 0) {
-  batch <- poll_events(timeout, batch_size)
+  # What an interrupt left comes first.
+  batch <- .doorbell$batch
   n <- 0L
   # The requests that R works on, and the current one.
   reqs <- list()
   i <- 0L
-  # Both are empty at the end, unless someone interrupted R.
-  on.exit({
-    if (length(reqs) > 0) {
-      abandon_requests(reqs[i:length(reqs)])
+  is_done <- FALSE
+  # Runs no handlers, so that a second interrupt can't end them halfway.
+  on.exit(
+    if (!is_done) {
+      suspendInterrupts({
+        if (i > 0) {
+          reqs[[i]]$respond(interrupted)
+        }
+        if (i < length(reqs)) {
+          left <- lapply(events, `[`, seq_along(reqs) > i)
+          batch <- c(set_names(list(left), type), batch)
+        }
+        # A handler can call service(), whose events arrived after these.
+        .doorbell$batch <- c(batch, .doorbell$batch)
+        later::later(\() drain())
+      })
     }
-    for (type in names(batch)) {
-      if (
-        type %in%
-          c(
-            "dropped",
-            "ws_close",
-            "stream_room",
-            "stream_close",
-            "chunk",
-            "reader_problem"
-          )
-      ) {
-        each_event(batch[[type]], session_handlers[[type]])
-      } else if (type == "ws_open") {
-        each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))
-      } else if (type %in% c("incoming", "ws_message")) {
-        # Your code runs for these events, so not before R is idle again.
-        lapply(
-          batch[[type]],
-          function(ev, handle) {
-            force(handle)
-            later::later(\() handle(ev))
-          },
-          session_handlers[[type]]
-        )
-      } else {
-        abandon_requests(batch[[type]]$req)
-      }
-    }
-  })
+  )
+  if (is.null(batch)) {
+    # Otherwise an interrupt can lose the events that 'Rust' hands over.
+    suspendInterrupts(batch <- poll_events(timeout, batch_size))
+  } else {
+    .doorbell$batch <- NULL
+  }
   for (type in names(batch)) {
     events <- batch[[type]]
     batch[[type]] <- NULL
@@ -198,7 +201,7 @@ drain <- function(timeout = 0) {
       each_event(
         events,
         session_handlers[[type]],
-        keep = \(rest) batch[[type]] <<- rest
+        keep = \(rest) batch <<- c(set_names(list(rest), type), batch)
       )
     } else {
       reqs <- events$req
@@ -251,13 +254,11 @@ drain <- function(timeout = 0) {
         )
       }
       reqs <- list()
+      i <- 0L
     }
   }
+  is_done <- TRUE
   n
-}
-
-abandon_requests <- function(reqs) {
-  each_event(reqs, \(req) req$respond(interrupted))
 }
 
 interrupted <- list(status = 503L, body = "503 Service Unavailable\n")
@@ -276,7 +277,7 @@ each_event <- function(
 ) {
   n <- length(events)
   i <- 0L
-  on.exit(if (i < n) keep(events[(i + 1L):n]))
+  on.exit(if (i < n) suspendInterrupts(keep(events[(i + 1L):n])))
   while (i < n) {
     tryCatch(
       while (i < n) {

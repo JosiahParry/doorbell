@@ -418,3 +418,84 @@ test_that("deeply nested JSON gets a 400 response", {
   expect_identical(send(nest(500)), 200L)
   expect_identical(send(paste0('["', strrep("[", 1000), '\\"[", 1]')), 200L)
 })
+
+test_that("an interrupt ends one request, and the others get their answer", {
+  s <- local_app(
+    router() |>
+      route_get("/stop", \() rlang::interrupt()) |>
+      route_get("/", \() "ok")
+  )
+  status <- integer()
+  pool <- curl::new_pool(total_con = 50, host_con = 50)
+  for (path in rep(c("/", "/stop", "/"), 5)) {
+    curl::curl_fetch_multi(
+      local_url(path, s$getPort()),
+      done = \(r) status <<- c(status, r$status_code),
+      pool = pool
+    )
+  }
+  # Let every request arrive while R is busy.
+  end <- Sys.time() + 0.3
+  while (Sys.time() < end) {
+    curl::multi_run(timeout = 0.01, poll = TRUE, pool = pool)
+  }
+  expect_true(run_past_interrupts(\() {
+    curl::multi_run(timeout = 0, poll = TRUE, pool = pool)
+    length(status) == 15
+  }))
+  expect_identical(sort(status), rep(c(200L, 503L), c(10, 5)))
+})
+
+test_that("interrupts lose no message or close of other WebSockets", {
+  skip_if_not_installed("websocket")
+  got <- list()
+  closed <- character()
+  s <- local_app(
+    router() |>
+      route_websocket("/{name}", \(ws, req) {
+        name <- req$params$name
+        ws$onMessage(\(binary, message) {
+          got[[name]] <<- c(got[[name]], message)
+          if (message == "stop") rlang::interrupt()
+        })
+        ws$onClose(\() {
+          closed <<- c(closed, name)
+          rlang::interrupt()
+        })
+      })
+  )
+  clients <- lapply(c("a", "b", "c"), \(name) {
+    client <- websocket::WebSocket$new(
+      sprintf("ws://127.0.0.1:%d/%s", s$getPort(), name)
+    )
+    run_until(\() client$readyState() == 1L)
+    client
+  })
+  clients[[1]]$send("stop")
+  for (i in 1:20) {
+    clients[[2]]$send(as.character(i))
+  }
+  Sys.sleep(0.1)
+  for (client in clients) {
+    client$close()
+  }
+  expect_true(run_past_interrupts(\() length(closed) == 3))
+  expect_identical(got$b, as.character(1:20))
+  expect_identical(got$a, "stop")
+  expect_length(.doorbell$ws, 0)
+  expect_true(run_until(\() is.null(.doorbell$batch)))
+})
+
+test_that("an interrupt in the function of route_websocket() closes the socket", {
+  skip_if_not_installed("websocket")
+  s <- local_app(
+    router() |> route_websocket("/", \(ws) rlang::interrupt())
+  )
+  code <- NULL
+  client <- websocket::WebSocket$new(
+    sprintf("ws://127.0.0.1:%d/", s$getPort())
+  )
+  client$onClose(\(event) code <<- event$code)
+  expect_true(run_past_interrupts(\() !is.null(code)))
+  expect_equal(code, 1011)
+})

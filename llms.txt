@@ -101,6 +101,7 @@ news$publish(list(room = "kitchen", cups = 3), event = "order")
 doorbell sends text as it is, and lists and data frames as JSON.
 
 Use `stream_events()` to send events to one client, `stream_response()` to send a large response in chunks, and `route_websocket()` for WebSocket connections.
+To read a large upload in chunks, use `stream_request()`.
 
 ## Check requests before a handler runs
 
@@ -213,7 +214,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [Sessions and sign-in](https://josiahparry.github.io/doorbell/articles/sessions.md): Remember visitors in an encrypted cookie, with your own accounts or an identity provider.
 - [Static files](https://josiahparry.github.io/doorbell/articles/static-files.md): Serve a website, images, and downloads without using R.
 - [API documentation](https://josiahparry.github.io/doorbell/articles/api-documentation.md): Publish a page and an OpenAPI document that describe your routes.
-- [Streams and event channels](https://josiahparry.github.io/doorbell/articles/streams.md): Send events to browsers as they happen, and large responses in parts.
+- [Streams and event channels](https://josiahparry.github.io/doorbell/articles/streams.md): Send events to browsers as they happen, and send or receive large files in parts.
 - [WebSockets](https://josiahparry.github.io/doorbell/articles/websockets.md): Keep a connection open and send messages both ways.
 - [Async work](https://josiahparry.github.io/doorbell/articles/async.md): Respond to other requests while you fit a model, query a database, or call another API.
 - [Caching and speed](https://josiahparry.github.io/doorbell/articles/caching.md): Answer without R where you can, and measure before you change more.
@@ -242,6 +243,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [describe_route](https://josiahparry.github.io/doorbell/reference/describe_route.md): Describe a route
 - [request](https://josiahparry.github.io/doorbell/reference/request.md): Requests
 - [read_body](https://josiahparry.github.io/doorbell/reference/read_body.md): Decode a request body
+- [stream_request](https://josiahparry.github.io/doorbell/reference/stream_request.md): Read a request body in chunks
 - [response](https://josiahparry.github.io/doorbell/reference/response.md): Build a response
 - [set_header](https://josiahparry.github.io/doorbell/reference/set_header.md): Add headers and cookies
 - [abort_request](https://josiahparry.github.io/doorbell/reference/abort_request.md): Stop with an error response

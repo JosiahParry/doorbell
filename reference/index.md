@@ -26,6 +26,7 @@
 
 - [request](request.md): Requests
 - [read_body](read_body.md): Decode a request body
+- [stream_request](stream_request.md): Read a request body in chunks
 
 ## Send responses
 

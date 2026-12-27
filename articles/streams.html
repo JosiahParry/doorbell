@@ -121,7 +121,7 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Streams and event channels</h1>
-  <p class="lead">Send events to browsers as they happen, and large responses in parts.</p>
+  <p class="lead">Send events to browsers as they happen, and send or receive large files in parts.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
 <span></span>
@@ -172,6 +172,10 @@
 <tr>
 <td>send a large or endless response</td>
 <td><code><a href="../reference/stream_response.html">stream_response()</a></code></td>
+</tr>
+<tr>
+<td>receive a large upload</td>
+<td><code><a href="../reference/stream_request.html">stream_request()</a></code></td>
 </tr>
 <tr>
 <td>receive messages from the client too</td>
@@ -256,6 +260,41 @@ Schedule the next step with <code><a href="https://later.r-lib.org/reference/lat
 <span id="cb7-2"><span class="co">#&gt; 100000</span></span></code></pre></div>
 <p><code>stream$buffered()</code> is the number of bytes that the client hasn't received.
 Without that check, the server can run out of memory if a client is slow.</p>
+<h2 id="large-uploads">Large uploads</h2>
+<p>By default, doorbell reads the whole body before it calls the handler, and an upload of 1 GB needs more than 1 GB of memory.
+Wrap the handler in <code><a href="../reference/stream_request.html">stream_request()</a></code> to read the body in chunks of at most 1 MB instead:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">save_upload</span> <span class="op">&lt;-</span> <span class="fu">coro</span><span class="fu">::</span><span class="fu"><a href="https://coro.r-lib.org/reference/async.html">async</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">req</span>, <span class="va">stream</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">size</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html">as.numeric</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"content-length"</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html">%||%</a></span> <span class="cn">NA</span><span class="op">)</span></span>
+<span>  <span class="va">received</span> <span class="op">&lt;-</span> <span class="fl">0</span></span>
+<span>  <span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/connections.html">file</a></span><span class="op">(</span><span class="st">"upload.bin"</span>, <span class="st">"wb"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/on.exit.html">on.exit</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/connections.html">close</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="va">chunk</span> <span class="op">&lt;-</span> <span class="fu">await</span><span class="op">(</span><span class="va">stream</span><span class="op">$</span><span class="fu">next_chunk</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw">while</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">chunk</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/readBin.html">writeBin</a></span><span class="op">(</span><span class="va">chunk</span>, <span class="va">file</span><span class="op">)</span></span>
+<span>    <span class="va">received</span> <span class="op">&lt;-</span> <span class="va">received</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">chunk</span><span class="op">)</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/message.html">message</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html">round</a></span><span class="op">(</span><span class="fl">100</span> <span class="op">*</span> <span class="va">received</span> <span class="op">/</span> <span class="va">size</span><span class="op">)</span>, <span class="st">"%"</span><span class="op">)</span></span>
+<span>    <span class="va">chunk</span> <span class="op">&lt;-</span> <span class="fu">await</span><span class="op">(</span><span class="va">stream</span><span class="op">$</span><span class="fu">next_chunk</span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="st">"Received"</span></span>
+<span><span class="op">}</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_put</a></span><span class="op">(</span><span class="st">"/upload"</span>, <span class="fu"><a href="../reference/stream_request.html">stream_request</a></span><span class="op">(</span><span class="va">save_upload</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb9-1"><span class="fu">head</span> <span class="at">-c</span> 5000000 /dev/zero <span class="op">&gt;</span> numbers.bin</span>
+<span id="cb9-2"><span class="ex">curl</span> <span class="at">-T</span> numbers.bin localhost:8080/upload</span>
+<span id="cb9-3"><span class="co">#&gt; Received</span></span></code></pre></div>
+<p><code>stream$next_chunk()</code> returns a promise, and its value is <code>NULL</code> after the last chunk.
+R can send other responses while it waits for a chunk.
+To show the progress in a browser, publish it on an <a href="#event-channels">event channel</a> instead of printing it.</p>
+<p>If the client leaves in the middle of an upload, <code>next_chunk()</code> fails and the handler stops with an error.
+The file then has only the first part of the upload, so delete it or write to a temporary file first.</p>
+<p>Layers run before the body arrives.
+Check a token or the <code>Content-Length</code> header there to reject an upload early.</p>
+<p>In a form upload, the file and the other fields are in one body, and you would have to separate them yourself.
+To send only the file, use JavaScript:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode js"><code class="sourceCode javascript"><span id="cb10-1"><span class="fu">fetch</span>(<span class="st">"/upload"</span><span class="op">,</span> { <span class="dt">method</span><span class="op">:</span> <span class="st">"PUT"</span><span class="op">,</span> <span class="dt">body</span><span class="op">:</span> input<span class="op">.</span><span class="at">files</span>[<span class="dv">0</span>] })<span class="op">;</span></span></code></pre></div>
   <p class="next">
     Next: 
     <a href="websockets.html">WebSockets</a>
@@ -275,6 +314,9 @@ Without that check, the server can run out of memory if a client is slow.</p>
       </li>
       <li>
         <a href="#large-responses">Large responses</a>
+      </li>
+      <li>
+        <a href="#large-uploads">Large uploads</a>
       </li>
     </ul>
   </nav>

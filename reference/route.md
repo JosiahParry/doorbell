@@ -62,6 +62,8 @@ Write a handler with any of these arguments, in any order:
 
 `serve()` stops with an error for any other argument without a default.
 
+To read a large upload in chunks, wrap the handler in [`stream_request()`](stream_request.md).
+
 [`as_response()`](as_response.md) converts the return value: text is sent as it is, a data frame
 or list as JSON, and 'htmltools' tags as HTML.
 Use [`response()`](response.md) to set the status, the headers, or the format. A handler can also return a

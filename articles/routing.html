@@ -227,6 +227,8 @@ You still have to check the fields yourself:</p>
 <span id="cb7-3"><span class="co">#&gt; {"file":"points.csv","rows":2}</span></span></code></pre></div>
 <p>If somebody sends the form without choosing a file, <code>name</code> is <code>""</code> and <code>content</code> is empty.</p>
 <p>To read another format, such as CSV sent as the whole body, use <code><a href="../reference/register_content_type.html">register_content_type()</a></code>.</p>
+<p>With <code>req$body</code>, the whole body is in memory.
+For a large file, <a href="streams.html#large-uploads">read the upload in chunks</a>.</p>
 <h2 id="headers-cookies-and-the-rest">Headers, cookies, and the rest</h2>
 <p><code>req$header("user-agent")</code> is one header, and <code>req$cookies()</code> is a list of cookies.
 See <a href="../reference/request.html">request</a> for everything else.</p>

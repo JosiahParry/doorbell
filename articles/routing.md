@@ -121,6 +121,9 @@ If somebody sends the form without choosing a file, `name` is `""` and `content`
 
 To read another format, such as CSV sent as the whole body, use `register_content_type()`.
 
+With `req$body`, the whole body is in memory.
+For a large file, [read the upload in chunks](streams.md#large-uploads).
+
 ## Headers, cookies, and the rest
 
 `req$header("user-agent")` is one header, and `req$cookies()` is a list of cookies.

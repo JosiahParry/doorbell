@@ -101,6 +101,7 @@ news$publish(list(room = "kitchen", cups = 3), event = "order")
 doorbell sends text as it is, and lists and data frames as JSON.
 
 Use `stream_events()` to send events to one client, `stream_response()` to send a large response in chunks, and `route_websocket()` for WebSocket connections.
+To read a large upload in chunks, use `stream_request()`.
 
 ## Check requests before a handler runs
 

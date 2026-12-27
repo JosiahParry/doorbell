@@ -121,6 +121,9 @@
       <li>
         <a href="read_body.html">read_body</a>
       </li>
+      <li>
+        <a href="stream_request.html">stream_request</a>
+      </li>
     </ul>
     <p class="rail-title">Send responses</p>
     <ul>
@@ -293,6 +296,8 @@ vector. A field with several files is a list of those.
 </p>
 </li>
 </ul>
+<p>To read a large body in chunks instead, use <code><a href="stream_request.html">stream_request()</a></code>.
+</p>
 <p>For an empty body, <code>req$body</code> is <code>NULL</code>. For a body that isn't valid for its
 <code>Content-Type</code>, and for JSON with more than 500 levels, doorbell sends a 400
 response.

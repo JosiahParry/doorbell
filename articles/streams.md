@@ -1,6 +1,6 @@
 # Streams and event channels
 
-Send events to browsers as they happen, and large responses in parts.
+Send events to browsers as they happen, and send or receive large files in parts.
 
 ```r
 library(doorbell)
@@ -48,6 +48,7 @@ You see the order in both windows.
 | tell every client the same thing | `event_channel()` |
 | send one client its own events, such as progress | `stream_events()` |
 | send a large or endless response | `stream_response()` |
+| receive a large upload | `stream_request()` |
 | receive messages from the client too | [WebSockets](websockets.md) |
 
 Prefer events over WebSockets if only the server sends.
@@ -150,3 +151,52 @@ curl -s localhost:8080/rows | wc -l | tr -d ' '
 
 `stream$buffered()` is the number of bytes that the client hasn't received.
 Without that check, the server can run out of memory if a client is slow.
+
+## Large uploads
+
+By default, doorbell reads the whole body before it calls the handler, and an upload of 1 GB needs more than 1 GB of memory.
+Wrap the handler in `stream_request()` to read the body in chunks of at most 1 MB instead:
+
+```r
+save_upload <- coro::async(function(req, stream) {
+  size <- as.numeric(req$header("content-length") %||% NA)
+  received <- 0
+  file <- file("upload.bin", "wb")
+  on.exit(close(file))
+  chunk <- await(stream$next_chunk())
+  while (!is.null(chunk)) {
+    writeBin(chunk, file)
+    received <- received + length(chunk)
+    message(round(100 * received / size), "%")
+    chunk <- await(stream$next_chunk())
+  }
+  "Received"
+})
+
+router() |>
+  route_put("/upload", stream_request(save_upload)) |>
+  serve(port = 8080)
+```
+
+```sh
+head -c 5000000 /dev/zero > numbers.bin
+curl -T numbers.bin localhost:8080/upload
+#> Received
+```
+
+`stream$next_chunk()` returns a promise, and its value is `NULL` after the last chunk.
+R can send other responses while it waits for a chunk.
+To show the progress in a browser, publish it on an [event channel](#event-channels) instead of printing it.
+
+If the client leaves in the middle of an upload, `next_chunk()` fails and the handler stops with an error.
+The file then has only the first part of the upload, so delete it or write to a temporary file first.
+
+Layers run before the body arrives.
+Check a token or the `Content-Length` header there to reject an upload early.
+
+In a form upload, the file and the other fields are in one body, and you would have to separate them yourself.
+To send only the file, use JavaScript:
+
+```js
+fetch("/upload", { method: "PUT", body: input.files[0] });
+```

@@ -53,6 +53,8 @@ The type of `req$body` depends on the `Content-Type`:
 
 - anything else: a raw vector
 
+To read a large body in chunks instead, use [`stream_request()`](stream_request.md).
+
 For an empty body, `req$body` is `NULL`. For a body that isn't valid for its
 `Content-Type`, and for JSON with more than 500 levels, doorbell sends a 400
 response.

@@ -12,7 +12,7 @@
 
 ## Send live data
 
-- [Streams and event channels](streams.md): Send events to browsers as they happen, and large responses in parts.
+- [Streams and event channels](streams.md): Send events to browsers as they happen, and send or receive large files in parts.
 - [WebSockets](websockets.md): Keep a connection open and send messages both ways.
 
 ## Keep it fast

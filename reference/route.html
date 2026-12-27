@@ -121,6 +121,9 @@
       <li>
         <a href="read_body.html">read_body</a>
       </li>
+      <li>
+        <a href="stream_request.html">stream_request</a>
+      </li>
     </ul>
     <p class="rail-title">Send responses</p>
     <ul>
@@ -306,6 +309,8 @@ another method a 405. Neither calls R.
 </li>
 </ul>
 <p><code><a href="../reference/serve.html">serve()</a></code> stops with an error for any other argument without a default.
+</p>
+<p>To read a large upload in chunks, wrap the handler in <code><a href="stream_request.html">stream_request()</a></code>.
 </p>
 <p><code><a href="as_response.html">as_response()</a></code> converts the return value: text is sent as it is, a data frame
 or list as JSON, and 'htmltools' tags as HTML.

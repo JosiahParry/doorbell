@@ -163,7 +163,8 @@ You publish it once, and Rust sends the copies.</p>
 <span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="st">"The kettle is on"</span>, event <span class="op">=</span> <span class="st">"headline"</span><span class="op">)</span></span>
 <span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>room <span class="op">=</span> <span class="st">"kitchen"</span>, cups <span class="op">=</span> <span class="fl">3</span><span class="op">)</span>, event <span class="op">=</span> <span class="st">"order"</span><span class="op">)</span></span></code></pre></div>
 <p>doorbell sends text as it is, and lists and data frames as JSON.</p>
-<p>Use <code><a href="reference/stream_events.html">stream_events()</a></code> to send events to one client, <code><a href="reference/stream_response.html">stream_response()</a></code> to send a large response in chunks, and <code><a href="reference/route_websocket.html">route_websocket()</a></code> for WebSocket connections.</p>
+<p>Use <code><a href="reference/stream_events.html">stream_events()</a></code> to send events to one client, <code><a href="reference/stream_response.html">stream_response()</a></code> to send a large response in chunks, and <code><a href="reference/route_websocket.html">route_websocket()</a></code> for WebSocket connections.
+To read a large upload in chunks, use <code><a href="reference/stream_request.html">stream_request()</a></code>.</p>
 <h2 id="check-requests-before-a-handler-runs">Check requests before a handler runs</h2>
 <p><code>layers</code> are functions that run in order before a route's handler.
 Return <code>NULL</code> from a layer to continue, or return a response to send that and skip the handler.</p>

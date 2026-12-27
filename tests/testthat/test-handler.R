@@ -15,6 +15,8 @@ test_that("handlers receive the arguments they name", {
   expect_identical(ask(s, "/none")$body, "none")
   expect_identical(ask(s, "/a/1/b/2")$body, "1 2")
   expect_identical(ask(s, "/q?a=1&a=two+words&b=%26")$body, "1+two words")
+  # Only the first question mark starts the query.
+  expect_identical(ask(s, "/q??a=1&a=2")$body, "2")
   expect_identical(ask(s, "/all/7?q=z")$body, "GET 7 ?q=z")
   expect_identical(ask(s, "/default/k")$body, "k 2")
 })

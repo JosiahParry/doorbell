@@ -324,7 +324,9 @@ impl HttpRequest {
     /// The query string as a named list. A repeated key gives a longer
     /// character vector.
     fn query_params(&self) -> Result<List> {
-        named_list(parse_form(self.inner.query.trim_start_matches('?')))
+        named_list(parse_form(
+            self.inner.query.strip_prefix('?').unwrap_or_default(),
+        ))
     }
 
     /// The cookies the client sent, as a named list.

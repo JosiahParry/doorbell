@@ -9,25 +9,17 @@
 
 batch_size <- 256L
 
-deregister_server <- function(id) {
-  .doorbell$servers[[as.character(id)]] <- NULL
-  if (is_quiet() && !is.null(.doorbell$cancel_doorbell)) {
-    .doorbell$cancel_doorbell()
-    .doorbell$cancel_doorbell <- NULL
-  }
-}
-
-# After the last server stops, its connections still have to run their close
-# callbacks, and promises from `next_chunk()` still have to reject.
-is_quiet <- function() {
-  length(.doorbell$servers) == 0 &&
+# Never call the function that later_fd() returns. After a cancel, 'later' frees an
+# R object on another thread, which damages R's memory. The wait stays instead, and
+# the next server uses it.
+arm_doorbell <- function() {
+  # After the last server stops, its connections still have to run their close
+  # callbacks, and promises from `next_chunk()` still have to reject.
+  is_quiet <- length(.doorbell$servers) == 0 &&
     length(.doorbell$ws) == 0 &&
     length(.doorbell$streams) == 0 &&
     length(.doorbell$chunks) == 0
-}
-
-arm_doorbell <- function() {
-  if (!is.null(.doorbell$cancel_doorbell) || is_quiet()) {
+  if (.doorbell$is_armed || is_quiet) {
     return(invisible())
   }
   # A child of the global loop runs whenever the global loop does, but an idle
@@ -35,9 +27,9 @@ arm_doorbell <- function() {
   if (is.null(.doorbell$loop)) {
     .doorbell$loop <- later::create_loop(parent = later::global_loop())
   }
-  .doorbell$cancel_doorbell <- later::later_fd(
+  later::later_fd(
     function(ready) {
-      .doorbell$cancel_doorbell <- NULL
+      .doorbell$is_armed <- FALSE
       on.exit(arm_doorbell())
       # Handlers schedule their own work on the global loop, not on this one.
       later::with_loop(later::global_loop(), drain())
@@ -45,6 +37,7 @@ arm_doorbell <- function() {
     readfds = doorbell_fd(),
     loop = .doorbell$loop
   )
+  .doorbell$is_armed <- TRUE
   invisible()
 }
 

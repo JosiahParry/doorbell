@@ -18,7 +18,7 @@ Server <- R6Class(
       private$running <- FALSE
       # R clears the pointer before it runs R finalizers at exit.
       tryCatch(private$handle$stop(), error = function(e) NULL)
-      deregister_server(private$id)
+      .doorbell$servers[[as.character(private$id)]] <- NULL
       .doorbell$all <- Filter(function(s) !identical(s, self), .doorbell$all)
       invisible()
     },
@@ -182,7 +182,7 @@ Server <- R6Class(
           private$static_options
         ),
         error = function(e) {
-          deregister_server(private$id)
+          .doorbell$servers[[as.character(private$id)]] <- NULL
           stop(conditionMessage(e), call. = FALSE)
         }
       )

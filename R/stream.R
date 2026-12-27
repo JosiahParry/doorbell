@@ -387,14 +387,21 @@ event_text <- function(x) {
       if (is.null(x)) {
         return("null")
       }
-      response <- as_response(x)
-      if (inherits(response, "doorbell_response")) {
-        response <- encode_response(response)
+      if (is.list(x) && !is.object(x)) {
+        # The same as `as_response()` for a list, but faster.
+        text <- write_json(x)
+      } else {
+        response <- as_response(x)
+        if (inherits(response, "doorbell_response")) {
+          response <- encode_response(response)
+        }
+        if (
+          !inherits(response, "doorbell_response") || is.list(response$body)
+        ) {
+          cli::cli_abort("Can't send {.obj_type_friendly {x}} as an event.")
+        }
+        text <- response$body %||% ""
       }
-      if (!inherits(response, "doorbell_response") || is.list(response$body)) {
-        cli::cli_abort("Can't send {.obj_type_friendly {x}} as an event.")
-      }
-      text <- response$body %||% ""
       if (is.raw(text)) {
         text <- rawToChar(text)
         Encoding(text) <- "UTF-8"

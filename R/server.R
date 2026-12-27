@@ -5,6 +5,7 @@
 #'
 #' @return A server object.
 #' @keywords internal
+#' @export
 Server <- R6Class(
   "Server",
   cloneable = FALSE,
@@ -193,6 +194,7 @@ Server <- R6Class(
 )
 
 #' @rdname Server
+#' @export
 WebServer <- R6Class(
   "WebServer",
   cloneable = FALSE,
@@ -231,6 +233,7 @@ WebServer <- R6Class(
 )
 
 #' @rdname Server
+#' @export
 PipeServer <- R6Class(
   "PipeServer",
   cloneable = FALSE,

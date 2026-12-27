@@ -91,7 +91,6 @@ reference:
   - title: Read requests
     contents:
       - request
-      - read_body
       - stream_request
 
   - title: Send responses

@@ -209,22 +209,3 @@ stream_request <- function(handler) {
   check_function(handler)
   structure(handler, class = c("doorbell_stream_request", class(handler)))
 }
-
-is_request <- function(x) is.environment(x) && env_has(x, ".ptr")
-
-#' Decode a request body
-#'
-#' `read_body(req)` is the same as `req$body`.
-#'
-#' @param req A [request].
-#' @return The decoded body, which [request] describes.
-#' @examples
-#' router() |>
-#'   route_post("/sum", \(req) list(total = sum(read_body(req)$values)))
-#' @export
-read_body <- function(req) {
-  if (!is_request(req)) {
-    stop_input_type(req, "a request")
-  }
-  req$body
-}

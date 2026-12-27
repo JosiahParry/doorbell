@@ -195,7 +195,7 @@ send_stream <- function(request, stream) {
   }
   # The doorbell request is in a framework's request, or in its `origin`.
   origin <- tryCatch(request$origin, error = \(e) NULL)
-  req <- if (is_request(request)) request$.ptr
+  req <- if (is.environment(request) && env_has(request, ".ptr")) request$.ptr
   for (place in list(request, origin)) {
     if (is.environment(place) && env_has(place, "doorbell.request")) {
       req <- req %||% place$doorbell.request

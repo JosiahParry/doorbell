@@ -37,7 +37,8 @@
 #' news <- event_channel()
 #' reader <- read_events(news, \(event) print(event$data))
 #' news$publish(list(headline = "The kettle is on"))
-#' later::run_now()
+#' # R does this by itself when the console is idle.
+#' service(100)
 #' reader$close()
 #'
 #' \dontrun{

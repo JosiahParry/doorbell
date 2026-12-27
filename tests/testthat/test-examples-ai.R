@@ -39,7 +39,7 @@ start_example <- function(name, env = parent.frame()) {
     args = list(code = code, source = source)
   )
   withr::defer(process$kill(), envir = env)
-  for (i in 1:200) {
+  for (i in 1:600) {
     is_up <- tryCatch(
       {
         curl::curl_fetch_memory(local_url("/", port))

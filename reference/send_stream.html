@@ -119,9 +119,6 @@
         <a href="request.html">request</a>
       </li>
       <li>
-        <a href="read_body.html">read_body</a>
-      </li>
-      <li>
         <a href="stream_request.html">stream_request</a>
       </li>
     </ul>
@@ -150,6 +147,9 @@
       </li>
       <li>
         <a href="event_channel.html">event_channel</a>
+      </li>
+      <li>
+        <a href="read_events.html">read_events</a>
       </li>
     </ul>
     <p class="rail-title">Run other frameworks</p>
@@ -276,7 +276,7 @@ a 'plumber2' handler.
 <span>  <span class="op">}</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://plumber2.posit.co/reference/api_request_handlers.html">api_get</a></span><span class="op">(</span><span class="st">"/rows"</span>, <span class="kw">function</span><span class="op">(</span><span class="va">request</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="va">rows</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/stream_response.html">stream_response</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="va">stream</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="va">stream</span><span class="op">$</span><span class="fu">write</span><span class="op">(</span><span class="st">"1\n2\n"</span><span class="op">)</span></span>
+<span>      <span class="va">stream</span><span class="op">$</span><span class="fu">send</span><span class="op">(</span><span class="st">"1\n2\n"</span><span class="op">)</span></span>
 <span>      <span class="va">stream</span><span class="op">$</span><span class="fu">close</span><span class="op">(</span><span class="op">)</span></span>
 <span>    <span class="op">}</span><span class="op">)</span></span>
 <span>    <span class="fu"><a href="../reference/send_stream.html">send_stream</a></span><span class="op">(</span><span class="va">request</span>, <span class="va">rows</span><span class="op">)</span></span>

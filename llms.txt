@@ -242,7 +242,6 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [add_openapi](https://josiahparry.github.io/doorbell/reference/add_openapi.md): Document an API
 - [describe_route](https://josiahparry.github.io/doorbell/reference/describe_route.md): Describe a route
 - [request](https://josiahparry.github.io/doorbell/reference/request.md): Requests
-- [read_body](https://josiahparry.github.io/doorbell/reference/read_body.md): Decode a request body
 - [stream_request](https://josiahparry.github.io/doorbell/reference/stream_request.md): Read a request body in chunks
 - [response](https://josiahparry.github.io/doorbell/reference/response.md): Build a response
 - [set_header](https://josiahparry.github.io/doorbell/reference/set_header.md): Add headers and cookies
@@ -251,6 +250,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [stream_response](https://josiahparry.github.io/doorbell/reference/stream_response.md): Stream a response
 - [stream_events](https://josiahparry.github.io/doorbell/reference/stream_events.md): Stream server-sent events
 - [event_channel](https://josiahparry.github.io/doorbell/reference/event_channel.md): Broadcast events to many clients
+- [read_events](https://josiahparry.github.io/doorbell/reference/read_events.md): Read server-sent events
 - [mask_fiery](https://josiahparry.github.io/doorbell/reference/mask_fiery.md): Run a web framework on doorbell
 - [mask_httpuv](https://josiahparry.github.io/doorbell/reference/mask_httpuv.md): Run a package that uses 'httpuv' on doorbell
 - [api_cache](https://josiahparry.github.io/doorbell/reference/api_cache.md): Answer 'plumber2' routes from 'Rust'

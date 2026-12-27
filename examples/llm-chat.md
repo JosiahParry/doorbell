@@ -82,9 +82,9 @@ stream_answer <- function(req) {
     stream$on_close(\() controller$cancel())
     answer <- conversation$chat$stream_async(question, controller = controller)
     for (words in coro::await_each(answer)) {
-      stream$send(words, event = "words")
+      await(stream$send(words, event = "words"))
     }
-    stream$send("", event = "done")
+    await(stream$send("", event = "done"))
   }))
 }
 

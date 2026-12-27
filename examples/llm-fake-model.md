@@ -31,26 +31,25 @@ write_answer <- function(messages) {
 # Send a word every 50 milliseconds, as a model does.
 stream_words <- function(text) {
   words <- strsplit(text, "(?<= )", perl = TRUE)[[1]]
-  stream_events(function(stream) {
-    send <- function(delta, reason = NULL) {
-      choice <- list(index = 0L, delta = delta, finish_reason = reason)
-      stream$send(list(id = "fake", choices = list(choice)))
-    }
-    send_next <- function() {
-      if (!stream$is_open()) {
+  stream_events(coro::async(function(stream) {
+    stream$on_close(function() {
+      if (length(words) > 0) {
         message("The client left with ", length(words), " words to go")
-      } else if (length(words) > 0) {
-        send(list(content = words[[1]]))
-        words <<- words[-1]
-        later::later(send_next, 0.05)
-      } else {
-        send(setNames(list(), character()), reason = "stop")
-        stream$send("[DONE]")
-        stream$close()
       }
+    })
+    add_choice <- function(delta, reason = NULL) {
+      choice <- list(index = 0L, delta = delta, finish_reason = reason)
+      list(id = "fake", choices = list(choice))
     }
-    send_next()
-  })
+    while (length(words) > 0) {
+      await(stream$send(add_choice(list(content = words[[1]]))))
+      words <<- words[-1]
+      await(coro::async_sleep(0.05))
+    }
+    end <- add_choice(setNames(list(), character()), reason = "stop")
+    await(stream$send(end))
+    await(stream$send("[DONE]"))
+  }))
 }
 
 # Something of the right type for each field.

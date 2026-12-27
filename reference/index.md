@@ -25,7 +25,6 @@
 ## Read requests
 
 - [request](request.md): Requests
-- [read_body](read_body.md): Decode a request body
 - [stream_request](stream_request.md): Read a request body in chunks
 
 ## Send responses
@@ -40,6 +39,7 @@
 - [stream_response](stream_response.md): Stream a response
 - [stream_events](stream_events.md): Stream server-sent events
 - [event_channel](event_channel.md): Broadcast events to many clients
+- [read_events](read_events.md): Read server-sent events
 
 ## Run other frameworks
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Decode a request body | doorbell</title>
-<link rel="alternate" type="text/markdown" href="read_body.md">
+<title>Read server-sent events | doorbell</title>
+<link rel="alternate" type="text/markdown" href="read_events.md">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../basecoat.css">
 <link rel="stylesheet" href="../theme.css">
@@ -119,9 +119,6 @@
         <a href="request.html">request</a>
       </li>
       <li>
-        <a href="read_body.html" aria-current="page">read_body</a>
-      </li>
-      <li>
         <a href="stream_request.html">stream_request</a>
       </li>
     </ul>
@@ -150,6 +147,9 @@
       </li>
       <li>
         <a href="event_channel.html">event_channel</a>
+      </li>
+      <li>
+        <a href="read_events.html" aria-current="page">read_events</a>
       </li>
     </ul>
     <p class="rail-title">Run other frameworks</p>
@@ -216,26 +216,92 @@
       </li>
     </ul>
   </nav>
-  <main class="site-main"><h1>Decode a request body</h1>
-  <p><code>read_body(req)</code> is the same as <code>req$body</code>.
+  <main class="site-main"><h1>Read server-sent events</h1>
+  <p><code><a href="../reference/read_events.html">read_events()</a></code> subscribes to an event stream and calls <code>on_event</code> for each
+event. It returns at once, and R stays free for other work.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/read_body.html">read_body</a></span><span class="op">(</span><span class="va">req</span><span class="op">)</span></span></code></pre>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/read_events.html">read_events</a></span><span class="op">(</span><span class="va">source</span>, <span class="va">on_event</span>, headers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, around <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre>
 <h2 id="arguments">Arguments</h2>
-<div class="table-scroll"><table role="presentation" class="table"><tr>
-<td><code>req</code></td>
+<div class="table-scroll"><table role="presentation" class="table">
+<tr>
+<td><code>source</code></td>
 <td>
-<p>A <a href="request.html">request</a>.</p>
+<p>String or <code><a href="event_channel.html">event_channel()</a></code>. The URL of an event stream, which can
+be in the same R process. An event channel needs no URL and no server.</p>
 </td>
-</tr></table></div>
+</tr>
+<tr>
+<td><code>on_event</code></td>
+<td>
+<p>Function. Receives each event.</p>
+</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td>
+<p>Named list. Request headers for a URL, such as an API key. Use
+<code>Last-Event-ID</code> to continue where you stopped.</p>
+</td>
+</tr>
+<tr>
+<td><code>around</code></td>
+<td>
+<p>Function, for packages that build on doorbell. doorbell calls
+<code>around(run)</code> when events arrive, and <code>run()</code> calls <code>on_event</code> for each of
+them. Use it to do something once for many events, such as drawing a page.</p>
+</td>
+</tr>
+</table></div>
+<h2 id="details">Details</h2>
+<p><code>on_event</code> receives a list:
+</p>
+<ul>
+<li> <p><code>type</code>: the event's name, or <code>"message"</code> if it has none.
+</p>
+</li>
+<li> <p><code>data</code>: an R object if the server sent a JSON array or object, and
+otherwise text.
+</p>
+</li>
+<li> <p><code>id</code>: the event's id, or <code>NULL</code>.
+</p>
+</li>
+</ul>
+<p>Events arrive in order, one at a time. If <code>on_event</code> returns a promise, as a
+<code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code> function does, the next event waits for it. After an error,
+doorbell prints a message and continues with the next event.
+</p>
+<p>If the connection ends, doorbell connects again after 1 second, or after the
+<code>retry</code> time from the server. It sends the last <code>id</code> in the <code>Last-Event-ID</code>
+header, so that the server can send what you missed. If doorbell can't connect,
+it waits longer after each attempt, up to 10 seconds. After a status such as
+204, 401 or 404, it prints a message and stops.
+</p>
+<p>While R is busy, up to 2 MB of events wait in memory, and the rest wait on the
+server. Events from an <code><a href="event_channel.html">event_channel()</a></code> have no limit.
+</p>
 <h2 id="value">Value</h2>
-<p>The decoded body, which <a href="request.html">request</a> describes.
+<p>A list with a function, <code><a href="https://rdrr.io/r/base/connections.html">close()</a></code>, which ends the subscription.
+</p>
+<h2 id="see-also">See Also</h2>
+<p><code><a href="stream_events.html">stream_events()</a></code> and <code><a href="event_channel.html">event_channel()</a></code> to send events.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/sum"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>total <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html">sum</a></span><span class="op">(</span><span class="fu"><a href="../reference/read_body.html">read_body</a></span><span class="op">(</span><span class="va">req</span><span class="op">)</span><span class="op">$</span><span class="va">values</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre>
+<code class="sourceCode R"><span><span class="va">news</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/event_channel.html">event_channel</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">reader</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_events.html">read_events</a></span><span class="op">(</span><span class="va">news</span>, \<span class="op">(</span><span class="va">event</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="va">event</span><span class="op">$</span><span class="va">data</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">news</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>headline <span class="op">=</span> <span class="st">"The kettle is on"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co"># R does this by itself when the console is idle.</span></span>
+<span><span class="fu"><a href="../reference/service.html">service</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span></span>
+<span><span class="va">reader</span><span class="op">$</span><span class="fu">close</span><span class="op">(</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/read_events.html">read_events</a></span><span class="op">(</span></span>
+<span>  <span class="st">"https://api.example.com/orders"</span>,</span>
+<span>  \<span class="op">(</span><span class="va">event</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/cat.html">cat</a></span><span class="op">(</span><span class="va">event</span><span class="op">$</span><span class="va">type</span>, <span class="va">event</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">item</span>, <span class="st">"\n"</span><span class="op">)</span>,</span>
+<span>  headers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>Authorization <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="st">"Bearer"</span>, <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html">Sys.getenv</a></span><span class="op">(</span><span class="st">"API_KEY"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre>
 </main>
   <nav class="site-toc" aria-label="On this page">
     <p class="rail-title">On this page</p>
@@ -247,7 +313,13 @@
         <a href="#arguments">Arguments</a>
       </li>
       <li>
+        <a href="#details">Details</a>
+      </li>
+      <li>
         <a href="#value">Value</a>
+      </li>
+      <li>
+        <a href="#see-also">See Also</a>
       </li>
       <li>
         <a href="#examples">Examples</a>

@@ -1,20 +1,14 @@
 //! Server-sent events. R puts formatted events on a channel, and a tokio worker
 //! writes them, sends keep-alive comments, and tells R when the client leaves.
 
-use std::{
-    sync::{
-        atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc,
-    },
-    time::Duration,
-};
+use std::time::Duration;
 
 use bytes::Bytes;
 use extendr_api::{prelude::*, Result};
 use hyper::body::Frame;
 use tokio::sync::{broadcast, mpsc};
 
-use crate::{response::scalar_to_string, runtime::runtime, util::to_utf8};
+use crate::{response::scalar_to_string, runtime::runtime, stream::Outbox, util::to_utf8};
 
 /// Idle time before a keep-alive comment, so proxies keep the connection.
 pub const KEEPALIVE: Duration = Duration::from_secs(15);
@@ -74,7 +68,7 @@ pub fn format_comment(text: &str) -> Bytes {
 
 /// The text of `data`. `event_text()` in R/stream.R converts anything that
 /// isn't plain text, and returns the condition if it fails.
-fn data_text(data: &Robj) -> Result<String> {
+pub(crate) fn data_text(data: &Robj) -> Result<String> {
     let is_plain = data.is_string() && data.names().is_none() && data.class().is_none();
     let text = if is_plain {
         data.clone()
@@ -101,44 +95,25 @@ pub fn keepalive_frame() -> Frames {
 /// @noRd
 #[extendr]
 pub struct SseStream {
-    pub(crate) id: u64,
-    pub(crate) tx: Option<mpsc::UnboundedSender<Bytes>>,
-    pub(crate) open: Arc<AtomicBool>,
-    pub(crate) buffered: Arc<AtomicUsize>,
-    pub(crate) callbacks: Vec<Robj>,
-}
-
-impl SseStream {
-    fn push(&self, bytes: Bytes) -> bool {
-        if !self.is_open() {
-            return false;
-        }
-        let len = bytes.len();
-        self.buffered.fetch_add(len, Ordering::Relaxed);
-        let sent = self.tx.as_ref().is_some_and(|tx| tx.send(bytes).is_ok());
-        if !sent {
-            self.buffered.fetch_sub(len, Ordering::Relaxed);
-        }
-        sent
-    }
+    pub(crate) outbox: Outbox,
 }
 
 #[extendr]
 impl SseStream {
     fn id(&self) -> String {
-        self.id.to_string()
+        self.outbox.id.to_string()
     }
 
     /// Send an event. `data` may contain newlines; it is split into
-    /// `data:` lines. Returns `FALSE` if the stream is closed.
+    /// `data:` lines.
     fn send(
         &self,
         data: Robj,
         #[extendr(default = "NULL")] event: Robj,
         #[extendr(default = "NULL")] id: Robj,
         #[extendr(default = "NULL")] retry: Robj,
-    ) -> Result<bool> {
-        Ok(self.push(format_event(
+    ) -> Result<&'static str> {
+        Ok(self.outbox.push(format_event(
             &data_text(&data)?,
             scalar_to_string(&event).as_deref(),
             scalar_to_string(&id).as_deref(),
@@ -147,32 +122,17 @@ impl SseStream {
     }
 
     /// Send a comment, which clients ignore.
-    fn comment(&self, text: &str) -> bool {
-        self.push(format_comment(text))
-    }
-
-    /// How many bytes the client hasn't taken yet.
-    fn buffered(&self) -> f64 {
-        self.buffered.load(Ordering::Relaxed) as f64
+    fn comment(&self, text: &str) -> &'static str {
+        self.outbox.push(format_comment(text))
     }
 
     /// End the response.
     pub(crate) fn close(&mut self) {
-        self.tx = None;
+        self.outbox.close();
     }
 
     fn is_open(&self) -> bool {
-        self.tx.is_some() && self.open.load(Ordering::Acquire)
-    }
-
-    /// Register a function to run when the stream closes, for whatever
-    /// reason.
-    fn on_close(&mut self, callback: Function) {
-        self.callbacks.push(callback.into());
-    }
-
-    fn close_callbacks(&self) -> List {
-        List::from_values(self.callbacks.iter().cloned())
+        self.outbox.is_open()
     }
 }
 

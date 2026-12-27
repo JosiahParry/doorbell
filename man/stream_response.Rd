@@ -26,37 +26,64 @@ A stream, for a \code{\link[=route]{route()}} handler to return.
 }
 \description{
 \code{stream_response()} sends the status and headers, then calls \code{setup(stream)}
-to write the body in chunks. Use it for large exports, newline-delimited
+to send the body in chunks. Use it for large exports, newline-delimited
 JSON or Arrow data.
 }
 \details{
 \itemize{
-\item \code{stream$write(data)} queues a raw or character vector and returns at once.
-It returns \code{FALSE} after the client leaves.
-\item \code{stream$buffered()} counts the bytes the client hasn't taken yet. Wait for
-the client to catch up before you write more.
-\item \code{stream$is_open()} is \code{FALSE} after the client leaves or you close.
+\item \code{stream$send_chunks(next_chunk)} calls \code{next_chunk()} and sends what it
+returns, until that is \code{NULL} or empty. Then it ends the response.
+\item \code{stream$send(data)} sends one chunk.
+\item \code{stream$close()} ends the response.
 \item \code{stream$on_close(callback)} runs a function after you or the client
 close the stream.
-\item \code{stream$close()} ends the response. Always call it, or the request never ends.
 }
 
-\code{setup} can write everything at once, or write more later from
-\code{\link[later:later]{later::later()}} or a promise. If \code{setup} returns a promise, as a
-\code{coro::async()} function does, the stream closes when the promise is done.
+A chunk is a raw or character vector, which is sent as it is, or any other
+object, which is sent as a line of JSON.
+
+Use \code{send_chunks()} for files and rows. If 2 MB wait for a slow client, it
+pauses, and R can handle other requests. It stops when the client leaves.
+
+Use \code{send()} if you wait for something else between chunks, such as a language
+model. Write \code{setup} with \code{coro::async()} and call \code{await(stream$send(data))},
+which also pauses for a slow client. If the client leaves, \code{setup} stops, and
+its \code{on.exit()} code runs. The stream closes when \code{setup} is done. R needs about
+0.2 ms for each \code{await()}.
+
+Without \code{await()}, \code{send()} returns at once, and all unsent data stays in memory.
+In a plain function, call \code{stream$close()} after the last \code{send()}, or the
+request never ends.
 
 doorbell doesn't compress or cache streams.
 }
 \examples{
-router() |>
-  route_get("/rows", \() {
-    stream_response(content_type = "application/x-ndjson", function(stream) {
-      for (i in 1:1000) {
-        stream$write(paste0("{\"row\":", i, "}\n"))
-      }
-      stream$close()
-    })
+send_rows <- function(stream) {
+  row <- 0L
+  stream$send_chunks(function() {
+    if (row < 10000L) {
+      row <<- row + 1000L
+      paste0(row - 999:0, "\n")
+    }
   })
+}
+
+router() |>
+  route_get("/rows", \() stream_response(send_rows, "text/csv"))
+\dontshow{if (rlang::is_installed(c("coro", "mirai"))) withAutoprint(\{ # examplesIf}
+# Wait for each result, and send it when it is ready.
+send_squares <- coro::async(function(stream) {
+  for (i in 1:3) {
+    square <- await(mirai::mirai(i^2, i = i))
+    await(stream$send(list(i = i, square = square)))
+  }
+})
+
+router() |>
+  route_get("/squares", \() {
+    stream_response(send_squares, "application/x-ndjson")
+  })
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=stream_events]{stream_events()}} for server-sent events, \code{\link[=send_stream]{send_stream()}} for other

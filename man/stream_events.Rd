@@ -18,32 +18,33 @@ A stream, for a \code{\link[=route]{route()}} handler to return.
 }
 \details{
 \itemize{
-\item \code{stream$send(data, event = NULL, id = NULL, retry = NULL)} queues an event
-and returns at once. It returns \code{FALSE} after the client leaves. Text is
-sent as it is, tags as HTML, and other objects as JSON, as in
+\item \code{stream$send(data, event = NULL, id = NULL, retry = NULL)} sends an event.
+Text is sent as it is, tags as HTML, and other objects as JSON, as in
 \code{\link[=as_response]{as_response()}}.
 \item \code{stream$comment(text)} sends a line that clients ignore.
-\item \code{stream$buffered()}, \code{stream$is_open()}, \code{stream$on_close(callback)} and
-\code{stream$close()} do the same as in \code{\link[=stream_response]{stream_response()}}.
+\item \code{stream$close()} and \code{stream$on_close(callback)} do the same as in
+\code{\link[=stream_response]{stream_response()}}.
 }
+
+Write \code{setup} with \code{coro::async()} and call \code{await(stream$send(data))}, as in
+\code{\link[=stream_response]{stream_response()}}. It stops when the client leaves.
 
 doorbell sends a comment every 15 seconds without an event, so that proxies
 don't close the connection. When a browser reconnects, the last \code{id} it got is
 in \code{req$header("last-event-id")}.
 }
 \examples{
+\dontshow{if (rlang::is_installed("coro")) withAutoprint(\{ # examplesIf}
+send_time <- coro::async(function(stream) {
+  repeat {
+    await(stream$send(format(Sys.time()), event = "tick"))
+    await(coro::async_sleep(1))
+  }
+})
+
 router() |>
-  route_get("/clock", \() {
-    stream_events(function(stream) {
-      tick <- function() {
-        if (stream$is_open()) {
-          stream$send(format(Sys.time()), event = "tick")
-          later::later(tick, 1)
-        }
-      }
-      tick()
-    })
-  })
+  route_get("/clock", \() stream_events(send_time))
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 \code{\link[=event_channel]{event_channel()}} to send the same events to many clients.

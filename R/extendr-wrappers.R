@@ -149,7 +149,7 @@ ipFamily <- function(ip) .Call(wrap__ip_family, ip)
 #'\subsection{Method `start_stream`}{
 #'Answer with a streamed body and return its handle. `response` gives
 #'the status and headers, which go out now; chunks follow as they are
-#'written.
+#'sent.
 #'}
 #'
 #'\subsection{Method `proceed`}{
@@ -312,24 +312,15 @@ HttpServer$set_static_options <- function(options) .Call(wrap__HttpServer__set_s
 #' @section Methods:
 #'\subsection{Method `send`}{
 #'Send an event. `data` may contain newlines; it is split into
-#'`data:` lines. Returns `FALSE` if the stream is closed.
+#'`data:` lines.
 #'}
 #'
 #'\subsection{Method `comment`}{
 #'Send a comment, which clients ignore.
 #'}
 #'
-#'\subsection{Method `buffered`}{
-#'How many bytes the client hasn't taken yet.
-#'}
-#'
 #'\subsection{Method `close`}{
 #'End the response.
-#'}
-#'
-#'\subsection{Method `on_close`}{
-#'Register a function to run when the stream closes, for whatever
-#'reason.
 #'}
 #'
 SseStream <- new.env(parent = emptyenv())
@@ -340,15 +331,9 @@ SseStream$send <- function(data, event = NULL, id = NULL, retry = NULL) .Call(wr
 
 SseStream$comment <- function(text) .Call(wrap__SseStream__comment, self, text)
 
-SseStream$buffered <- function() .Call(wrap__SseStream__buffered, self)
-
 SseStream$close <- function() .Call(wrap__SseStream__close, self)
 
 SseStream$is_open <- function() .Call(wrap__SseStream__is_open, self)
-
-SseStream$on_close <- function(callback) .Call(wrap__SseStream__on_close, self, callback)
-
-SseStream$close_callbacks <- function() .Call(wrap__SseStream__close_callbacks, self)
 
 #' @export
 `$.SseStream` <- function (self, name) { func <- SseStream[[name]]; environment(func) <- environment(); func }
@@ -388,40 +373,24 @@ SseChannel$subscribers <- function() .Call(wrap__SseChannel__subscribers, self)
 #' @noRd
 #'
 #' @section Methods:
-#'\subsection{Method `write`}{
-#'Send a chunk: a raw vector, or a character vector written as UTF-8
-#'text with nothing between elements. Returns `FALSE` if the stream is
-#'closed.
-#'}
-#'
-#'\subsection{Method `buffered`}{
-#'Bytes written but not yet taken by the connection.
+#'\subsection{Method `send`}{
+#'Send raw bytes, text with nothing between elements, or any other object
+#'as a line of JSON.
 #'}
 #'
 #'\subsection{Method `close`}{
-#'End the response once everything written has been sent.
-#'}
-#'
-#'\subsection{Method `on_close`}{
-#'Register a function to run when the stream closes, for whatever
-#'reason.
+#'End the response.
 #'}
 #'
 ResponseStream <- new.env(parent = emptyenv())
 
 ResponseStream$id <- function() .Call(wrap__ResponseStream__id, self)
 
-ResponseStream$write <- function(data) .Call(wrap__ResponseStream__write, self, data)
-
-ResponseStream$buffered <- function() .Call(wrap__ResponseStream__buffered, self)
+ResponseStream$send <- function(data) .Call(wrap__ResponseStream__send, self, data)
 
 ResponseStream$close <- function() .Call(wrap__ResponseStream__close, self)
 
 ResponseStream$is_open <- function() .Call(wrap__ResponseStream__is_open, self)
-
-ResponseStream$on_close <- function(callback) .Call(wrap__ResponseStream__on_close, self, callback)
-
-ResponseStream$close_callbacks <- function() .Call(wrap__ResponseStream__close_callbacks, self)
 
 #' @export
 `$.ResponseStream` <- function (self, name) { func <- ResponseStream[[name]]; environment(func) <- environment(); func }

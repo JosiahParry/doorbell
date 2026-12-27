@@ -1,21 +1,31 @@
 #' Stream a response
 #'
 #' `stream_response()` sends the status and headers, then calls `setup(stream)`
-#' to write the body in chunks. Use it for large exports, newline-delimited
+#' to send the body in chunks. Use it for large exports, newline-delimited
 #' JSON or Arrow data.
 #'
-#' * `stream$write(data)` queues a raw or character vector and returns at once.
-#'   It returns `FALSE` after the client leaves.
-#' * `stream$buffered()` counts the bytes the client hasn't taken yet. Wait for
-#'   the client to catch up before you write more.
-#' * `stream$is_open()` is `FALSE` after the client leaves or you close.
+#' * `stream$send_chunks(next_chunk)` calls `next_chunk()` and sends what it
+#'   returns, until that is `NULL` or empty. Then it ends the response.
+#' * `stream$send(data)` sends one chunk.
+#' * `stream$close()` ends the response.
 #' * `stream$on_close(callback)` runs a function after you or the client
 #'   close the stream.
-#' * `stream$close()` ends the response. Always call it, or the request never ends.
 #'
-#' `setup` can write everything at once, or write more later from
-#' [later::later()] or a promise. If `setup` returns a promise, as a
-#' `coro::async()` function does, the stream closes when the promise is done.
+#' A chunk is a raw or character vector, which is sent as it is, or any other
+#' object, which is sent as a line of JSON.
+#'
+#' Use `send_chunks()` for files and rows. If 2 MB wait for a slow client, it
+#' pauses, and R can handle other requests. It stops when the client leaves.
+#'
+#' Use `send()` if you wait for something else between chunks, such as a language
+#' model. Write `setup` with `coro::async()` and call `await(stream$send(data))`,
+#' which also pauses for a slow client. If the client leaves, `setup` stops, and
+#' its `on.exit()` code runs. The stream closes when `setup` is done. R needs about
+#' 0.2 ms for each `await()`.
+#'
+#' Without `await()`, `send()` returns at once, and all unsent data stays in memory.
+#' In a plain function, call `stream$close()` after the last `send()`, or the
+#' request never ends.
 #'
 #' doorbell doesn't compress or cache streams.
 #'
@@ -25,14 +35,30 @@
 #' @seealso [stream_events()] for server-sent events, [send_stream()] for other
 #'   frameworks.
 #' @examples
+#' send_rows <- function(stream) {
+#'   row <- 0L
+#'   stream$send_chunks(function() {
+#'     if (row < 10000L) {
+#'       row <<- row + 1000L
+#'       paste0(row - 999:0, "\n")
+#'     }
+#'   })
+#' }
+#'
 #' router() |>
-#'   route_get("/rows", \() {
-#'     stream_response(content_type = "application/x-ndjson", function(stream) {
-#'       for (i in 1:1000) {
-#'         stream$write(paste0("{\"row\":", i, "}\n"))
-#'       }
-#'       stream$close()
-#'     })
+#'   route_get("/rows", \() stream_response(send_rows, "text/csv"))
+#' @examplesIf rlang::is_installed(c("coro", "mirai"))
+#' # Wait for each result, and send it when it is ready.
+#' send_squares <- coro::async(function(stream) {
+#'   for (i in 1:3) {
+#'     square <- await(mirai::mirai(i^2, i = i))
+#'     await(stream$send(list(i = i, square = square)))
+#'   }
+#' })
+#'
+#' router() |>
+#'   route_get("/squares", \() {
+#'     stream_response(send_squares, "application/x-ndjson")
 #'   })
 #' @export
 stream_response <- function(
@@ -61,13 +87,15 @@ stream_response <- function(
 #' `stream_events()` sends events to one client. A browser reads them with
 #' `new EventSource(url)`.
 #'
-#' * `stream$send(data, event = NULL, id = NULL, retry = NULL)` queues an event
-#'   and returns at once. It returns `FALSE` after the client leaves. Text is
-#'   sent as it is, tags as HTML, and other objects as JSON, as in
+#' * `stream$send(data, event = NULL, id = NULL, retry = NULL)` sends an event.
+#'   Text is sent as it is, tags as HTML, and other objects as JSON, as in
 #'   [as_response()].
 #' * `stream$comment(text)` sends a line that clients ignore.
-#' * `stream$buffered()`, `stream$is_open()`, `stream$on_close(callback)` and
-#'   `stream$close()` do the same as in [stream_response()].
+#' * `stream$close()` and `stream$on_close(callback)` do the same as in
+#'   [stream_response()].
+#'
+#' Write `setup` with `coro::async()` and call `await(stream$send(data))`, as in
+#' [stream_response()]. It stops when the client leaves.
 #'
 #' doorbell sends a comment every 15 seconds without an event, so that proxies
 #' don't close the connection. When a browser reconnects, the last `id` it got is
@@ -76,19 +104,16 @@ stream_response <- function(
 #' @inheritParams stream_response
 #' @return A stream, for a [route()] handler to return.
 #' @seealso [event_channel()] to send the same events to many clients.
-#' @examples
+#' @examplesIf rlang::is_installed("coro")
+#' send_time <- coro::async(function(stream) {
+#'   repeat {
+#'     await(stream$send(format(Sys.time()), event = "tick"))
+#'     await(coro::async_sleep(1))
+#'   }
+#' })
+#'
 #' router() |>
-#'   route_get("/clock", \() {
-#'     stream_events(function(stream) {
-#'       tick <- function() {
-#'         if (stream$is_open()) {
-#'           stream$send(format(Sys.time()), event = "tick")
-#'           later::later(tick, 1)
-#'         }
-#'       }
-#'       tick()
-#'     })
-#'   })
+#'   route_get("/clock", \() stream_events(send_time))
 #' @export
 stream_events <- function(setup) {
   check_function(setup)
@@ -157,7 +182,7 @@ event_channel <- function(capacity = 256L) {
 #'   })) |>
 #'   api_get("/rows", function(request) {
 #'     rows <- stream_response(function(stream) {
-#'       stream$write("1\n2\n")
+#'       stream$send("1\n2\n")
 #'       stream$close()
 #'     })
 #'     send_stream(request, rows)
@@ -217,34 +242,143 @@ handle_events <- function(handler) {
 
 start_stream <- function(req, stream) {
   response <- unclass(stream$response)
-  if (inherits(stream, "doorbell_events")) {
-    run_stream(req$start_sse(response), stream$setup, "stream_events()")
+  is_events <- inherits(stream, "doorbell_events")
+  ptr <- if (is_events) {
+    req$start_sse(response)
   } else {
-    run_stream(req$start_stream(response), stream$setup, "stream_response()")
+    req$start_stream(response)
   }
-}
-
-run_stream <- function(stream, setup, source) {
-  if (!stream$is_open()) {
+  if (!ptr$is_open()) {
     return(invisible())
   }
-  assign(stream$id(), stream, envir = .doorbell$streams)
-  result <- tryCatch(setup(stream), error = function(e) {
+  source <- if (is_events) "stream_events()" else "stream_response()"
+  state <- new.env(parent = emptyenv())
+  assign(ptr$id(), state, envir = .doorbell$streams)
+  close <- function() invisible(ptr$close())
+  report <- function(e) {
     message("doorbell: error in ", source, ": ", conditionMessage(e))
-    stream$close()
+  }
+  # Most calls end at "room", so this is the shortest way there.
+  has_room <- .doorbell$room
+  handle <- list(
+    send = if (is_events) {
+      function(data, event = NULL, id = NULL, retry = NULL) {
+        status <- .Call(wrap__SseStream__send, ptr, data, event, id, retry)
+        if (status == "room") {
+          return(invisible(has_room))
+        }
+        wait_until_room(state, status)
+      }
+    } else {
+      function(data) {
+        status <- .Call(wrap__ResponseStream__send, ptr, data)
+        if (status == "room") {
+          return(invisible(has_room))
+        }
+        wait_until_room(state, status)
+      }
+    },
+    close = close,
+    on_close = function(callback) {
+      check_function(callback)
+      state$callbacks <- c(state$callbacks, callback)
+      invisible()
+    }
+  )
+  if (is_events) {
+    handle$comment <- function(text) {
+      status <- ptr$comment(text)
+      if (status == "room") {
+        return(invisible(has_room))
+      }
+      wait_until_room(state, status)
+    }
+  } else {
+    handle$send_chunks <- function(next_chunk) {
+      check_function(next_chunk)
+      done <- promises::promise(function(resolve, reject) {
+        send_more <- function(...) {
+          tryCatch(
+            {
+              # Other requests get a turn, even if the client is fast.
+              pause_at <- proc.time()[[3]] + 0.01
+              # `on_close()` may have closed the file that `next_chunk()` reads.
+              status <- if (ptr$is_open()) "room" else "closed"
+              while (status != "closed" && NROW(chunk <- next_chunk()) > 0) {
+                status <- .Call(wrap__ResponseStream__send, ptr, chunk)
+                if (status == "full") {
+                  room <- wait_until_room(state, status)
+                  promises::then(room, send_more, \(e) resolve(NULL))
+                  return()
+                } else if (proc.time()[[3]] > pause_at) {
+                  later::later(send_more)
+                  return()
+                }
+              }
+            },
+            error = report
+          )
+          close()
+          resolve(NULL)
+        }
+        send_more()
+      })
+      invisible(done)
+    }
+  }
+  result <- tryCatch(stream$setup(handle), error = function(e) {
+    report(e)
+    close()
     NULL
   })
-  if (is.object(result) && promises::is.promising(result)) {
+  is_async <- inherits(stream$setup, "coro_async")
+  is_promise <- is.object(result) && promises::is.promising(result)
+  # A plain function can end with `stream$send()`, and send more later.
+  if (is_promise && (is_async || !inherits(result, "doorbell_room"))) {
     promises::as.promise(result) |>
       promises::catch(function(e) {
-        message("doorbell: error in ", source, ": ", conditionMessage(e))
+        # The client can leave at any time, so that isn't an error.
+        if (!inherits(e, "doorbell_stream_closed")) {
+          report(e)
+        }
       }) |>
-      promises::finally(\() stream$close())
+      promises::finally(close)
+  } else if (is_async) {
+    # An async function returns no promise after a loop without a wait.
+    close()
   }
   invisible()
 }
 
-# The text of an event. Only 'Rust' calls this, in `data_text()` in sse.rs, for
+# What `stream$send()` returns if the stream is full or closed: a promise that there
+# is room for more. 'Rust' sends a `stream_room` event when there is.
+wait_until_room <- function(state, status) {
+  if (status == "full" && !is.null(state$room)) {
+    return(invisible(state$room))
+  }
+  room <- promises::promise(function(resolve, reject) {
+    if (status == "full") {
+      state$resolve <- resolve
+      state$reject <- reject
+    } else {
+      reject(stream_closed)
+    }
+  })
+  # It isn't an error to call `send()` without waiting for it.
+  promises::catch(room, \(e) NULL)
+  class(room) <- c("doorbell_room", class(room))
+  if (status == "full") {
+    state$room <- room
+  }
+  invisible(room)
+}
+
+stream_closed <- error_cnd(
+  "doorbell_stream_closed",
+  message = "The stream is closed."
+)
+
+# The text of an object. Only 'Rust' calls this, in `data_text()` in sse.rs, for
 # `stream$send()` and `channel$publish()`. It raises the condition that this
 # returns on failure.
 event_text <- function(x) {

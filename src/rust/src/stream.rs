@@ -12,8 +12,13 @@ use tokio::sync::mpsc;
 
 use crate::{
     queue::{self, Event},
+    sse::data_text,
     util::to_utf8,
 };
+
+/// Bytes that may wait for the client before `send()` in R waits too. With room for
+/// only one chunk of 1 MB, R and the connection would take turns.
+const MAX_WAITING: usize = 2_000_000;
 
 static NEXT_STREAM: AtomicU64 = AtomicU64::new(1);
 
@@ -29,9 +34,20 @@ pub struct Streaming;
 /// Marks the stream closed and tells R once the body is gone, whether the
 /// client left or R closed it.
 pub(crate) struct CloseGuard {
-    pub server: i32,
-    pub id: u64,
-    pub open: Arc<AtomicBool>,
+    server: i32,
+    id: u64,
+    open: Arc<AtomicBool>,
+    backlog: Arc<Backlog>,
+}
+
+impl CloseGuard {
+    /// `len` bytes left the queue. Tell R if it waits for room.
+    pub(crate) fn sent(&self, len: usize) {
+        let left = self.backlog.bytes.fetch_sub(len, Ordering::SeqCst) - len;
+        if left < MAX_WAITING && self.backlog.is_awaited.swap(false, Ordering::SeqCst) {
+            queue::send(Event::StreamRoom { stream: self.id });
+        }
+    }
 }
 
 impl Drop for CloseGuard {
@@ -44,73 +60,110 @@ impl Drop for CloseGuard {
     }
 }
 
+/// What R sent and the connection hasn't taken.
+#[derive(Default)]
+struct Backlog {
+    bytes: AtomicUsize,
+    /// R waits for an [`Event::StreamRoom`].
+    is_awaited: AtomicBool,
+}
+
+/// R's end of a streamed or SSE response.
+pub(crate) struct Outbox {
+    pub id: u64,
+    tx: Option<mpsc::UnboundedSender<Bytes>>,
+    open: Arc<AtomicBool>,
+    backlog: Arc<Backlog>,
+}
+
+impl Outbox {
+    /// The connection takes chunks from the receiver, reports each to the guard,
+    /// and drops the guard at the end.
+    pub fn new(server: i32) -> (Self, mpsc::UnboundedReceiver<Bytes>, CloseGuard) {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let outbox = Outbox {
+            id: next_id(),
+            tx: Some(tx),
+            open: Arc::new(AtomicBool::new(true)),
+            backlog: Arc::default(),
+        };
+        let guard = CloseGuard {
+            server,
+            id: outbox.id,
+            open: outbox.open.clone(),
+            backlog: outbox.backlog.clone(),
+        };
+        (outbox, rx, guard)
+    }
+
+    /// Queue a chunk. R sends more at once after `"room"`, waits for an event
+    /// after `"full"`, and stops after `"closed"`.
+    pub fn push(&self, bytes: Bytes) -> &'static str {
+        let Some(tx) = self.tx.as_ref().filter(|_| self.is_open()) else {
+            return "closed";
+        };
+        let len = bytes.len();
+        let mut waiting = self.backlog.bytes.fetch_add(len, Ordering::SeqCst) + len;
+        // An empty chunk has nothing to send.
+        if len > 0 && tx.send(bytes).is_err() {
+            return "closed";
+        }
+        if waiting >= MAX_WAITING {
+            self.backlog.is_awaited.store(true, Ordering::SeqCst);
+            // The connection may have taken it before it could see that R waits.
+            waiting = self.backlog.bytes.load(Ordering::SeqCst);
+        }
+        if waiting >= MAX_WAITING {
+            "full"
+        } else {
+            "room"
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.tx.is_some() && self.open.load(Ordering::Acquire)
+    }
+
+    /// End the response once everything in the queue has been sent.
+    pub fn close(&mut self) {
+        self.tx = None;
+    }
+}
+
 /// One client's streamed response, as seen from R.
 /// @noRd
 #[extendr]
 pub struct ResponseStream {
-    pub(crate) id: u64,
-    pub(crate) tx: Option<mpsc::UnboundedSender<Bytes>>,
-    pub(crate) open: Arc<AtomicBool>,
-    pub(crate) buffered: Arc<AtomicUsize>,
-    pub(crate) callbacks: Vec<Robj>,
+    pub(crate) outbox: Outbox,
 }
 
 #[extendr]
 impl ResponseStream {
     fn id(&self) -> String {
-        self.id.to_string()
+        self.outbox.id.to_string()
     }
 
-    /// Send a chunk: a raw vector, or a character vector written as UTF-8
-    /// text with nothing between elements. Returns `FALSE` if the stream is
-    /// closed.
-    fn write(&self, data: Robj) -> Result<bool> {
+    /// Send raw bytes, text with nothing between elements, or any other object
+    /// as a line of JSON.
+    fn send(&self, data: Robj) -> Result<&'static str> {
         let bytes = if let Ok(raw) = Raw::try_from(&data) {
             Bytes::copy_from_slice(raw.as_slice())
-        } else if let Some(text) = to_utf8(&data).as_str_vector() {
-            Bytes::from(text.concat())
+        } else if data.is_string() && data.names().is_none() && data.class().is_none() {
+            let text = to_utf8(&data).as_str_vector().unwrap_or_default().concat();
+            Bytes::from(text)
         } else {
-            return Err(Error::Other(
-                "`data` must be a raw or character vector".into(),
-            ));
+            Bytes::from(data_text(&data)? + "\n")
         };
-        if !self.is_open() {
-            return Ok(false);
-        }
-        if bytes.is_empty() {
-            return Ok(true);
-        }
-        let len = bytes.len();
-        self.buffered.fetch_add(len, Ordering::Relaxed);
-        let sent = self.tx.as_ref().is_some_and(|tx| tx.send(bytes).is_ok());
-        if !sent {
-            self.buffered.fetch_sub(len, Ordering::Relaxed);
-        }
-        Ok(sent)
+        Ok(self.outbox.push(bytes))
     }
 
-    /// Bytes written but not yet taken by the connection.
-    fn buffered(&self) -> f64 {
-        self.buffered.load(Ordering::Relaxed) as f64
-    }
-
-    /// End the response once everything written has been sent.
+    /// End the response.
     pub(crate) fn close(&mut self) {
-        self.tx = None;
+        self.outbox.close();
     }
 
     fn is_open(&self) -> bool {
-        self.tx.is_some() && self.open.load(Ordering::Acquire)
-    }
-
-    /// Register a function to run when the stream closes, for whatever
-    /// reason.
-    fn on_close(&mut self, callback: Function) {
-        self.callbacks.push(callback.into());
-    }
-
-    fn close_callbacks(&self) -> List {
-        List::from_values(self.callbacks.iter().cloned())
+        self.outbox.is_open()
     }
 }
 

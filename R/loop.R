@@ -93,13 +93,25 @@ session_handlers <- list(
     }
   },
 
+  # `stream$send()` can continue.
+  stream_room = function(ev) {
+    stream <- .doorbell$streams[[ev$stream]]
+    if (!is.null(stream$room)) {
+      stream$room <- NULL
+      stream$resolve(NULL)
+    }
+  },
+
   stream_close = function(ev) {
     stream <- .doorbell$streams[[ev$stream]]
     if (is.null(stream)) {
       return()
     }
     rm(list = ev$stream, envir = .doorbell$streams)
-    for (callback in stream$close_callbacks()) {
+    if (!is.null(stream$room)) {
+      stream$reject(stream_closed)
+    }
+    for (callback in stream$callbacks) {
       try(callback())
     }
   },
@@ -132,7 +144,10 @@ drain <- function(timeout = 0) {
       abandon_requests(reqs[i:length(reqs)])
     }
     for (type in names(batch)) {
-      if (type %in% c("dropped", "ws_close", "stream_close", "chunk")) {
+      if (
+        type %in%
+          c("dropped", "ws_close", "stream_room", "stream_close", "chunk")
+      ) {
         each_event(batch[[type]], session_handlers[[type]])
       } else if (type == "ws_open") {
         each_event(batch[[type]], \(ev) ev$handle$close(1011L, "Interrupted"))

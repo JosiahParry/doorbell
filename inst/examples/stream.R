@@ -7,35 +7,28 @@
 
 library(doorbell)
 
-# Write the next chunk after the client takes the last one, so a slow client
-# doesn't fill R's memory.
+# send_chunks() calls the function for more rows whenever the client is ready for
+# them, so a slow client doesn't fill the memory.
 export_rows <- function() {
   stream_response(content_type = "application/x-ndjson", function(stream) {
     row <- 0L
-    write_chunk <- function() {
-      if (!stream$is_open()) {
-        return()
-      }
-      if (stream$buffered() < 1e6) {
-        stream$write(sprintf("{\"row\":%d}\n", row + 1:1000))
+    stream$send_chunks(function() {
+      if (row < 100000L) {
         row <<- row + 1000L
+        sprintf("{\"row\":%d}\n", row - 999:0)
       }
-      if (row < 1e5) later::later(write_chunk) else stream$close()
-    }
-    write_chunk()
+    })
   })
 }
 
+# The loop ends when the client leaves, because send() fails.
 show_clock <- function() {
-  stream_events(function(stream) {
-    tick <- function() {
-      if (stream$is_open()) {
-        stream$send(format(Sys.time()), event = "tick")
-        later::later(tick, 1)
-      }
+  stream_events(coro::async(function(stream) {
+    repeat {
+      await(stream$send(format(Sys.time()), event = "tick"))
+      await(coro::async_sleep(1))
     }
-    tick()
-  })
+  }))
 }
 
 app <- router() |>

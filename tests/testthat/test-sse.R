@@ -87,7 +87,7 @@ test_that("a client disconnecting closes the stream and runs on_close", {
         stream_events(function(stream) {
           stream$on_close(function() closed <<- TRUE)
           tick <- function() {
-            if (!stream$is_open()) {
+            if (closed) {
               return()
             }
             stream$send("tick")

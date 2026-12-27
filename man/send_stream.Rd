@@ -48,7 +48,7 @@ api() |>
   })) |>
   api_get("/rows", function(request) {
     rows <- stream_response(function(stream) {
-      stream$write("1\n2\n")
+      stream$send("1\n2\n")
       stream$close()
     })
     send_stream(request, rows)

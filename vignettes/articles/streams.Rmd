@@ -79,22 +79,16 @@ Clients get only what you publish after they connect, so load the current values
 
 ## Events for one client
 
-Pass a function to `stream_events()`, and send events to one client with its argument `stream`:
+Pass an async function to `stream_events()`, and send events to one client with its argument `stream`:
 
 ```r
 show_progress <- function() {
-  stream_events(function(stream) {
-    step <- 0L
-    work <- function() {
-      if (!stream$is_open()) {
-        return()
-      }
-      step <<- step + 1L
-      stream$send(list(step = step), event = "progress")
-      if (step < 3) later::later(work, 0.2) else stream$close()
+  stream_events(coro::async(function(stream) {
+    for (step in 1:3) {
+      await(stream$send(list(step = step), event = "progress"))
+      await(coro::async_sleep(0.2))
     }
-    work()
-  })
+  }))
 }
 
 router() |>
@@ -115,28 +109,28 @@ curl -N localhost:8080/progress
 #>
 ```
 
+The sleep stands in for your own work.
 Never call `Sys.sleep()` in a stream, because R can't do anything else in that time.
-Schedule the next step with `later::later()`, and stop when `stream$is_open()` is `FALSE`.
+
+The response ends when the function is done.
+If the client leaves first, `await(stream$send())` fails and the function stops.
+Use `on.exit()` in it to close files or connections.
 
 ## Large responses
 
-Use `stream_response()` to send bytes or text in parts, so that you never have the whole response in memory in R:
+Use `stream_response()` to send a response in parts, so that you never have all of it in memory.
+Give `stream$send_chunks()` a function that returns the next part, and `NULL` after the last one:
 
 ```r
 export_rows <- function() {
   stream_response(content_type = "text/csv", function(stream) {
-    row <- 0
-    write_rows <- function() {
-      if (!stream$is_open()) {
-        return()
+    row <- 0L
+    stream$send_chunks(function() {
+      if (row < 100000L) {
+        row <<- row + 1000L
+        paste0(row - 999:0, "\n")
       }
-      if (stream$buffered() < 1e6) {
-        stream$write(paste0(row + 1:1000, "\n", collapse = ""))
-        row <<- row + 1000
-      }
-      if (row < 1e5) later::later(write_rows) else stream$close()
-    }
-    write_rows()
+    })
   })
 }
 
@@ -150,8 +144,85 @@ curl -s localhost:8080/rows | wc -l | tr -d ' '
 #> 100000
 ```
 
-`stream$buffered()` is the number of bytes that the client hasn't received.
-Without that check, the server can run out of memory if a client is slow.
+Raw vectors and text are sent as they are, and any other object as a line of JSON.
+
+R can often produce data faster than a client can download it.
+If 2 MB wait for the client, `send_chunks()` pauses until there is room, and R handles other requests.
+It stops if the client leaves.
+
+To send a file, read it in chunks of about 1 MB, and close it in `stream$on_close()`:
+
+```r
+send_file <- function() {
+  stream_response(function(stream) {
+    file <- file("big.bin", "rb")
+    stream$on_close(\() close(file))
+    stream$send_chunks(\() readBin(file, "raw", 1e6))
+  })
+}
+```
+
+If the file doesn't change, use [`route_static()`](static-files.html) instead, because it never calls R.
+
+## Results as they are ready
+
+If each part of the response comes from slow work, write an async function and send each part with `await(stream$send())`.
+Here, another R process fits three models, and the client gets each result as soon as it is ready:
+
+```r
+library(mirai)
+
+daemons(1)
+
+fit_models <- function() {
+  stream_response(
+    content_type = "application/x-ndjson",
+    coro::async(function(stream) {
+      for (cyl in c(4L, 6L, 8L)) {
+        slope <- await(mirai(
+          {
+            Sys.sleep(0.5)
+            cars <- mtcars[mtcars$cyl == cyl, ]
+            coef(lm(mpg ~ wt, data = cars))[["wt"]]
+          },
+          cyl = cyl
+        ))
+        await(stream$send(list(cylinders = cyl, slope = round(slope, 2))))
+      }
+    })
+  )
+}
+
+router() |>
+  route_get("/models", fit_models) |>
+  serve(port = 8080)
+```
+
+```sh
+curl -N localhost:8080/models
+#> {"cylinders":4,"slope":-5.65}
+#> {"cylinders":6,"slope":-2.78}
+#> {"cylinders":8,"slope":-2.19}
+```
+
+Each `await()` pauses the function, and R handles other requests until it continues:
+
+- `await(mirai())` waits for the result.
+- `await(stream$send())` continues at once, unless 2 MB wait for a slow client.
+
+The response ends when the function is done, so you don't have to call `stream$close()`.
+If the client leaves, `await(stream$send())` fails and the function stops.
+Put your clean-up in `on.exit()`, which runs in both cases.
+
+Always write `await()` in front of `stream$send()`.
+Without it, the function doesn't pause for a slow client, and all the data waits in memory.
+
+| The next part | Use |
+| --- | --- |
+| is there when you ask for it, as in a file or a query | `stream$send_chunks()` |
+| needs a promise, as from `mirai()`, httr2 or a language model | `await(stream$send())` |
+
+For files and rows, `send_chunks()` is much faster, because R needs about 0.2 ms for each `await()`.
 
 ## Large uploads
 

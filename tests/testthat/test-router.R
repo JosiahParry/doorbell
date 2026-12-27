@@ -304,7 +304,7 @@ test_that("a stream can read the request body", {
     router() |>
       route_post("/", \(req) {
         stream_response(\(stream) {
-          stream$write(req$body_raw())
+          stream$send(req$body_raw())
           stream$close()
         })
       })

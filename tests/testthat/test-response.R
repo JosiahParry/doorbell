@@ -83,7 +83,7 @@ test_that("cookies, files and streams round-trip", {
       }) |>
       route_get("/stream", \() {
         stream_response(content_type = "text/plain", \(stream) {
-          stream$write("x")
+          stream$send("x")
           stream$close()
         }) |>
           set_header("X-Extra", "1")

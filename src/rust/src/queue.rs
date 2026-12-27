@@ -67,6 +67,10 @@ pub enum Event {
         id: u64,
         chunk: Option<bytes::Bytes>,
     },
+    /// A streamed or SSE response that was full has room again.
+    StreamRoom {
+        stream: u64,
+    },
     /// A streamed or SSE response ended (client left, or R closed it).
     StreamClose {
         server: i32,

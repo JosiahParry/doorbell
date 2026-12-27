@@ -59,6 +59,11 @@ struct WsCloseEvent {
 }
 
 #[derive(IntoList)]
+struct StreamRoomEvent {
+    stream: String,
+}
+
+#[derive(IntoList)]
 struct StreamCloseEvent {
     server: i32,
     stream: String,
@@ -114,6 +119,7 @@ impl TryFrom<Vec<Event>> for Batch {
         let mut ws_open = Vec::new();
         let mut ws_message = Vec::new();
         let mut ws_close = Vec::new();
+        let mut stream_room = Vec::new();
         let mut stream_close = Vec::new();
         let mut chunks = Vec::new();
 
@@ -194,6 +200,9 @@ impl TryFrom<Vec<Event>> for Batch {
                         _ => ().into(),
                     },
                 })),
+                Event::StreamRoom { stream } => stream_room.push(Robj::from(StreamRoomEvent {
+                    stream: stream.to_string(),
+                })),
                 Event::StreamClose { server, stream } => {
                     stream_close.push(Robj::from(StreamCloseEvent {
                         server,
@@ -223,6 +232,7 @@ impl TryFrom<Vec<Event>> for Batch {
             ("ws_open", group(ws_open)),
             ("ws_message", group(ws_message)),
             ("ws_close", group(ws_close)),
+            ("stream_room", group(stream_room)),
             ("stream_close", group(stream_close)),
             ("chunk", group(chunks)),
         ];

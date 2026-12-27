@@ -2,7 +2,7 @@ use std::{
     collections::HashMap,
     net::SocketAddr,
     sync::{
-        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
+        atomic::{AtomicU64, Ordering},
         Arc, Mutex,
     },
     time::Instant,
@@ -24,7 +24,7 @@ use crate::{
     response::{BodySpec, ResponseSpec},
     runtime::lock,
     sse::{self, SseStream},
-    stream::{self, CloseGuard, ResponseStream},
+    stream::{self, Outbox, ResponseStream},
 };
 
 /// What R decided to do with a request.
@@ -449,33 +449,16 @@ impl HttpRequest {
                 spec.headers.push((name.into(), value.into()));
             }
         }
-        let (tx, rx) = mpsc::unbounded_channel();
-        let open = Arc::new(AtomicBool::new(true));
-        let buffered = Arc::new(AtomicUsize::new(0));
-        let id = stream::next_id();
-        let guard = CloseGuard {
-            server: self.inner.server,
-            id,
-            open: open.clone(),
-        };
-        let mut handle = SseStream {
-            id,
-            tx: Some(tx),
-            open,
-            buffered: buffered.clone(),
-            callbacks: Vec::new(),
-        };
-        let frames = unfold((rx, guard), move |(mut rx, guard)| {
-            let buffered = buffered.clone();
-            async move {
-                match tokio::time::timeout(sse::KEEPALIVE, rx.recv()).await {
-                    Ok(Some(bytes)) => {
-                        buffered.fetch_sub(bytes.len(), Ordering::Relaxed);
-                        Some((Ok(Frame::data(bytes)), (rx, guard)))
-                    }
-                    Ok(None) => None,
-                    Err(_) => Some((sse::keepalive_frame(), (rx, guard))),
+        let (outbox, rx, guard) = Outbox::new(self.inner.server);
+        let mut handle = SseStream { outbox };
+        let frames = unfold((rx, guard), |(mut rx, guard)| async move {
+            match tokio::time::timeout(sse::KEEPALIVE, rx.recv()).await {
+                Ok(Some(bytes)) => {
+                    guard.sent(bytes.len());
+                    Some((Ok(Frame::data(bytes)), (rx, guard)))
                 }
+                Ok(None) => None,
+                Err(_) => Some((sse::keepalive_frame(), (rx, guard))),
             }
         });
         spec.body = BodySpec::Stream(BodyExt::boxed_unsync(StreamBody::new(frames)));
@@ -487,35 +470,17 @@ impl HttpRequest {
 
     /// Answer with a streamed body and return its handle. `response` gives
     /// the status and headers, which go out now; chunks follow as they are
-    /// written.
+    /// sent.
     fn start_stream(&self, response: Robj) -> Result<ResponseStream> {
         let mut spec = ResponseSpec::from_robj(&response)?;
-        let (tx, rx) = mpsc::unbounded_channel();
-        let open = Arc::new(AtomicBool::new(true));
-        let buffered = Arc::new(AtomicUsize::new(0));
-        let id = stream::next_id();
-        let guard = CloseGuard {
-            server: self.inner.server,
-            id,
-            open: open.clone(),
-        };
-        let mut handle = ResponseStream {
-            id,
-            tx: Some(tx),
-            open,
-            buffered: buffered.clone(),
-            callbacks: Vec::new(),
-        };
-        let frames = unfold(
-            (rx, guard, buffered),
-            |(mut rx, guard, buffered)| async move {
-                let bytes = rx.recv().await?;
-                buffered.fetch_sub(bytes.len(), Ordering::Relaxed);
-                let frame: std::result::Result<Frame<Bytes>, std::io::Error> =
-                    Ok(Frame::data(bytes));
-                Some((frame, (rx, guard, buffered)))
-            },
-        );
+        let (outbox, rx, guard) = Outbox::new(self.inner.server);
+        let mut handle = ResponseStream { outbox };
+        let frames = unfold((rx, guard), |(mut rx, guard)| async move {
+            let bytes = rx.recv().await?;
+            guard.sent(bytes.len());
+            let frame: std::result::Result<Frame<Bytes>, std::io::Error> = Ok(Frame::data(bytes));
+            Some((frame, (rx, guard)))
+        });
         spec.body = BodySpec::Stream(BodyExt::boxed_unsync(StreamBody::new(frames)));
         if !self.inner.reply(Reply::Respond(spec)) {
             handle.close();

@@ -33,23 +33,20 @@ Text is sent as it is, and other objects as JSON.
 
 ```r
 show_clock <- function() {
-  stream_events(function(stream) {
-    tick <- function() {
-      if (stream$is_open()) {
-        stream$send(format(Sys.time()), event = "tick")
-        later::later(tick, 1)
-      }
+  stream_events(coro::async(function(stream) {
+    repeat {
+      await(stream$send(format(Sys.time()), event = "tick"))
+      await(coro::async_sleep(1))
     }
-    tick()
-  })
+  }))
 }
 
 app <- router() |> route_get("/clock", show_clock)
 ```
 
-- Check `stream$is_open()` before each write, and stop the work when the client is gone.
-- `stream$on_close()` runs when the client leaves or you close. Stop timers and models there.
-- Close the stream with `stream$close()`. If the setup function returns a promise, as with `coro::async()`, the stream closes when that is done.
+- `await(stream$send())` fails when the client leaves, which stops the function. Clean up with `on.exit()`.
+- `stream$on_close()` runs when the client leaves or you close. Use it to stop a model in the middle of its work.
+- The stream closes when the async function is done. In a plain function, call `stream$close()`.
 - Return `NULL` from a handler if there is nothing to send. After a 204, `EventSource` doesn't connect again.
 
 ## Large responses
@@ -58,23 +55,25 @@ app <- router() |> route_get("/clock", show_clock)
 export_rows <- function() {
   stream_response(content_type = "application/x-ndjson", function(stream) {
     row <- 0L
-    write_chunk <- function() {
-      if (!stream$is_open()) {
-        return()
-      }
-      # Wait for a slow client, or R's memory fills up.
-      if (stream$buffered() < 1e6) {
-        stream$write(sprintf("{\"row\":%d}\n", row + 1:1000))
+    stream$send_chunks(function() {
+      if (row < 100000L) {
         row <<- row + 1000L
+        sprintf("{\"row\":%d}\n", row - 999:0)
       }
-      if (row < 1e5) later::later(write_chunk) else stream$close()
-    }
-    write_chunk()
+    })
   })
 }
 
 app <- router() |> route_get("/rows", export_rows)
 ```
+
+- `stream$send_chunks()` calls your function until it returns `NULL` or something empty, and then closes the stream.
+- It pauses for a slow client and stops when the client leaves. Close files in `stream$on_close()`.
+- For a file, use `stream$send_chunks(\() readBin(file, "raw", 1e6))`.
+- Raw vectors and text are sent as they are, and any other object as a line of JSON.
+- If each part needs a promise, use `await(stream$send())` in a `coro::async()` function, as in [Slow work](#slow-work). It works in `stream_response()` and `stream_events()`.
+- Don't use `await(stream$send())` for files or rows. R needs about 0.2 ms for each `await()`.
+- `stream$send()` without `await()` doesn't pause, and all the data waits in memory.
 
 ## Large uploads
 
@@ -144,11 +143,8 @@ show_steps <- function() {
   stream_events(coro::async(function(stream) {
     for (i in 1:3) {
       step <- mirai::mirai({ Sys.sleep(0.2); i^2 }, i = i)
-      result <- coro::await(step)
-      if (!stream$is_open()) {
-        return()
-      }
-      stream$send(result)
+      result <- await(step)
+      await(stream$send(result))
     }
   }))
 }

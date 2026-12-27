@@ -47,12 +47,12 @@
 #'
 #' router() |>
 #'   route_get("/rows", \() stream_response(send_rows, "text/csv"))
-#' @examplesIf rlang::is_installed(c("coro", "mirai"))
-#' # Wait for each result, and send it when it is ready.
+#' @examplesIf rlang::is_installed("coro")
+#' # Wait a second for each result, and send it when it is ready.
 #' send_squares <- coro::async(function(stream) {
 #'   for (i in 1:3) {
-#'     square <- await(mirai::mirai(i^2, i = i))
-#'     await(stream$send(list(i = i, square = square)))
+#'     await(coro::async_sleep(1))
+#'     await(stream$send(list(i = i, square = i^2)))
 #'   }
 #' })
 #'

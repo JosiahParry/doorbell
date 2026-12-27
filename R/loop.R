@@ -30,10 +30,16 @@ arm_doorbell <- function() {
   }
   later::later_fd(
     function(ready) {
-      .doorbell$is_armed <- FALSE
-      on.exit(arm_doorbell())
-      # Handlers schedule their own work on the global loop, not on this one.
-      later::with_loop(later::global_loop(), drain())
+      # Without a new wait, an idle console would never see a request again. So an
+      # interrupt can end only drain().
+      suspendInterrupts({
+        .doorbell$is_armed <- FALSE
+        tryCatch(
+          # Handlers schedule their own work on the global loop, not on this one.
+          allowInterrupts(later::with_loop(later::global_loop(), drain())),
+          finally = arm_doorbell()
+        )
+      })
     },
     readfds = doorbell_fd(),
     loop = .doorbell$loop

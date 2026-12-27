@@ -499,3 +499,34 @@ test_that("an interrupt in the function of route_websocket() closes the socket",
   expect_true(run_past_interrupts(\() !is.null(code)))
   expect_equal(code, 1011)
 })
+
+test_that("an idle console listens again after an interrupt at the worst moment", {
+  skip_on_os("windows")
+  s <- local_app(router() |> route_get("/", \() "ok"))
+  expect_identical(ask(s, "/")$body, "ok")
+  is_sent <- FALSE
+  real <- doorbell_fd
+  # doorbell asks for this just before it waits for the next event.
+  local_mocked_bindings(doorbell_fd = function() {
+    if (!is_sent) {
+      is_sent <<- TRUE
+      tools::pskill(Sys.getpid(), tools::SIGINT)
+      # Sys.sleep() would ignore suspendInterrupts().
+      for (i in 1:1e6) i
+    }
+    real()
+  })
+  status <- integer()
+  for (i in 1:3) {
+    curl::curl_fetch_multi(
+      local_url("/", s$getPort()),
+      done = \(r) status <<- c(status, r$status_code)
+    )
+    run_past_interrupts(\() {
+      curl::multi_run(timeout = 0, poll = TRUE)
+      length(status) == i
+    })
+  }
+  expect_true(is_sent)
+  expect_identical(status, rep(200L, 3))
+})

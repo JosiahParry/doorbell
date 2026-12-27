@@ -5,6 +5,7 @@
 | the same event for many clients | `event_channel()` |
 | events for one client | `stream_events()` |
 | a large download, or lines of JSON | `stream_response()` |
+| a large upload | `stream_request()` |
 | messages in both directions | `route_websocket()` |
 | one slow answer | a promise |
 
@@ -74,6 +75,30 @@ export_rows <- function() {
 
 app <- router() |> route_get("/rows", export_rows)
 ```
+
+## Large uploads
+
+```r
+save_upload <- coro::async(function(req, stream) {
+  path <- tempfile()
+  file <- file(path, "wb")
+  on.exit(close(file))
+  chunk <- await(stream$next_chunk())
+  while (!is.null(chunk)) {
+    writeBin(chunk, file)
+    chunk <- await(stream$next_chunk())
+  }
+  "Received"
+})
+
+app <- router() |> route_put("/upload", stream_request(save_upload))
+```
+
+- `stream$next_chunk()` returns a promise of a raw vector of at most 1 MB, or of `NULL` after the last chunk. It is the only function on `stream`.
+- The promise fails if the client leaves, so delete the incomplete file.
+- `req$body` is `NULL`. Check the headers in `layers`, which run before the body arrives.
+- Send the file as the whole body, not in a form: `fetch("/upload", { method: "PUT", body: file })`.
+- It works for every method except `GET` and `HEAD`, and for `route_fallback()`.
 
 ## WebSockets
 

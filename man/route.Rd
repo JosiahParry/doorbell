@@ -69,6 +69,8 @@ Write a handler with any of these arguments, in any order:
 
 \code{serve()} stops with an error for any other argument without a default.
 
+To read a large upload in chunks, wrap the handler in \code{\link[=stream_request]{stream_request()}}.
+
 \code{\link[=as_response]{as_response()}} converts the return value: text is sent as it is, a data frame
 or list as JSON, and 'htmltools' tags as HTML.
 Use \code{\link[=response]{response()}} to set the status, the headers, or the format. A handler can also return a

@@ -58,6 +58,7 @@ Write a handler with the arguments `req`, `state`, both, or neither.
 | `req$body` | decoded JSON or form, a string for text, otherwise raw. `NULL` if empty |
 | `req$session` | what `set_session()` stored |
 | `req$header("x")`, `req$cookies()`, `req$method()`, `req$path()` | functions, so call them |
+| `stream$next_chunk()` | a large body in chunks, in a handler that you wrap in `stream_request()` |
 | `state$db` | what `add_state(db = )` stored |
 
 | Return | Response |

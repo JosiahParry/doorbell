@@ -20,4 +20,5 @@ Bool
 (?i)ui
 (?i)umask
 (?i)url
+wb
 (?i)yyjsonr

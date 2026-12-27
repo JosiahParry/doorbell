@@ -20,6 +20,7 @@ app <- router() |> route_post("/reports", upload)
 
 Set `options(doorbell.max_body_bytes = 10e6)` before `serve()` to reject larger bodies with a 413.
 There is no limit by default.
+To read a large file in chunks, use `stream_request()`, which is in `streams.md`.
 After a form, send people to a page with `redirect("/", status = 303L)`.
 
 ## JSON

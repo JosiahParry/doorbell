@@ -42,6 +42,8 @@ vector. A field with several files is a list of those.
 \item anything else: a raw vector
 }
 
+To read a large body in chunks instead, use \code{\link[=stream_request]{stream_request()}}.
+
 For an empty body, \code{req$body} is \code{NULL}. For a body that isn't valid for its
 \code{Content-Type}, and for JSON with more than 500 levels, doorbell sends a 400
 response.

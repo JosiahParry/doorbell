@@ -92,6 +92,7 @@ reference:
     contents:
       - request
       - read_body
+      - stream_request
 
   - title: Send responses
     contents:

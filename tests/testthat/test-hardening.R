@@ -512,7 +512,9 @@ test_that("an idle console listens again after an interrupt at the worst moment"
       is_sent <<- TRUE
       tools::pskill(Sys.getpid(), tools::SIGINT)
       # Sys.sleep() would ignore suspendInterrupts().
-      for (i in 1:1e6) i
+      for (i in 1:1e6) {
+        i
+      }
     }
     real()
   })

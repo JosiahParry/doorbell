@@ -8,7 +8,7 @@ serve(
   router,
   host = "127.0.0.1",
   port = 8080L,
-  block = !interactive(),
+  block = TRUE,
   open = interactive()
 )
 }
@@ -21,7 +21,7 @@ this computer only, and \code{"0.0.0.0"} for connections from any.}
 \item{port}{Integer. Port to listen on, or \code{0} for any free port.}
 
 \item{block}{Bool. Keep serving until you interrupt R? If \code{FALSE}, \code{serve()}
-returns and the server responds to requests whenever R is idle.}
+returns at once, and the server responds to requests whenever R is idle.}
 
 \item{open}{Bool. Open the app in a browser?}
 }
@@ -35,7 +35,7 @@ The server, invisibly. It has these methods:
 }
 }
 \description{
-Start a server
+\code{serve()} prints the routes and the address, then serves until you press Ctrl-C.
 }
 \examples{
 \dontshow{if (rlang::is_installed("curl")) withAutoprint(\{ # examplesIf}

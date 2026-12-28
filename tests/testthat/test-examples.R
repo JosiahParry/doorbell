@@ -3,7 +3,7 @@ skip_if_not_installed("curl")
 # Run an example up to its last line, which starts the server.
 load_example <- function(name, test = parent.frame()) {
   file <- system.file("examples", paste0(name, ".R"), package = "doorbell")
-  code <- parse(file)
+  code <- parse(file, keep.source = TRUE)
   # An example can limit the size of a body.
   withr::local_options(
     doorbell.max_body_bytes = getOption("doorbell.max_body_bytes"),

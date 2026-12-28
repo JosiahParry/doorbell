@@ -83,10 +83,10 @@ reference:
       - serve
       - launch_server
 
-  - title: Document an API
+  - title: Describe an API
     contents:
       - add_openapi
-      - describe_route
+      - add_mcp
 
   - title: Read requests
     contents:

@@ -7,8 +7,36 @@
 #'
 #' The document contains the method, the path and the path parameters of every
 #' [route()]. The summary is the name of the handler: `list_tasks` is "List
-#' tasks". Add the rest with [describe_route()]. Files, WebSockets and
-#' [route_fallback()] aren't in it. Use `docs = FALSE` to leave out a route.
+#' tasks". Files, WebSockets and [route_fallback()] aren't in it. Use
+#' `docs = FALSE` to leave out a route.
+#'
+#' # Comments
+#'
+#' Write a comment that starts with `#'` directly above a route to describe it. The
+#' first paragraph is the summary, and the rest is the description, in Markdown.
+#' Then come the tags:
+#' * `@param id 1L`: a path parameter
+#' * `@query n 10L`: a query parameter
+#' * `@body list(name = "Ann")`: an example of `req$body`
+#' * `@response 200 mtcars`: a status, and an example of what the handler returns
+#' * `@tag name`: the group to show the route in. By default, this is the path from
+#'   [nest_router()].
+#' * `@deprecated`, and other fields of an OpenAPI operation, such as
+#'   `@operationId "list_cars"`
+#' * `@tool`: a tool for language models. See [add_mcp()].
+#'
+#' Each value is an example in R code, which also sets the type: `1L` is an integer,
+#' `1` is a number, and a data frame is an array of objects. Text after `#`
+#' describes it. doorbell doesn't check requests or responses against the comment.
+#'
+#' doorbell reads the comments from your file when the server starts. That works for
+#' `Rscript`, [source()] and [launch_server()]. If you paste a route into the
+#' console, you may get a warning that doorbell ignores its comment.
+#'
+#' In a package, write `#*` instead of `#'`, which 'roxygen2' reads, and add
+#' `KeepSource: yes` to `DESCRIPTION`.
+#'
+#' # The page
 #'
 #' The page loads Scalar from the internet. The document doesn't.
 #'
@@ -22,8 +50,16 @@
 #' @param ... Other fields of the document, such as `servers`.
 #' @return The router.
 #' @examples
+#' list_cars <- function(req) {
+#'   head(mtcars, as.integer(req$query$n %||% "10"))
+#' }
+#'
 #' router() |>
-#'   route_get("/cars", \() mtcars) |>
+#'   #' List cars
+#'   #'
+#'   #' @query n 2L # How many cars to return
+#'   #' @response 200 head(mtcars, 2)
+#'   route_get("/cars", list_cars) |>
 #'   add_openapi("Cars")
 #' @export
 add_openapi <- function(
@@ -54,87 +90,6 @@ add_openapi <- function(
     )
   )
   router
-}
-
-#' Describe a route
-#'
-#' Pass the result to `docs` in [route()]. It only changes what [add_openapi()]
-#' shows. doorbell doesn't check requests or responses against it.
-#'
-#' Write `query`, `body` and `responses` as examples. They are in the document, and
-#' set the types: `1L` is an integer, `1` is a number, and a data frame is an array
-#' of objects.
-#'
-#' @param summary String. A few words. By default, the name of the handler.
-#' @param description String. More text, in Markdown.
-#' @param query Named list. An example value for each query parameter.
-#' @param body An example of `req$body`.
-#' @param responses Named list. An example for each status, such as
-#'   `list("200" = mtcars)`. Each is what a handler can return.
-#' @param tags Character vector. The groups to show the route in. By default,
-#'   the path from [nest_router()].
-#' @param ... Other fields of an OpenAPI operation, such as `deprecated`.
-#' @return A description, for `docs` in [route()].
-#' @examples
-#' router() |>
-#'   route_get(
-#'     "/cars",
-#'     \(req) head(mtcars, as.integer(req$query$n %||% "2")),
-#'     docs = describe_route(
-#'       "List cars",
-#'       query = list(n = 2L),
-#'       responses = list("200" = head(mtcars, 2))
-#'     )
-#'   ) |>
-#'   add_openapi("Cars")
-#' @export
-describe_route <- function(
-  summary = NULL,
-  description = NULL,
-  query = list(),
-  body = NULL,
-  responses = list(),
-  tags = NULL,
-  ...
-) {
-  check_string(summary, allow_null = TRUE)
-  check_string(description, allow_null = TRUE)
-  check_character(tags, allow_null = TRUE)
-  check_examples(query)
-  check_examples(responses)
-  if (!all(grepl("^[1-5][0-9][0-9]$", names(responses)))) {
-    cli::cli_abort(
-      "Name each value in {.arg responses} with a status, as in {.val 200}."
-    )
-  }
-  fields <- list(
-    summary = summary,
-    description = description,
-    tags = as.list(tags),
-    parameters = unname(Map(
-      \(name, x) {
-        list(name = name, `in` = "query", schema = json_schema(x), example = x)
-      },
-      names(query),
-      query
-    )),
-    requestBody = if (!is.null(body)) list(content = describe_body(body)),
-    responses = Map(
-      \(status, x) describe_response(status, if (!is.null(x)) describe_body(x)),
-      names(responses),
-      responses
-    )
-  )
-  structure(
-    c(fields[lengths(fields) > 0], list2(...)),
-    class = "doorbell_docs"
-  )
-}
-
-check_examples <- function(x, arg = caller_arg(x), call = caller_env()) {
-  if (!is.list(x) || (length(x) > 0 && !is_named(x))) {
-    cli::cli_abort("{.arg {arg}} must be a named list.", call = call)
-  }
 }
 
 # OpenAPI needs a description, so use the name of the status.
@@ -204,20 +159,237 @@ openapi_methods <- c(
   "TRACE"
 )
 
-# Turn add_openapi() into two fixed responses, once every route is known.
-add_openapi_routes <- function(router) {
+# Turn add_openapi() and add_mcp() into routes, once every other route is known.
+# Without `read`, skip the comments, because only the paths matter.
+add_described_routes <- function(router, read = TRUE) {
   openapi <- router$openapi
-  if (is.null(openapi)) {
+  mcp <- router$mcp
+  if (is.null(openapi) && is.null(mcp)) {
     return(router)
   }
-  routes <- Filter(
-    \(r) r$method %in% openapi_methods && !isFALSE(r$docs),
-    router$routes
-  )
-  handlers <- unlist(lapply(routes, `[[`, "name"))
+  router[c("openapi", "mcp")] <- list(NULL)
+  # sys.source() turns this off.
+  local_options(keep.parse.data = TRUE)
+  described <- which(vapply(
+    router$routes,
+    \(r) read && r$method %in% openapi_methods,
+    NA
+  ))
+  routes <- router$routes[described]
+  handlers <- unlist(lapply(routes, \(r) if (r$docs) r$name))
   paths <- empty_object
-  for (r in routes) {
-    # What the route says about itself, then what describe_route() says.
+  tools <- new_environment(list(all = list()))
+  tool_names <- character()
+  # Every route call in the files, with the comment above it.
+  verbs <- c(
+    "route",
+    paste0("route_", c("get", "post", "put", "patch", "delete"))
+  )
+  files <- unique(unlist(lapply(routes, \(r) r$written$files)))
+  calls <- lapply(files, function(file) {
+    if (is.environment(file)) {
+      file <- file$original %||% file
+    }
+    lines <- if (is.environment(file) && !is.null(file$lines)) {
+      strsplit(paste(file$lines, collapse = "\n"), "\n", fixed = TRUE)[[1]]
+    } else {
+      path <- if (is.environment(file)) {
+        file.path(file$wd, file$filename)
+      } else {
+        file
+      }
+      if (file.exists(path)) readLines(path, warn = FALSE, encoding = "UTF-8")
+    }
+    # These would change the line numbers.
+    lines <- sub("^#line ", "# line ", lines)
+    code <- tryCatch(parse(text = lines, keep.source = TRUE), error = \(e) NULL)
+    tokens <- utils::getParseData(code)
+    if (is.null(tokens)) {
+      return()
+    }
+    parents <- set_names(tokens$parent, tokens$id)
+    here <- which(
+      tokens$token == "SYMBOL_FUNCTION_CALL" & tokens$text %in% verbs
+    )
+    comment <- grepl("^\\s*#['*]", lines)
+    lapply(here, function(i) {
+      end <- tokens$line1[[i]] - 1L
+      start <- end
+      while (start > 0 && comment[[start]]) {
+        start <- start - 1L
+      }
+      id <- parents[[as.character(tokens$parent[[i]])]]
+      whole <- match(id, tokens$id)
+      above <- utils::tail(which(nzchar(trimws(lines[seq_len(end)]))), 1)
+      list(
+        first = tokens$line1[[whole]],
+        last = tokens$line2[[whole]],
+        is_apart = length(above) > 0 && above < end && comment[[above]],
+        # A call with the pipe placeholder can't be parsed alone.
+        call = tryCatch(
+          str2lang(utils::getParseText(tokens, id)),
+          error = \(e) NULL
+        ),
+        text = sub("^\\s*#['*] ?", "", lines[seq_len(end - start) + start])
+      )
+    })
+  })
+  unread <- character()
+  for (i in described) {
+    r <- router$routes[[i]]
+    docs <- list()
+    tool <- NULL
+    documented <- character()
+    label <- paste(r$method, r$path)
+    # In a pipe, the router isn't in the call that somebody wrote.
+    found <- Filter(
+      \(x) {
+        identical(x$call, r$written$call) ||
+          identical(x$call, r$written$call[-2])
+      },
+      unlist(calls[files %in% r$written$files], recursive = FALSE)
+    )
+    # The same code can be there twice. The line of a lambda tells them apart.
+    line <- r$written$line
+    near <- Filter(\(x) isTRUE(line >= x$first && line <= x$last), found)
+    if (length(near) > 0) {
+      found <- near
+    }
+    text <- unique(lapply(found, `[[`, "text"))
+    if (length(text) == 0) {
+      if (r$docs) {
+        unread <- c(unread, label)
+      }
+    } else if (length(text) > 1) {
+      cli::cli_abort(c(
+        "Two routes for {.val {label}} have the same code and different comments.",
+        i = "Give each handler its own name."
+      ))
+    } else {
+      if (found[[1]]$is_apart) {
+        cli::cli_warn(c(
+          "doorbell ignores the comment above {.val {label}}.",
+          i = "Remove the empty line between the comment and the route."
+        ))
+      }
+      text <- text[[1]]
+      tag <- cumsum(grepl("^\\s*@", text))
+      about <- trimws(paste(text[tag == 0], collapse = "\n"))
+      about <- strsplit(about, "\n\\s*\n")[[1]]
+      if (length(about) > 0) {
+        docs$summary <- gsub("\\s*\n\\s*", " ", about[[1]])
+      }
+      if (length(about) > 1) {
+        docs$description <- paste(about[-1], collapse = "\n\n")
+      }
+      for (part in split(text[tag > 0], tag[tag > 0])) {
+        part <- trimws(paste(part, collapse = "\n"))
+        name <- sub("^@(\\S*)(.|\n)*$", "\\1", part)
+        value <- trimws(substring(part, nchar(name) + 2))
+        if (name == "tag") {
+          docs$tags <- c(docs$tags, list(value))
+          next
+        }
+        if (name == "tool") {
+          tool <- if (nzchar(value)) value else r$name %||% ""
+          next
+        }
+        if (
+          !name %in%
+            c(
+              "param",
+              "query",
+              "body",
+              "response",
+              "deprecated",
+              "operationId",
+              "externalDocs",
+              "security",
+              "servers",
+              "callbacks"
+            ) &&
+            !startsWith(name, "x-")
+        ) {
+          cli::cli_abort("Unknown tag {.val @{name}} above {.val {label}}.")
+        }
+        key <- NULL
+        if (name %in% c("param", "query", "response")) {
+          key <- sub("^(\\S*)(.|\n)*$", "\\1", value)
+          value <- substring(value, nchar(key) + 1)
+          ok <- switch(
+            name,
+            param = key %in% path_params(r$path),
+            query = grepl("^[^:*=#\"]+$", key),
+            response = grepl("^[1-5][0-9][0-9]$", key)
+          )
+          if (!ok) {
+            cli::cli_abort(c(
+              "Can't use {.val {key}} in {.val @{name}} above {.val {label}}.",
+              i = switch(
+                name,
+                param = "Name a parameter in the path. For the query string, use {.val @query}.",
+                query = "Write a name and an example, as in {.val @query n 10L}.",
+                response = "Write a status, as in {.val @response 200}."
+              )
+            ))
+          }
+        }
+        # The example is R code, and an R comment after it describes it.
+        code <- tryCatch(
+          parse(text = value, keep.source = TRUE),
+          error = \(e) NULL
+        )
+        if (is.null(code) || length(code) > 1) {
+          cli::cli_abort(c(
+            "Can't read {.val {part}} above {.val {label}}.",
+            i = "Write one R value. Put text after {.code #}."
+          ))
+        }
+        tokens <- utils::getParseData(code)
+        note <- tokens$text[tokens$token == "COMMENT"]
+        note <- paste(sub("^#+\\s*", "", note), collapse = " ")
+        note <- if (nzchar(note)) list(description = note)
+        example <- if (length(code) > 0) {
+          tryCatch(
+            eval(code[[1]], new_environment(parent = r$written$env)),
+            error = \(e) {
+              cli::cli_abort(
+                "Can't run {.val {part}} above {.val {label}}.",
+                parent = e
+              )
+            }
+          )
+        }
+        if (name %in% c("param", "query")) {
+          docs$parameters <- c(
+            docs$parameters,
+            list(c(
+              list(name = key, `in` = if (name == "param") "path" else "query"),
+              if (name == "param") list(required = TRUE),
+              note,
+              list(schema = json_schema(example)),
+              if (!is.null(example)) list(example = example)
+            ))
+          )
+          if (name == "param") {
+            documented <- c(documented, key)
+          }
+        } else if (name == "body") {
+          docs$requestBody <- c(note, list(content = describe_body(example)))
+        } else if (name == "response") {
+          docs$responses[[key]] <- merge_values(
+            describe_response(
+              key,
+              if (!is.null(example)) describe_body(example)
+            ),
+            note
+          )
+        } else {
+          docs[[name]] <- if (length(code) > 0) example else TRUE
+        }
+      }
+    }
+    # What the route says about itself, then what the comment above it says.
     type <- switch(
       r$type,
       channel = "text/event-stream",
@@ -238,9 +410,9 @@ add_openapi_routes <- function(router) {
         set_names(list(describe_response(status, content)), status)
       }
     )
-    operation <- merge_values(known[lengths(known) > 0], unclass(r$docs))
+    operation <- merge_values(known[lengths(known) > 0], docs)
     parameters <- c(
-      lapply(path_params(r$path), \(name) {
+      lapply(setdiff(path_params(r$path), documented), \(name) {
         list(
           name = name,
           `in` = "path",
@@ -253,6 +425,107 @@ add_openapi_routes <- function(router) {
     if (length(parameters) > 0) {
       operation$parameters <- parameters
     }
+    if (!is.null(tool)) {
+      if (!grepl("^[A-Za-z0-9_.-]{1,128}$", tool)) {
+        cli::cli_abort(c(
+          "{.val @tool} above {.val {label}} needs a name.",
+          i = "Use a named function as the handler, or write a name of letters, digits, {.val _}, {.val -} and {.val .}, as in {.val @tool list_cars}."
+        ))
+      }
+      if (tool %in% tool_names) {
+        cli::cli_abort(c(
+          "Two routes have the tool name {.val {tool}}.",
+          i = "Write another name, as in {.val @tool {tool}_2}."
+        ))
+      }
+      tool_names <- c(tool_names, tool)
+      if (
+        r$type == "channel" || inherits(r$handler, "doorbell_stream_request")
+      ) {
+        cli::cli_abort("The stream {.val {label}} can't be a tool.")
+      }
+      # Where each argument goes in the request, and its schema.
+      arguments <- lapply(operation$parameters, \(p) {
+        list(
+          name = p$name,
+          place = p$`in`,
+          is_required = isTRUE(p$required),
+          schema = c(
+            p$schema,
+            if (!is.null(p$description)) list(description = p$description),
+            if (!is.null(p$example)) list(examples = list(p$example))
+          )
+        )
+      })
+      body <- operation$requestBody
+      content <- body$content[[1]]
+      fields <- content$schema$properties
+      if (length(fields) > 0) {
+        arguments <- c(
+          arguments,
+          lapply(names(fields), \(name) {
+            list(
+              name = name,
+              place = "field",
+              # A `PATCH` request has only the fields that change.
+              is_required = r$method != "PATCH",
+              schema = c(
+                fields[[name]],
+                list(examples = list(content$example[[name]]))
+              )
+            )
+          })
+        )
+      } else if (!is.null(body)) {
+        schema <- c(
+          content$schema,
+          if (!is.null(body$description)) list(description = body$description)
+        )
+        arguments <- c(
+          arguments,
+          list(list(
+            name = "body",
+            place = "body",
+            is_required = TRUE,
+            schema = if (length(schema) > 0) schema else empty_object
+          ))
+        )
+      }
+      argument_names <- vapply(arguments, `[[`, "", "name")
+      twice <- unique(argument_names[duplicated(argument_names)])
+      if (length(twice) > 0) {
+        cli::cli_abort(
+          "The tool {.val {tool}} has more than one argument {.arg {twice}}."
+        )
+      }
+      is_required <- vapply(arguments, `[[`, NA, "is_required")
+      schemas <- set_names(lapply(arguments, `[[`, "schema"), argument_names)
+      about <- c(operation$summary, operation$description)
+      router$routes[[i]]$tool <- list(
+        tools = tools,
+        places = set_names(
+          vapply(arguments, `[[`, "", "place"),
+          argument_names
+        ),
+        about = c(
+          list(name = tool),
+          if (length(about) > 0) {
+            list(description = paste(about, collapse = "\n\n"))
+          },
+          list(
+            inputSchema = list(
+              type = "object",
+              properties = if (length(schemas) > 0) schemas else empty_object,
+              required = I(argument_names[is_required])
+            ),
+            annotations = list(readOnlyHint = r$method %in% c("GET", "HEAD"))
+          )
+        )
+      )
+    }
+    if (!r$docs) {
+      next
+    }
     # An empty list would be an array.
     if (length(operation) == 0) {
       operation <- empty_object
@@ -263,6 +536,34 @@ add_openapi_routes <- function(router) {
     }
     path <- gsub("{*", "{", r$path, fixed = TRUE)
     paths[[path]][[tolower(r$method)]] <- operation
+  }
+  if (length(unread) > 0) {
+    cli::cli_warn(c(
+      "Can't find the code of {length(unread)} route{?s}, so doorbell ignores {?its/their} comments: {.val {unread}}.",
+      i = "In a script, write {.code options(keep.source = TRUE)} on the first line.",
+      i = "In a package, write {.code KeepSource: yes} in {.file DESCRIPTION}.",
+      i = "In the console, save the code to a file and run it with {.fn source}."
+    ))
+  }
+  if (!is.null(mcp)) {
+    allowed <- router$cors$origins
+    # Only browsers send `Origin`, and any website can reach a local server.
+    refuse_websites <- function(req) {
+      origin <- req$header("origin")
+      if (!is.null(origin) && !any(c("*", origin) %in% allowed)) {
+        response("Forbidden\n", status = 403L)
+      }
+    }
+    router <- route_post(
+      router,
+      mcp$path,
+      mcp$new_handler(tools),
+      layers = c(list(refuse_websites), mcp$layers),
+      docs = FALSE
+    )
+  }
+  if (is.null(openapi)) {
+    return(router)
   }
   document <- c(openapi$fields, list(paths = paths))
   json <- rawToChar(write_json(document))

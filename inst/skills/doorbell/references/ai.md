@@ -60,18 +60,28 @@ A model can be wrong, so check the values before you store them.
 
 ## Offer tools with MCP
 
-- `examples/mcp.R` adds `/mcp` to an app, next to its other routes and behind a token.
-  Copy its protocol section, and write your own `tools`.
-  It supports the current protocol, 2026-07-28, and older clients that send `initialize`.
+Write `@tool` in the comment above a route, and call `add_mcp()`:
+
+```r
+app <- router() |>
+  #' Find cars that go far on a gallon of fuel
+  #'
+  #' @query mpg 30 # The fewest miles per gallon
+  #' @tool
+  route_get("/cars", find_cars) |>
+  add_mcp("Cars", layers = list(check_token))
+```
+
+- The endpoint is `/mcp`. It supports the current protocol, 2026-07-28, and older clients that send `initialize`.
+- The name of the tool is the name of the handler. For a lambda, write `@tool find_cars`.
+- The arguments are `@param`, `@query`, and the fields of `@body`.
+- The layers of the route run for each call, with the headers of the MCP request.
+- A model writes the arguments. Check them in the handler, and never put them in SQL or `eval()`.
+- Call `abort_request(400L, "`mpg` must be a number")` to tell the model what to change. It never sees the message of an R error.
+- `examples/mcp.R` is a whole app.
 - `examples/mcp-mcptools.R` runs `mcptools::mcp_server(type = "http")` on doorbell.
   Use it if the tools are the whole app and only programs on the same computer connect.
   Call `mask_httpuv("httpuv")` first, because mcptools calls httpuv with `::`.
-
-For both:
-
-- A model writes the arguments. Check them in the tool, and never put them in SQL or `eval()`.
-- Return text, or JSON as a string.
-- Use `docs = FALSE` on the route if you use `add_openapi()`.
 
 ## Test without a provider
 

@@ -1,11 +1,13 @@
 #' Start a server
 #'
+#' `serve()` prints the routes and the address, then serves until you press Ctrl-C.
+#'
 #' @param router A [router()].
 #' @param host String. Address to listen on. Use `"127.0.0.1"` for connections from
 #'   this computer only, and `"0.0.0.0"` for connections from any.
 #' @param port Integer. Port to listen on, or `0` for any free port.
 #' @param block Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
-#'   returns and the server responds to requests whenever R is idle.
+#'   returns at once, and the server responds to requests whenever R is idle.
 #' @param open Bool. Open the app in a browser?
 #' @return The server, invisibly. It has these methods:
 #' * `$url()`: the address to open
@@ -27,7 +29,7 @@ serve <- function(
   router,
   host = "127.0.0.1",
   port = 8080L,
-  block = !interactive(),
+  block = TRUE,
   open = interactive()
 ) {
   if (!is.null(launch$active)) {
@@ -41,7 +43,9 @@ serve <- function(
   check_number_whole(port, min = 0, max = 65535)
   check_bool(block)
   check_bool(open)
+  router <- add_described_routes(router)
   server <- RouterServer$new(router, host, port, current_env())
+  print(router)
   cli::cli_inform("Serving on {.url {server$url()}}")
   if (open) {
     utils::browseURL(server$url())
@@ -62,7 +66,6 @@ RouterServer <- R6Class(
       private$host <- host
       # Give 'Rust' the route table. Handlers get a number, which each event
       # returns.
-      router <- add_openapi_routes(router)
       answers_options <- vapply(router$routes, \(r) r$method == "OPTIONS", NA)
       if (!is.null(router$cors) && any(answers_options)) {
         cli::cli_abort(
@@ -170,6 +173,22 @@ RouterServer <- R6Class(
 
         request <- function(ptr, params) new_request(ptr, params, route)
 
+        # `req` is a promise, because only `on_error` needs it.
+        recover <- function(error, req) {
+          error <- as_condition(error)
+          if (is.null(on_error) || inherits(error, "doorbell_abort")) {
+            return(error_reply(error, place))
+          }
+          attempt(on_error(req, error), function(e) {
+            e <- as_condition(e)
+            if (!inherits(e, "doorbell_abort")) {
+              log_error(error, place)
+              message("doorbell: the error handler also failed")
+            }
+            error_reply(e, place)
+          })
+        }
+
         # What to do once the layers let the request through.
         finish <- if (is_streamed) {
           function(req) {
@@ -189,6 +208,106 @@ RouterServer <- R6Class(
           handler$run
         } else {
           \(req) proceed
+        }
+        if (!is.null(r$tool)) {
+          # Run the route for an MCP client. `ptr` is the request to add_mcp(), so
+          # layers see its headers. The rest comes from `args`.
+          tools <- r$tool$tools
+          tools$all[[r$tool$about$name]] <- list(
+            about = r$tool$about,
+            call = function(ptr, args) {
+              places <- r$tool$places
+              unknown <- setdiff(names(args), names(places))
+              if (length(unknown) > 0) {
+                return(response(
+                  sprintf("There is no argument `%s`.", unknown[[1]]),
+                  status = 400L
+                ))
+              }
+              # Paths and queries are text.
+              in_url <- places[names(args)] %in% c("path", "query")
+              text <- lapply(args[in_url], \(x) {
+                x <- unlist(x)
+                if (is.logical(x)) {
+                  tolower(x)
+                } else if (is.numeric(x)) {
+                  format(x, digits = 15, scientific = FALSE, trim = TRUE)
+                } else {
+                  as.character(x)
+                }
+              })
+              params <- set_names(
+                text[path_params(r$path)],
+                path_params(r$path)
+              )
+              path <- r$path
+              for (name in names(params)) {
+                value <- params[[name]]
+                if (!is_string(value) || !nzchar(value)) {
+                  return(response(
+                    sprintf("The argument `%s` must be one value.", name),
+                    status = 400L
+                  ))
+                }
+                path <- sub(
+                  sprintf("{%s}", name),
+                  encodeURIComponent(value),
+                  path,
+                  fixed = TRUE
+                )
+                path <- sub(
+                  sprintf("{*%s}", name),
+                  encodeURI(value),
+                  path,
+                  fixed = TRUE
+                )
+              }
+              query <- text[places[names(text)] == "query" & lengths(text) > 0]
+              query_string <- paste0(
+                encodeURIComponent(rep(names(query), lengths(query))),
+                "=",
+                encodeURIComponent(as.character(unlist(query))),
+                recycle0 = TRUE
+              )
+              query_string <- if (length(query) > 0) {
+                paste0("?", paste(query_string, collapse = "&"))
+              } else {
+                ""
+              }
+              body <- if ("field" %in% places) {
+                args[places[names(args)] == "field"]
+              } else {
+                args$body
+              }
+              bytes <- if (is.null(body)) {
+                raw()
+              } else if (is_string(body)) {
+                charToRaw(enc2utf8(body))
+              } else {
+                write_json(body)
+              }
+              req <- request(ptr, params)
+              req$query <- query
+              req$query_string <- \() query_string
+              req$method <- \() r$method
+              req$path <- \() path
+              req$body <- body
+              req$body_raw <- \() bytes
+              req$body_length <- \() length(bytes)
+              encode <- function(value) {
+                value <- as_response(value)
+                if (is_promising(value)) {
+                  promises::then(value, encode)
+                } else {
+                  encode_response(value, route$types)
+                }
+              }
+              attempt(
+                encode(run_layers(layers, req, finish)),
+                \(e) encode(recover(e, req))
+              )
+            }
+          )
         }
         is_page <- !is.null(wrap_page) &&
           identical(r$method, "GET") &&
@@ -222,21 +341,7 @@ RouterServer <- R6Class(
 
         handlers[[length(handlers) + 1L]] <<- list(
           run = run,
-          recover = function(error, ptr, params) {
-            error <- as_condition(error)
-            if (is.null(on_error) || inherits(error, "doorbell_abort")) {
-              return(error_reply(error, place))
-            }
-            req <- request(ptr, params)
-            attempt(on_error(req, error), function(e) {
-              e <- as_condition(e)
-              if (!inherits(e, "doorbell_abort")) {
-                log_error(error, place)
-                message("doorbell: the error handler also failed")
-              }
-              error_reply(e, place)
-            })
-          },
+          recover = \(error, ptr, params) recover(error, request(ptr, params)),
           request = request,
           open = \(ws) handler$run(ws$request, ws),
           is_gated = length(layers) > 0,
@@ -250,11 +355,17 @@ RouterServer <- R6Class(
       add_to_table <- function(r, router, wrap_page = NULL) {
         checked <- length(r$layers) > 0
         if (r$type == "fixed") {
+          value <- r$handler
+          constant <- r
+          constant$type <- "handler"
+          constant$handler <- structure(\() value, class = "doorbell_constant")
           if (checked) {
-            r$type <- "handler"
-            value <- r$handler
-            r$handler <- structure(\() value, class = "doorbell_constant")
+            r <- constant
           } else {
+            if (!is.null(r$tool)) {
+              # 'Rust' sends the response, but the tool needs a function.
+              add_handler(constant, router)
+            }
             types <- merge_types(router$content_types, r$content_types)
             r$handler <- encode_response(r$handler, types)
           }

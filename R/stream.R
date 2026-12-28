@@ -148,6 +148,11 @@ event_channel <- function(capacity = 256L) {
   SseChannel$new(as.integer(capacity))
 }
 
+# Replaces the generated method, which would pass `data` to 'Rust' unconverted.
+SseChannel$publish <- function(data, event = NULL, id = NULL) {
+  .Call(wrap__SseChannel__publish, self, event_text(data), event, id)
+}
+
 #' Stream from another framework
 #'
 #' `send_stream()` sends a stream in response to a 'fiery' or 'plumber2' request.
@@ -266,7 +271,14 @@ start_stream <- function(req, stream) {
   handle <- list(
     send = if (is_events) {
       function(data, event = NULL, id = NULL, retry = NULL) {
-        status <- .Call(wrap__SseStream__send, ptr, data, event, id, retry)
+        status <- .Call(
+          wrap__SseStream__send,
+          ptr,
+          event_text(data),
+          event,
+          id,
+          retry
+        )
         if (status == "room") {
           return(invisible(has_room))
         }
@@ -274,7 +286,7 @@ start_stream <- function(req, stream) {
       }
     } else {
       function(data) {
-        status <- .Call(wrap__ResponseStream__send, ptr, data)
+        status <- .Call(wrap__ResponseStream__send, ptr, as_chunk(data))
         if (status == "room") {
           return(invisible(has_room))
         }
@@ -307,8 +319,16 @@ start_stream <- function(req, stream) {
               pause_at <- proc.time()[[3]] + 0.01
               # `on_close()` may have closed the file that `next_chunk()` reads.
               status <- if (ptr$is_open()) "room" else "closed"
-              while (status != "closed" && NROW(chunk <- next_chunk()) > 0) {
-                status <- .Call(wrap__ResponseStream__send, ptr, chunk)
+              while (status != "closed") {
+                chunk <- next_chunk()
+                if (NROW(chunk) == 0) {
+                  break
+                }
+                status <- .Call(
+                  wrap__ResponseStream__send,
+                  ptr,
+                  as_chunk(chunk)
+                )
                 if (status == "full") {
                   room <- wait_until_room(state, status)
                   promises::then(room, send_more, \(e) resolve(NULL))
@@ -381,36 +401,44 @@ stream_closed <- error_cnd(
   message = "The stream is closed."
 )
 
-# The text of an object. Only 'Rust' calls this, in `data_text()` in sse.rs, for
-# `stream$send()` and `channel$publish()`. It raises the condition that this
-# returns on failure.
+is_plain_text <- function(x) {
+  is.character(x) && !is.object(x) && is.null(names(x))
+}
+
+# What `stream$send()` and `stream$send_chunks()` write: raw bytes and plain text
+# as they are, and any other object as a line.
+as_chunk <- function(x) {
+  if (is.raw(x) || is_plain_text(x)) {
+    x
+  } else {
+    paste0(event_text(x), "\n")
+  }
+}
+
+# The text of an object, for an event.
 event_text <- function(x) {
-  tryCatch(
-    {
-      if (is.null(x)) {
-        return("null")
-      }
-      if (is.list(x) && !is.object(x)) {
-        # The same as `as_response()` for a list, but faster.
-        text <- write_json(x)
-      } else {
-        response <- as_response(x)
-        if (inherits(response, "doorbell_response")) {
-          response <- encode_response(response)
-        }
-        if (
-          !inherits(response, "doorbell_response") || is.list(response$body)
-        ) {
-          cli::cli_abort("Can't send {.obj_type_friendly {x}} as an event.")
-        }
-        text <- response$body %||% ""
-      }
-      if (is.raw(text)) {
-        text <- rawToChar(text)
-        Encoding(text) <- "UTF-8"
-      }
-      text
-    },
-    error = identity
-  )
+  if (is_plain_text(x)) {
+    return(x)
+  }
+  if (is.null(x)) {
+    return("null")
+  }
+  if (is.list(x) && !is.object(x)) {
+    # The same as `as_response()` for a list, but faster.
+    text <- write_json(x)
+  } else {
+    response <- as_response(x)
+    if (inherits(response, "doorbell_response")) {
+      response <- encode_response(response)
+    }
+    if (!inherits(response, "doorbell_response") || is.list(response$body)) {
+      cli::cli_abort("Can't send {.obj_type_friendly {x}} as an event.")
+    }
+    text <- response$body %||% ""
+  }
+  if (is.raw(text)) {
+    text <- rawToChar(text)
+    Encoding(text) <- "UTF-8"
+  }
+  text
 }

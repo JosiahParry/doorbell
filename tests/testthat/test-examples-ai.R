@@ -5,7 +5,8 @@ json <- c("content-type" = "application/json")
 form <- c("content-type" = "application/x-www-form-urlencoded")
 
 example_code <- function(name) {
-  parse(system.file("examples", paste0(name, ".R"), package = "doorbell"))
+  file <- system.file("examples", paste0(name, ".R"), package = "doorbell")
+  parse(file, keep.source = TRUE)
 }
 
 # Run an example up to its last line, which starts the server.

@@ -12,7 +12,6 @@ use tokio::sync::mpsc;
 
 use crate::{
     queue::{self, Event},
-    sse::data_text,
     util::to_utf8,
 };
 
@@ -149,16 +148,15 @@ impl ResponseStream {
         self.outbox.id.to_string()
     }
 
-    /// Send raw bytes, text with nothing between elements, or any other object
-    /// as a line of JSON.
+    /// Send raw bytes, or text with nothing between elements.
     fn send(&self, data: Robj) -> Result<&'static str> {
         let bytes = if let Ok(raw) = Raw::try_from(&data) {
             Bytes::copy_from_slice(raw.as_slice())
-        } else if data.is_string() && data.names().is_none() && data.class().is_none() {
-            let text = to_utf8(&data).as_str_vector().unwrap_or_default().concat();
-            Bytes::from(text)
         } else {
-            Bytes::from(data_text(&data)? + "\n")
+            to_utf8(&data)
+                .as_str_vector()
+                .map(|text| Bytes::from(text.concat()))
+                .ok_or_else(|| Error::Other("`data` must be raw or text".into()))?
         };
         Ok(self.outbox.push(bytes))
     }

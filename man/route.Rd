@@ -16,18 +16,18 @@ route(
   handler,
   layers = list(),
   cache = NULL,
-  docs = NULL
+  docs = TRUE
 )
 
-route_get(router, path, handler, layers = list(), cache = NULL, docs = NULL)
+route_get(router, path, handler, layers = list(), cache = NULL, docs = TRUE)
 
-route_post(router, path, handler, layers = list(), docs = NULL)
+route_post(router, path, handler, layers = list(), docs = TRUE)
 
-route_put(router, path, handler, layers = list(), docs = NULL)
+route_put(router, path, handler, layers = list(), docs = TRUE)
 
-route_patch(router, path, handler, layers = list(), docs = NULL)
+route_patch(router, path, handler, layers = list(), docs = TRUE)
 
-route_delete(router, path, handler, layers = list(), docs = NULL)
+route_delete(router, path, handler, layers = list(), docs = TRUE)
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -42,8 +42,8 @@ route_delete(router, path, handler, layers = list(), docs = NULL)
 
 \item{cache}{Number. Seconds to cache responses, or \code{NULL}.}
 
-\item{docs}{\code{\link[=describe_route]{describe_route()}}, or \code{FALSE} to leave the route out of what
-\code{\link[=add_openapi]{add_openapi()}} shows.}
+\item{docs}{Bool. Show the route in the documentation from \code{\link[=add_openapi]{add_openapi()}}? To
+describe it, write a comment above it.}
 }
 \value{
 The router, with the route added.

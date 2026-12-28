@@ -12,7 +12,7 @@ serve(
 )
 ```
 
-- In a script `serve()` blocks. In the console it returns the server, and opens the app in a browser.
+- `serve()` blocks. With `block = FALSE` it returns the server. In the console it also opens the app in a browser.
   Change that with `block` and `open`, and use `open = FALSE` in tests.
 - Use `port = 0` for a free port. `server$url()` is the address, and `server$stop()` stops the server.
 - `HOST` and `PORT` are what [ricochet](https://ricochet.rs) sets.

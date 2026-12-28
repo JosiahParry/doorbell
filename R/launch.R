@@ -32,6 +32,8 @@ launch_server <- function(settings, host = NULL, port = NULL, ...) {
   }
   # Paths in the app start from its folder.
   folder <- setwd(dirname(settings))
+  # doorbell reads the comments above routes.
+  local_options(keep.source = TRUE)
   launch$active <- TRUE
   launch$host <- host %||% config$options$host
   launch$port <- port %||% config$options$port

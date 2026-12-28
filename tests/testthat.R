@@ -9,4 +9,12 @@
 library(testthat)
 library(doorbell)
 
-test_check("doorbell")
+# If R crashes on GitHub, the last test in the output is the one that ran.
+if (Sys.getenv("CI") == "true") {
+  reporter <- MultiReporter$new(
+    list(LocationReporter$new(), CheckReporter$new())
+  )
+  test_check("doorbell", reporter = reporter)
+} else {
+  test_check("doorbell")
+}

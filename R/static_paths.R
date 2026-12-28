@@ -195,7 +195,7 @@ any_unnamed <- function(x) {
     return(FALSE)
   }
   nms <- names(x)
-  is.null(nms) || any(!nzchar(nms))
+  is.null(nms) || !all(nzchar(nms))
 }
 
 # A named list of staticPath objects keyed by URL prefixes that start with

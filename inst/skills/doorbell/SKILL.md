@@ -179,7 +179,7 @@ See `?route`, `?request`, and `?response` for every argument.
 - `route_get("/users/:id", ...)` and `"/*"` are not patterns. Write `{id}` and `{*rest}`.
 - `\(id)` as a handler fails. Write `\(req) req$params$id`.
 - `req$header` without parentheses is a function, not a value.
-- `serve()` blocks in a script and returns in the console.
+- `serve()` prints the routes and the address, and blocks until Ctrl-C.
   If `serve(block = FALSE)` is the last line of a script, the app ends at once.
 - With `host = "127.0.0.1"`, the default, you can connect from the same computer only.
   Use `"0.0.0.0"` in a container.

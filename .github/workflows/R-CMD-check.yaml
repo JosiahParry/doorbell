@@ -35,7 +35,19 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+      - name: Keep the memory of a crash
+        if: runner.os == 'Linux'
+        # A pipe, because the size limit for files is 0.
+        run: sudo sysctl -w 'kernel.core_pattern=|/usr/bin/dd of=/tmp/core.%p'
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual")'
+      - name: Show where R crashed
+        if: failure() && runner.os == 'Linux'
+        run: |
+          ls /tmp/core.* || exit 0
+          sudo apt-get install -y gdb
+          for core in /tmp/core.*; do
+            sudo gdb -batch -ex 'bt 60' -ex 'thread apply all bt 25' "$(R RHOME)/bin/exec/R" "$core"
+          done

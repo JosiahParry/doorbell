@@ -45,34 +45,47 @@ test_that("some routes stay out", {
   expect_identical(ask(s, "/hidden")$body, "x")
 })
 
-test_that("describe_route() adds to what the router knows", {
+test_that("a comment adds to what the router knows", {
   add <- function(req) NULL
+  sizes <- c(1, 2)
   s <- local_app(
     router() |>
-      route_post(
-        "/rooms/{room}",
-        add,
-        docs = describe_route(
-          "Add a thing",
-          "More *text*",
-          query = list(n = 1L),
-          body = list(name = "a", sizes = c(1, 2)),
-          responses = list(
-            "201" = data.frame(x = 1:2),
-            "204" = NULL,
-            "400" = "Bad"
-          ),
-          tags = "things",
-          deprecated = TRUE
-        )
-      ) |>
+      #' Add a thing
+      #'
+      #' More *text*,
+      #' on two lines.
+      #'
+      #' And a paragraph.
+      #' @param room "attic" # Where it goes
+      #' @query n 1L
+      #' @body list(name = "a", sizes = sizes)
+      #' @response 201 data.frame(
+      #'   x = 1:2
+      #' )
+      #' @response 204
+      #' @response 400 "Bad" # The name is missing
+      #' @tag things
+      #' @deprecated
+      route_post("/rooms/{room}", add) |>
+      #* For packages
+      route_get("/star", \() "a") |>
       add_openapi("Things")
   )
-  x <- read_openapi(s)$paths$`/rooms/{room}`$post
+  paths <- read_openapi(s)$paths
+  expect_identical(paths$`/star`$get$summary, "For packages")
+  x <- paths$`/rooms/{room}`$post
   expect_identical(x$summary, "Add a thing")
+  expect_identical(
+    x$description,
+    "More *text*,\non two lines.\n\nAnd a paragraph."
+  )
   expect_identical(x$operationId, "add")
   expect_true(x$deprecated)
+  expect_identical(unlist(x$tags), "things")
   expect_identical(vapply(x$parameters, `[[`, "", "name"), c("room", "n"))
+  expect_identical(x$parameters[[1]]$description, "Where it goes")
+  expect_identical(x$parameters[[1]]$example, "attic")
+  expect_identical(x$parameters[[2]]$schema$type, "integer")
   body <- x$requestBody$content$`application/json`
   expect_identical(body$schema$properties$sizes$type, "array")
   expect_identical(body$example$name, "a")
@@ -82,6 +95,83 @@ test_that("describe_route() adds to what the router knows", {
   )
   expect_identical(x$responses$`204`, list(description = "No Content"))
   expect_named(x$responses$`400`$content, "text/plain")
+  expect_identical(x$responses$`400`$description, "The name is missing")
+})
+
+test_that("Rscript and source() keep the comments", {
+  skip_if_not_installed("callr")
+  dir <- withr::local_tempdir()
+  app <- file.path(dir, "my app.R")
+  path <- getNamespaceInfo("doorbell", "path")
+  load <- if (!file.exists(file.path(path, "Meta"))) {
+    sprintf("pkgload::load_all('%s', compile = FALSE, quiet = TRUE)", path)
+  }
+  writeLines(
+    c(
+      load,
+      "list_cars <- function() mtcars",
+      "app <- doorbell::router() |>",
+      "  #' All the cars",
+      "  doorbell::route_get('/cars', list_cars) |>",
+      "  doorbell::add_openapi('Cars')",
+      "x <- doorbell:::add_described_routes(app)",
+      "print(x$routes[[2]]$handler)"
+    ),
+    app
+  )
+  expect_match(
+    callr::rscript(app, show = FALSE)$stdout,
+    "All the cars"
+  )
+  code <- withr::local_tempfile(lines = sprintf("source('%s')", app))
+  expect_match(
+    callr::rscript(code, show = FALSE)$stdout,
+    "All the cars"
+  )
+})
+
+test_that("the line tells two routes with the same code apart", {
+  one <- router() |>
+    #' One
+    route_get("/", \() "a")
+  two <- router() |>
+    #' Two
+    route_get("/", \() "a")
+  s <- local_app(
+    router() |>
+      nest_router("/one", one) |>
+      nest_router("/two", two) |>
+      add_openapi("Both")
+  )
+  paths <- read_openapi(s)$paths
+  expect_identical(paths$`/one`$get$summary, "One")
+  expect_identical(paths$`/two`$get$summary, "Two")
+})
+
+test_that("an empty line below a comment gets a warning", {
+  # The formatter would remove the empty line from this file.
+  file <- withr::local_tempfile(
+    lines = c(
+      "app <- router() |>",
+      "  #' Ignored",
+      "",
+      "  route_get('/apart', \\() 'a') |>",
+      "  add_openapi('Apart')"
+    )
+  )
+  source(file, local = TRUE)
+  expect_warning(s <- local_app(app), "Remove the empty line")
+  expect_null(read_openapi(s)$paths$`/apart`$get$summary)
+})
+
+test_that("a route without its code gets a warning", {
+  # The code isn't in this file as such.
+  app <- eval(str2lang("route_get(router(), '/lost', 'a')")) |>
+    add_openapi("Lost")
+  expect_warning(s <- local_app(app), "Can't find the code")
+  expect_named(read_openapi(s)$paths, "/lost")
+  # Printing doesn't read the comments.
+  expect_no_warning(expect_output(print(app), "/openapi.json"))
 })
 
 test_that("a protected fixed response doesn't leak its value", {
@@ -126,7 +216,8 @@ test_that("the page is optional and escapes what it shows", {
 test_that("nest_router() groups routes and refuses add_openapi()", {
   users <- router() |>
     route_get("/", \() "a") |>
-    route_get("/x", \() "a", docs = describe_route(tags = "other"))
+    #' @tag other
+    route_get("/x", \() "a")
   s <- local_app(router() |> nest_router("/users", users) |> add_openapi("U"))
   paths <- read_openapi(s)$paths
   expect_identical(unlist(paths$`/users`$get$tags), "users")
@@ -162,9 +253,30 @@ test_that("schemas match the JSON that doorbell writes", {
 })
 
 test_that("mistakes in docs are errors", {
+  start <- function(app) add_described_routes(add_openapi(app, "Mistakes"))
   expect_snapshot(error = TRUE, {
     router() |> route_get("/", "a", docs = "text")
-    describe_route(query = list(1))
-    describe_route(responses = list(ok = 1))
+  })
+  wrong_tag <- router() |>
+    #' @returns 200
+    route_get("/a", \() "a")
+  wrong_param <- router() |>
+    #' @param n 1L
+    route_get("/b", \() "b")
+  wrong_status <- router() |>
+    #' @response ok 1
+    route_get("/c", \() "c")
+  wrong_code <- router() |>
+    #' @query n 1 2
+    route_get("/d", \() "d")
+  fails <- router() |>
+    #' @query n no_such_object
+    route_get("/e", \() "e")
+  expect_snapshot(error = TRUE, {
+    start(wrong_tag)
+    start(wrong_param)
+    start(wrong_status)
+    start(wrong_code)
+    start(fails)
   })
 })

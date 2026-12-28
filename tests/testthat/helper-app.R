@@ -162,7 +162,14 @@ wait_for_server <- function(url, tries = 150) {
 
 # Serve a router for the rest of the calling test.
 local_app <- function(app, env = parent.frame()) {
-  server <- suppressMessages(serve(app, port = 0, block = FALSE, open = FALSE))
+  utils::capture.output(
+    server <- suppressMessages(serve(
+      app,
+      port = 0,
+      block = FALSE,
+      open = FALSE
+    ))
+  )
   withr::defer(server$stop(), envir = env)
   server
 }

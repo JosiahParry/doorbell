@@ -42,13 +42,51 @@ call R.
 \details{
 The document contains the method, the path and the path parameters of every
 \code{\link[=route]{route()}}. The summary is the name of the handler: \code{list_tasks} is "List
-tasks". Add the rest with \code{\link[=describe_route]{describe_route()}}. Files, WebSockets and
-\code{\link[=route_fallback]{route_fallback()}} aren't in it. Use \code{docs = FALSE} to leave out a route.
+tasks". Files, WebSockets and \code{\link[=route_fallback]{route_fallback()}} aren't in it. Use
+\code{docs = FALSE} to leave out a route.
+}
+\section{Comments}{
+Write a comment that starts with \verb{#'} directly above a route to describe it. The
+first paragraph is the summary, and the rest is the description, in Markdown.
+Then come the tags:
+\itemize{
+\item \verb{@param id 1L}: a path parameter
+\item \verb{@query n 10L}: a query parameter
+\item \verb{@body list(name = "Ann")}: an example of \code{req$body}
+\item \verb{@response 200 mtcars}: a status, and an example of what the handler returns
+\item \verb{@tag name}: the group to show the route in. By default, this is the path from
+\code{\link[=nest_router]{nest_router()}}.
+\item \verb{@deprecated}, and other fields of an OpenAPI operation, such as
+\verb{@operationId "list_cars"}
+\item \verb{@tool}: a tool for language models. See \code{\link[=add_mcp]{add_mcp()}}.
+}
 
+Each value is an example in R code, which also sets the type: \code{1L} is an integer,
+\code{1} is a number, and a data frame is an array of objects. Text after \verb{#}
+describes it. doorbell doesn't check requests or responses against the comment.
+
+doorbell reads the comments from your file when the server starts. That works for
+\code{Rscript}, \code{\link[=source]{source()}} and \code{\link[=launch_server]{launch_server()}}. If you paste a route into the
+console, you may get a warning that doorbell ignores its comment.
+
+In a package, write \verb{#*} instead of \verb{#'}, which 'roxygen2' reads, and add
+\code{KeepSource: yes} to \code{DESCRIPTION}.
+}
+
+\section{The page}{
 The page loads Scalar from the internet. The document doesn't.
 }
+
 \examples{
+list_cars <- function(req) {
+  head(mtcars, as.integer(req$query$n \%||\% "10"))
+}
+
 router() |>
-  route_get("/cars", \() mtcars) |>
+  #' List cars
+  #'
+  #' @query n 2L # How many cars to return
+  #' @response 200 head(mtcars, 2)
+  route_get("/cars", list_cars) |>
   add_openapi("Cars")
 }

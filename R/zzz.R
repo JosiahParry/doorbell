@@ -10,3 +10,8 @@
   }
   setHook(packageEvent("plumber2", "onLoad"), register_plumber2_tag)
 }
+
+# Without this, a server keeps its port, and nobody can stop it.
+.onUnload <- function(libpath) {
+  stopAllServers()
+}

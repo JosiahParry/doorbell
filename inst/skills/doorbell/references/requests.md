@@ -91,7 +91,8 @@ Add `credentials = TRUE` only if it sends cookies.
 
 `add_openapi()` serves an OpenAPI 3.1 document at `/openapi.json` and a page at `/docs`.
 The routes and their path parameters are in it already.
-Describe the rest with examples, which also set the types:
+Describe the rest in a `#'` comment directly above the route.
+Write the values as examples in R code, which also set the types:
 
 ```r
 list_cars <- function(req) {
@@ -103,21 +104,20 @@ list_cars <- function(req) {
 }
 
 app <- router() |>
-  route_get(
-    "/cars",
-    list_cars,
-    docs = describe_route(
-      query = list(n = 10L),
-      responses = list("200" = head(mtcars, 1))
-    )
-  ) |>
+  #' List cars
+  #'
+  #' @query n 10L # How many cars to return
+  #' @response 200 head(mtcars, 1)
+  route_get("/cars", list_cars) |>
   route_get("/health", "ok", docs = FALSE) |>
   add_openapi("Cars")
 ```
 
-- The summary is the name of the handler: `list_cars` is shown as "List cars".
-- `body` in `describe_route()` is an example of `req$body`.
-- Use `docs = FALSE` to leave out pages, health checks, and MCP routes.
+- The first paragraph is the summary. Without one, it's the name of the handler: `list_cars` is shown as "List cars".
+- The tags are `@param` for the path, `@query`, `@body`, `@response`, `@tag`, `@deprecated`, and `@tool` for `add_mcp()`.
+- `@body` is an example of `req$body`.
+- doorbell reads the comments from the file, so save the app in one. In a package, write `#*` and add `KeepSource: yes` to `DESCRIPTION`.
+- Use `docs = FALSE` to leave out pages and health checks.
 - doorbell doesn't check requests against the document. Check them in your handlers.
 - Use `layers` in `add_openapi()` to check who can read the document and the page.
   Without it, everybody can read them, even if you check a token on the routes.

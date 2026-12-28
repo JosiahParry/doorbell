@@ -37,7 +37,18 @@ thiserror = '2'
 cookie = { version = '0.18', default-features = false, features = ['private', 'key-expansion'] }
 
 [target.'cfg(unix)'.dependencies]
-libc = '0.2'
+rustix = { version = '1', features = ['fs', 'process'] }
+
+[lints.rust]
+unsafe_code = 'forbid'
+
+[lints.clippy]
+expect_used = 'deny'
+panic = 'deny'
+todo = 'deny'
+unimplemented = 'deny'
+unreachable = 'deny'
+unwrap_used = 'deny'
 
 [profile.release]
 lto = true

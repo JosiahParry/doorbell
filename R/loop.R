@@ -195,7 +195,9 @@ drain <- function(timeout = 0) {
   )
   if (is.null(batch)) {
     # Otherwise an interrupt can lose the events that 'Rust' hands over.
-    suspendInterrupts(batch <- poll_events(timeout, batch_size))
+    suspendInterrupts({
+      batch <- poll_events(timeout, batch_size)
+    })
   } else {
     .doorbell$batch <- NULL
   }
@@ -207,7 +209,9 @@ drain <- function(timeout = 0) {
       each_event(
         events,
         session_handlers[[type]],
-        keep = \(rest) batch <<- c(set_names(list(rest), type), batch)
+        keep = \(rest) {
+          batch <<- c(set_names(list(rest), type), batch)
+        }
       )
     } else {
       reqs <- events$req

@@ -64,40 +64,24 @@ show_error <- function(req, error) {
 }
 
 app <- router() |>
-  route_get(
-    "/tasks",
-    list_tasks,
-    docs = describe_route(
-      query = list(open = TRUE),
-      responses = list("200" = list(example))
-    )
-  ) |>
-  route_post(
-    "/tasks",
-    add_task,
-    docs = describe_route(
-      body = list(title = "Water the plants"),
-      responses = list("201" = example, "422" = no_title)
-    )
-  ) |>
-  route_get(
-    "/tasks/{id}",
-    find_task,
-    docs = describe_route(responses = list("200" = example, "404" = no_task))
-  ) |>
-  route_patch(
-    "/tasks/{id}",
-    finish_task,
-    docs = describe_route(
-      "Mark a task as done",
-      responses = list("200" = example, "404" = no_task)
-    )
-  ) |>
-  route_delete(
-    "/tasks/{id}",
-    delete_task,
-    docs = describe_route(responses = list("204" = NULL, "404" = no_task))
-  ) |>
+  #' @query open TRUE
+  #' @response 200 list(example)
+  route_get("/tasks", list_tasks) |>
+  #' @body list(title = "Water the plants")
+  #' @response 201 example
+  #' @response 422 no_title
+  route_post("/tasks", add_task) |>
+  #' @response 200 example
+  #' @response 404 no_task
+  route_get("/tasks/{id}", find_task) |>
+  #' Mark a task as done
+  #'
+  #' @response 200 example
+  #' @response 404 no_task
+  route_patch("/tasks/{id}", finish_task) |>
+  #' @response 204
+  #' @response 404 no_task
+  route_delete("/tasks/{id}", delete_task) |>
   set_error_handler(show_error) |>
   add_openapi("Tasks")
 

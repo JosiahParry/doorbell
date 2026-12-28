@@ -419,8 +419,7 @@ SseChannel$read <- function() .Call(wrap__SseChannel__read, self)
 #'
 #' @section Methods:
 #'\subsection{Method `send`}{
-#'Send raw bytes, text with nothing between elements, or any other object
-#'as a line of JSON.
+#'Send raw bytes, or text with nothing between elements.
 #'}
 #'
 #'\subsection{Method `close`}{

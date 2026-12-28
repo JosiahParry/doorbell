@@ -1107,6 +1107,7 @@ impl HttpServer {
             queue::events().map_err(Error::from)?;
             // Replace a socket left by a previous run, but no other file and no socket
             // that a server still uses.
+            use rustix::{fs::Mode, process::umask};
             use std::{
                 os::unix::fs::{FileTypeExt, MetadataExt},
                 path::Path,
@@ -1131,10 +1132,10 @@ impl HttpServer {
             };
             let listener = {
                 let _enter = rt.enter();
-                let old = (mask >= 0).then(|| unsafe { libc::umask(mask as libc::mode_t) });
+                let old = (mask >= 0).then(|| umask(Mode::from_bits_retain(mask as _)));
                 let l = tokio::net::UnixListener::bind(name);
                 if let Some(old) = old {
-                    unsafe { libc::umask(old) };
+                    umask(old);
                 }
                 l.map_err(|e| Error::Server(format!("Failed to create server: {e}")))?
             };

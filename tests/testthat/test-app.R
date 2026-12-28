@@ -147,3 +147,46 @@ test_that("Content length depends on the presence of 'body'", {
   expect_identical(parse_headers_list(r3$headers)$`content-length`, NULL)
   expect_identical(parse_headers_list(r4$headers)$`content-length`, NULL)
 })
+
+test_that("unloading doorbell stops its servers", {
+  skip_if_not_installed("callr")
+  path <- getNamespaceInfo("doorbell", "path")
+  is_open <- callr::r(
+    \(path) {
+      if (file.exists(file.path(path, "Meta"))) {
+        loadNamespace("doorbell", dirname(path))
+      } else {
+        pkgload::load_all(path, compile = FALSE, quiet = TRUE)
+      }
+      server <- doorbell::router() |>
+        doorbell::serve(port = 0, block = FALSE, open = FALSE)
+      port <- server$getPort()
+      unloadNamespace("doorbell")
+      tryCatch(
+        {
+          close(socketConnection("127.0.0.1", port, timeout = 2))
+          TRUE
+        },
+        warning = \(w) FALSE,
+        error = \(e) FALSE
+      )
+    },
+    args = list(path)
+  )
+  expect_false(is_open)
+})
+
+test_that("serve() prints the routes, then the address", {
+  local_reproducible_output()
+  app <- router() |> route_get("/tea", "green")
+  server <- NULL
+  withr::defer(server$stop())
+  expect_output(
+    expect_message(
+      server <- serve(app, port = 0, block = FALSE, open = FALSE),
+      "Serving on"
+    ),
+    "GET +/tea"
+  )
+  expect_true(formals(serve)$block)
+})

@@ -53,17 +53,18 @@ doorbell sends strings as text, and lists and data frames as JSON.
 
 ## Work in the console
 
-In an interactive session, `serve()` opens the app in your browser and returns at once.
-The server responds whenever R is idle.
+`serve()` prints the routes and the address, and opens the app in your browser.
+It runs until you press Ctrl-C.
+After you change a handler, press Ctrl-C and call `serve()` again.
+
+To use the console while the server runs, set `block = FALSE`.
+The server then responds whenever R is idle.
 Keep the result, so that you can stop the server:
 
 ```r
-server <- serve(app, port = 8080)
+server <- serve(app, port = 8080, block = FALSE)
 server$stop()
 ```
-
-After you change a handler, stop the server and call `serve()` again.
-In a script, `serve()` runs until you stop R.
 
 ## How doorbell uses R
 

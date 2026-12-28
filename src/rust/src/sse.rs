@@ -81,20 +81,9 @@ pub fn format_comment(text: &str) -> Bytes {
     Bytes::from(out)
 }
 
-/// The text of `data`. `event_text()` in R/stream.R converts anything that
-/// isn't plain text, and returns the condition if it fails.
-pub(crate) fn data_text(data: &Robj) -> Result<String> {
-    let is_plain = data.is_string() && data.names().is_none() && data.class().is_none();
-    let text = if is_plain {
-        data.clone()
-    } else {
-        call!("doorbell:::event_text", data)?
-    };
-    if text.inherits("error") {
-        let message = call!("conditionMessage", text)?;
-        return Err(Error::Other(message.as_str().unwrap_or_default().into()));
-    }
-    to_utf8(&text)
+/// The text of `data`, which `event_text()` in R/stream.R converted.
+fn data_text(data: &Robj) -> Result<String> {
+    to_utf8(data)
         .as_str_vector()
         .map(|v| v.join("\n"))
         .ok_or_else(|| Error::Other("`data` must be text".into()))

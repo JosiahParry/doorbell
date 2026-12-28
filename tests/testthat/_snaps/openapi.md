@@ -20,7 +20,7 @@
       start(wrong_tag)
     Condition
       Error in `add_described_routes()`:
-      ! Unknown tag "@returns" above "GET /a".
+      ! Unknown tag "@response" above "GET /a".
     Code
       start(wrong_param)
     Condition
@@ -31,8 +31,20 @@
       start(wrong_status)
     Condition
       Error in `add_described_routes()`:
-      ! Can't use "ok" in "@response" above "GET /c".
-      i Write a status, as in "@response 200".
+      ! Can't use "ok" in "@error" above "GET /c".
+      i Write a status from 400 to 599, as in "@error 404".
+    Code
+      start(error_returned)
+    Condition
+      Error in `add_described_routes()`:
+      ! Can't use "404" in "@returns" above "GET /f".
+      i For a status from 400, use "@error".
+    Code
+      start(typed_query)
+    Condition
+      Error in `add_described_routes()`:
+      ! Can't use a content type in "@query(\"text/csv\") n 1" above "GET /g".
+      i Only "@body", "@returns" and "@error" have one.
     Code
       start(wrong_code)
     Condition

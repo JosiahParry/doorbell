@@ -107,15 +107,17 @@ app <- router() |>
   #' List cars
   #'
   #' @query n 10L # How many cars to return
-  #' @response 200 head(mtcars, 1)
+  #' @returns head(mtcars, 1)
   route_get("/cars", list_cars) |>
   route_get("/health", "ok", docs = FALSE) |>
   add_openapi("Cars")
 ```
 
 - The first paragraph is the summary. Without one, it's the name of the handler: `list_cars` is shown as "List cars".
-- The tags are `@param` for the path, `@query`, `@body`, `@response`, `@tag`, `@deprecated`, and `@tool` for `add_mcp()`.
+- The tags are `@param` for the path, `@query`, `@body`, `@returns`, `@error`, `@tag`, `@deprecated`, and `@tool` for `add_mcp()`.
 - `@body` is an example of `req$body`.
+- `@returns` means status 200, unless you write another one: `@returns 201 example`. `@error` needs a status.
+- For a content type other than JSON or plain text, write `@returns("image/png")` or `@error("text/html") 404`. The example is optional.
 - doorbell reads the comments from the file, so save the app in one. In a package, write `#*` and add `KeepSource: yes` to `DESCRIPTION`.
 - Use `docs = FALSE` to leave out pages and health checks.
 - doorbell doesn't check requests against the document. Check them in your handlers.

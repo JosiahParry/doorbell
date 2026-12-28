@@ -17,8 +17,11 @@
 #' Then come the tags:
 #' * `@param id 1L`: a path parameter
 #' * `@query n 10L`: a query parameter
-#' * `@body list(name = "Ann")`: an example of `req$body`
-#' * `@response 200 mtcars`: a status, and an example of what the handler returns
+#' * `@body list(name = "Ann")`: an example of `req$body`, which the client sends
+#' * `@returns mtcars`: an example of what the handler returns. The status is 200,
+#'   unless you write another one, as in `@returns 201 mtcars`.
+#' * `@error 404 "No such car"`: an error status, and an example of what the client
+#'   gets
 #' * `@tag name`: the group to show the route in. By default, this is the path from
 #'   [nest_router()].
 #' * `@deprecated`, and other fields of an OpenAPI operation, such as
@@ -28,6 +31,11 @@
 #' Each value is an example in R code, which also sets the type: `1L` is an integer,
 #' `1` is a number, and a data frame is an array of objects. Text after `#`
 #' describes it. doorbell doesn't check requests or responses against the comment.
+#'
+#' Lists and data frames are JSON, and strings are plain text. For another content
+#' type, use `@body("text/csv")`, `@returns("image/png")` or
+#' `@error("text/html") 404`. The example is optional there. To document several types
+#' for one status, write a line for each.
 #'
 #' doorbell reads the comments from your file when the server starts. That works for
 #' `Rscript`, [source()] and [launch_server()]. If you paste a route into the
@@ -58,7 +66,7 @@
 #'   #' List cars
 #'   #'
 #'   #' @query n 2L # How many cars to return
-#'   #' @response 200 head(mtcars, 2)
+#'   #' @returns head(mtcars, 2)
 #'   route_get("/cars", list_cars) |>
 #'   add_openapi("Cars")
 #' @export
@@ -284,8 +292,22 @@ add_described_routes <- function(router, read = TRUE) {
       }
       for (part in split(text[tag > 0], tag[tag > 0])) {
         part <- trimws(paste(part, collapse = "\n"))
+        written <- part
+        # The type in `@error("text/html") 404`.
+        typed <- "^@([a-zA-Z]+)\\([\"']([^\"'/]+/[^\"']+)[\"']\\)"
+        type <- NULL
+        if (grepl(typed, part)) {
+          type <- media_type(sub(paste0(typed, "(.|\n)*$"), "\\2", part))
+          part <- sub(typed, "@\\1", part)
+        }
         name <- sub("^@(\\S*)(.|\n)*$", "\\1", part)
         value <- trimws(substring(part, nchar(name) + 2))
+        if (!is.null(type) && !name %in% c("body", "returns", "error")) {
+          cli::cli_abort(c(
+            "Can't use a content type in {.val {written}} above {.val {label}}.",
+            i = "Only {.val @body}, {.val @returns} and {.val @error} have one."
+          ))
+        }
         if (name == "tag") {
           docs$tags <- c(docs$tags, list(value))
           next
@@ -300,7 +322,8 @@ add_described_routes <- function(router, read = TRUE) {
               "param",
               "query",
               "body",
-              "response",
+              "returns",
+              "error",
               "deprecated",
               "operationId",
               "externalDocs",
@@ -313,14 +336,17 @@ add_described_routes <- function(router, read = TRUE) {
           cli::cli_abort("Unknown tag {.val @{name}} above {.val {label}}.")
         }
         key <- NULL
-        if (name %in% c("param", "query", "response")) {
+        if (name == "returns" && !grepl("^[0-9]{3}(\\s|$)", value)) {
+          key <- "200"
+        } else if (name %in% c("param", "query", "returns", "error")) {
           key <- sub("^(\\S*)(.|\n)*$", "\\1", value)
           value <- substring(value, nchar(key) + 1)
           ok <- switch(
             name,
             param = key %in% path_params(r$path),
             query = grepl("^[^:*=#\"]+$", key),
-            response = grepl("^[1-5][0-9][0-9]$", key)
+            returns = grepl("^[1-3][0-9][0-9]$", key),
+            error = grepl("^[45][0-9][0-9]$", key)
           )
           if (!ok) {
             cli::cli_abort(c(
@@ -329,7 +355,8 @@ add_described_routes <- function(router, read = TRUE) {
                 name,
                 param = "Name a parameter in the path. For the query string, use {.val @query}.",
                 query = "Write a name and an example, as in {.val @query n 10L}.",
-                response = "Write a status, as in {.val @response 200}."
+                returns = "For a status from 400, use {.val @error}.",
+                error = "Write a status from 400 to 599, as in {.val @error 404}."
               )
             ))
           }
@@ -341,7 +368,7 @@ add_described_routes <- function(router, read = TRUE) {
         )
         if (is.null(code) || length(code) > 1) {
           cli::cli_abort(c(
-            "Can't read {.val {part}} above {.val {label}}.",
+            "Can't read {.val {written}} above {.val {label}}.",
             i = "Write one R value. Put text after {.code #}."
           ))
         }
@@ -354,7 +381,7 @@ add_described_routes <- function(router, read = TRUE) {
             eval(code[[1]], new_environment(parent = r$written$env)),
             error = \(e) {
               cli::cli_abort(
-                "Can't run {.val {part}} above {.val {label}}.",
+                "Can't run {.val {written}} above {.val {label}}.",
                 parent = e
               )
             }
@@ -374,16 +401,30 @@ add_described_routes <- function(router, read = TRUE) {
           if (name == "param") {
             documented <- c(documented, key)
           }
-        } else if (name == "body") {
-          docs$requestBody <- c(note, list(content = describe_body(example)))
-        } else if (name == "response") {
-          docs$responses[[key]] <- merge_values(
-            describe_response(
-              key,
-              if (!is.null(example)) describe_body(example)
-            ),
-            note
+        } else if (name %in% c("body", "returns", "error")) {
+          content <- if (is.null(type)) {
+            if (!is.null(example)) describe_body(example)
+          } else if (is.null(example)) {
+            set_names(list(empty_object), type)
+          } else {
+            describe_body(response(example, content_type = type))
+          }
+          # Another line for the same body or status adds a type.
+          old <- if (name == "body") {
+            docs$requestBody
+          } else {
+            docs$responses[[key]] %||% describe_response(key)
+          }
+          content <- merge_values(old$content, content)
+          about <- merge_values(
+            old,
+            c(note, if (length(content) > 0) list(content = content))
           )
+          if (name == "body") {
+            docs$requestBody <- about
+          } else {
+            docs$responses[[key]] <- about
+          }
         } else {
           docs[[name]] <- if (length(code) > 0) example else TRUE
         }
@@ -458,7 +499,7 @@ add_described_routes <- function(router, read = TRUE) {
         )
       })
       body <- operation$requestBody
-      content <- body$content[[1]]
+      content <- body$content$`application/json` %||% body$content[[1]]
       fields <- content$schema$properties
       if (length(fields) > 0) {
         arguments <- c(

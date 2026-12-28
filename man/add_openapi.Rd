@@ -52,8 +52,11 @@ Then come the tags:
 \itemize{
 \item \verb{@param id 1L}: a path parameter
 \item \verb{@query n 10L}: a query parameter
-\item \verb{@body list(name = "Ann")}: an example of \code{req$body}
-\item \verb{@response 200 mtcars}: a status, and an example of what the handler returns
+\item \verb{@body list(name = "Ann")}: an example of \code{req$body}, which the client sends
+\item \verb{@returns mtcars}: an example of what the handler returns. The status is 200,
+unless you write another one, as in \verb{@returns 201 mtcars}.
+\item \verb{@error 404 "No such car"}: an error status, and an example of what the client
+gets
 \item \verb{@tag name}: the group to show the route in. By default, this is the path from
 \code{\link[=nest_router]{nest_router()}}.
 \item \verb{@deprecated}, and other fields of an OpenAPI operation, such as
@@ -64,6 +67,11 @@ Then come the tags:
 Each value is an example in R code, which also sets the type: \code{1L} is an integer,
 \code{1} is a number, and a data frame is an array of objects. Text after \verb{#}
 describes it. doorbell doesn't check requests or responses against the comment.
+
+Lists and data frames are JSON, and strings are plain text. For another content
+type, use \verb{@body("text/csv")}, \verb{@returns("image/png")} or
+\verb{@error("text/html") 404}. The example is optional there. To document several types
+for one status, write a line for each.
 
 doorbell reads the comments from your file when the server starts. That works for
 \code{Rscript}, \code{\link[=source]{source()}} and \code{\link[=launch_server]{launch_server()}}. If you paste a route into the
@@ -86,7 +94,7 @@ router() |>
   #' List cars
   #'
   #' @query n 2L # How many cars to return
-  #' @response 200 head(mtcars, 2)
+  #' @returns head(mtcars, 2)
   route_get("/cars", list_cars) |>
   add_openapi("Cars")
 }

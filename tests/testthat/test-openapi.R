@@ -59,11 +59,11 @@ test_that("a comment adds to what the router knows", {
       #' @param room "attic" # Where it goes
       #' @query n 1L
       #' @body list(name = "a", sizes = sizes)
-      #' @response 201 data.frame(
+      #' @returns 201 data.frame(
       #'   x = 1:2
       #' )
-      #' @response 204
-      #' @response 400 "Bad" # The name is missing
+      #' @returns 204
+      #' @error 400 "Bad" # The name is missing
       #' @tag things
       #' @deprecated
       route_post("/rooms/{room}", add) |>
@@ -96,6 +96,36 @@ test_that("a comment adds to what the router knows", {
   expect_identical(x$responses$`204`, list(description = "No Content"))
   expect_named(x$responses$`400`$content, "text/plain")
   expect_identical(x$responses$`400`$description, "The name is missing")
+})
+
+test_that("a tag can have a content type, and a status several", {
+  s <- local_app(
+    router() |>
+      #' @body list(a = 1L) # The rows
+      #' @body("text/csv") "a\n1\n"
+      #' @returns 42L
+      #' @returns("image/png")
+      #' @returns 201
+      #' @error 404 list(error = "None") # No such thing
+      #' @error("text/html; charset=utf-8") 404
+      #' @error('text/csv') 500 mtcars
+      route_post("/things", \(req) "a") |>
+      add_openapi("Types")
+  )
+  x <- read_openapi(s)$paths$`/things`$post
+  expect_identical(x$requestBody$description, "The rows")
+  expect_named(x$requestBody$content, c("application/json", "text/csv"))
+  expect_identical(x$requestBody$content$`text/csv`$example, "a\n1\n")
+  expect_named(x$responses, c("200", "201", "404", "500"))
+  ok <- x$responses$`200`
+  expect_identical(ok$description, "OK")
+  expect_named(ok$content, c("application/json", "image/png"))
+  expect_identical(ok$content$`application/json`$example, 42L)
+  expect_length(ok$content$`image/png`, 0)
+  expect_identical(x$responses$`201`, list(description = "Created"))
+  expect_identical(x$responses$`404`$description, "No such thing")
+  expect_named(x$responses$`404`$content, c("application/json", "text/html"))
+  expect_named(x$responses$`500`$content, "text/csv")
 })
 
 test_that("Rscript and source() keep the comments", {
@@ -258,14 +288,20 @@ test_that("mistakes in docs are errors", {
     router() |> route_get("/", "a", docs = "text")
   })
   wrong_tag <- router() |>
-    #' @returns 200
+    #' @response 200
     route_get("/a", \() "a")
   wrong_param <- router() |>
     #' @param n 1L
     route_get("/b", \() "b")
   wrong_status <- router() |>
-    #' @response ok 1
+    #' @error ok 1
     route_get("/c", \() "c")
+  error_returned <- router() |>
+    #' @returns 404 "No"
+    route_get("/f", \() "f")
+  typed_query <- router() |>
+    #' @query("text/csv") n 1
+    route_get("/g", \() "g")
   wrong_code <- router() |>
     #' @query n 1 2
     route_get("/d", \() "d")
@@ -276,6 +312,8 @@ test_that("mistakes in docs are errors", {
     start(wrong_tag)
     start(wrong_param)
     start(wrong_status)
+    start(error_returned)
+    start(typed_query)
     start(wrong_code)
     start(fails)
   })

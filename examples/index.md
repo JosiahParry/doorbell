@@ -46,7 +46,7 @@
 - [llm-chat.R](llm-chat.md): A chat with a language model. The answer streams to the browser as the model writes it, each visitor has a conversation, and the key stays on the server.
 - [llm-extract.R](llm-extract.md): An API that turns text into data with a language model.
 - [llm-fake-model.R](llm-fake-model.md): A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.
-- [mcp.R](mcp.md): Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.
+- [mcp.R](mcp.md): Tools for language models, next to the other routes of an app. Each route with `@tool` in the comment above it is also a tool at /mcp, an endpoint for the Model Context Protocol (MCP).
 - [mcp-mcptools.R](mcp-mcptools.md): The MCP server from the mcptools package, on doorbell instead of httpuv.
 
 ## Run an app you already have

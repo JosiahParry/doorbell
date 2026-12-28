@@ -175,11 +175,11 @@
     </ul>
   </nav>
   <main class="site-main"><h1>mcp.R</h1>
-  <p class="lead">Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.</p>
+  <p class="lead">Tools for language models, next to the other routes of an app. Each route with `@tool` in the comment above it is also a tool at /mcp, an endpoint for the Model Context Protocol (MCP).</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># Tools for language models, next to the other routes of an app. This is an</span></span>
-<span><span class="co"># endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28</span></span>
-<span><span class="co"># version, and 2025-11-25 for clients that begin with `initialize`.</span></span>
+<code class="sourceCode R"><span><span class="co"># Tools for language models, next to the other routes of an app. Each route with</span></span>
+<span><span class="co"># `@tool` in the comment above it is also a tool at /mcp, an endpoint for the Model</span></span>
+<span><span class="co"># Context Protocol (MCP).</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/mcp.R", package = "doorbell"))'</span></span>
 <span><span class="co">#</span></span>
@@ -189,136 +189,21 @@
 <span><span class="co">#   curl localhost:8080/mcp -H 'authorization: Bearer secret' \</span></span>
 <span><span class="co">#     -H 'content-type: application/json' \</span></span>
 <span><span class="co">#     -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'</span></span>
-<span><span class="co">#</span></span>
-<span><span class="co"># The package: install.packages("ellmer").</span></span>
 <span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
-<span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://ellmer.tidyverse.org">ellmer</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># The tools -------------------------------------------------------------------</span></span>
-<span></span>
-<span><span class="co"># A model chooses the arguments, so check them.</span></span>
-<span><span class="va">find_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">min_mpg</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html">is.numeric</a></span><span class="op">(</span><span class="va">min_mpg</span><span class="op">)</span> <span class="op">||</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">min_mpg</span><span class="op">)</span> <span class="op">!=</span> <span class="fl">1</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/stop.html">stop</a></span><span class="op">(</span><span class="st">"`min_mpg` must be a number"</span><span class="op">)</span></span>
+<span><span class="co"># A model chooses the arguments, so check them. It can read the message, and try</span></span>
+<span><span class="co"># again.</span></span>
+<span><span class="va">find_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">min_mpg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html">as.numeric</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">min_mpg</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">min_mpg</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">400L</span>, <span class="st">"`min_mpg` must be a number"</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span>  <span class="va">cars</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html">rownames</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span><span class="op">[</span><span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span> <span class="op">&gt;=</span> <span class="va">min_mpg</span><span class="op">]</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">cars</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span> <span class="st">"No car does that."</span> <span class="kw">else</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="va">cars</span>, collapse <span class="op">=</span> <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="va">count_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">tools</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
-<span>  find_cars <span class="op">=</span> <span class="fu"><a href="https://ellmer.tidyverse.org/reference/tool.html">tool</a></span><span class="op">(</span></span>
-<span>    <span class="va">find_cars</span>,</span>
-<span>    name <span class="op">=</span> <span class="st">"find_cars"</span>,</span>
-<span>    description <span class="op">=</span> <span class="st">"Find cars that go far on a gallon of fuel."</span>,</span>
-<span>    arguments <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>min_mpg <span class="op">=</span> <span class="fu"><a href="https://ellmer.tidyverse.org/reference/type_boolean.html">type_number</a></span><span class="op">(</span><span class="st">"The fewest miles per gallon."</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span>,</span>
-<span>  count_cars <span class="op">=</span> <span class="fu"><a href="https://ellmer.tidyverse.org/reference/tool.html">tool</a></span><span class="op">(</span></span>
-<span>    <span class="va">count_cars</span>,</span>
-<span>    name <span class="op">=</span> <span class="st">"count_cars"</span>,</span>
-<span>    description <span class="op">=</span> <span class="st">"Count the cars."</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># The protocol ----------------------------------------------------------------</span></span>
-<span></span>
-<span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Cars"</span>, version <span class="op">=</span> <span class="st">"1.0.0"</span><span class="op">)</span></span>
-<span><span class="va">versions</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"2026-07-28"</span>, <span class="st">"2025-11-25"</span><span class="op">)</span></span>
-<span><span class="co"># yyjsonr writes this as `{}`, and `list()` as `[]`.</span></span>
-<span><span class="va">empty</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/setNames.html">setNames</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/character.html">character</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># For arguments that are strings, numbers, or logical values.</span></span>
-<span><span class="va">describe_tool</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">tool</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">arguments</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html">lapply</a></span><span class="op">(</span><span class="va">tool</span><span class="op">@</span><span class="va">arguments</span><span class="op">@</span><span class="va">properties</span>, \<span class="op">(</span><span class="va">argument</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="va">argument</span><span class="op">@</span><span class="va">type</span>, description <span class="op">=</span> <span class="va">argument</span><span class="op">@</span><span class="va">description</span><span class="op">)</span></span>
-<span>  <span class="op">}</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
-<span>    name <span class="op">=</span> <span class="va">tool</span><span class="op">@</span><span class="va">name</span>,</span>
-<span>    description <span class="op">=</span> <span class="va">tool</span><span class="op">@</span><span class="va">description</span>,</span>
-<span>    inputSchema <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
-<span>      type <span class="op">=</span> <span class="st">"object"</span>,</span>
-<span>      properties <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">arguments</span><span class="op">)</span> <span class="op">&gt;</span> <span class="fl">0</span><span class="op">)</span> <span class="va">arguments</span> <span class="kw">else</span> <span class="va">empty</span>,</span>
-<span>      required <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/AsIs.html">I</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">arguments</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="co"># If a tool fails, send the reason to the model, so that it can try again.</span></span>
-<span><span class="va">call_tool</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">params</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">send</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">text</span>, <span class="va">is_error</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">text</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"text"</span>, text <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="va">text</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>content <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">text</span><span class="op">)</span>, isError <span class="op">=</span> <span class="va">is_error</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="kw"><a href="https://rdrr.io/r/base/conditions.html">tryCatch</a></span><span class="op">(</span></span>
-<span>    <span class="fu">send</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/do.call.html">do.call</a></span><span class="op">(</span><span class="va">tools</span><span class="op">[[</span><span class="va">params</span><span class="op">$</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">as.list</a></span><span class="op">(</span><span class="va">params</span><span class="op">$</span><span class="va">arguments</span><span class="op">)</span><span class="op">)</span>, <span class="cn">FALSE</span><span class="op">)</span>,</span>
-<span>    error <span class="op">=</span> \<span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu">send</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/conditions.html">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span>, <span class="cn">TRUE</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">send_error</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">id</span>, <span class="va">code</span>, <span class="va">message</span>, <span class="va">status</span> <span class="op">=</span> <span class="fl">400L</span>, <span class="va">...</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">error</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>code <span class="op">=</span> <span class="va">code</span>, message <span class="op">=</span> <span class="va">message</span>, <span class="va">...</span><span class="op">)</span></span>
-<span>  <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>jsonrpc <span class="op">=</span> <span class="st">"2.0"</span>, id <span class="op">=</span> <span class="va">id</span>, error <span class="op">=</span> <span class="va">error</span><span class="op">)</span>, status <span class="op">=</span> <span class="va">status</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="va">answer_mcp</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">message</span> <span class="op">&lt;-</span> <span class="va">req</span><span class="op">$</span><span class="va">body</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">is.list</a></span><span class="op">(</span><span class="va">message</span><span class="op">)</span> <span class="op">||</span> <span class="op">!</span><span class="fu">rlang</span><span class="fu">::</span><span class="fu"><a href="https://rlang.r-lib.org/reference/scalar-type-predicates.html">is_string</a></span><span class="op">(</span><span class="va">message</span><span class="op">$</span><span class="va">method</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">400L</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="va">id</span> <span class="op">&lt;-</span> <span class="va">message</span><span class="op">$</span><span class="va">id</span></span>
-<span>  <span class="va">method</span> <span class="op">&lt;-</span> <span class="va">message</span><span class="op">$</span><span class="va">method</span></span>
-<span>  <span class="va">params</span> <span class="op">&lt;-</span> <span class="va">message</span><span class="op">$</span><span class="va">params</span></span>
-<span>  <span class="co"># A message without an id is a notification, so send no answer.</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span>status <span class="op">=</span> <span class="fl">202L</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span></span>
-<span>  <span class="va">version</span> <span class="op">&lt;-</span> <span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"mcp-protocol-version"</span><span class="op">)</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html">%||%</a></span> <span class="va">versions</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">version</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">versions</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">data</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>supported <span class="op">=</span> <span class="va">versions</span>, requested <span class="op">=</span> <span class="va">version</span><span class="op">)</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="fu">send_error</span><span class="op">(</span><span class="va">id</span>, <span class="op">-</span><span class="fl">32022L</span>, <span class="st">"Unsupported version"</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="co"># Clients of the newest version repeat these in headers. They have to match.</span></span>
-<span>  <span class="va">is_new</span> <span class="op">&lt;-</span> <span class="va">version</span> <span class="op">==</span> <span class="va">versions</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span></span>
-<span>  <span class="va">in_body</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span></span>
-<span>    <span class="va">params</span><span class="op">$</span><span class="va">`_meta`</span><span class="op">$</span><span class="va">`io.modelcontextprotocol/protocolVersion`</span>,</span>
-<span>    <span class="va">method</span>,</span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">method</span> <span class="op">==</span> <span class="st">"tools/call"</span><span class="op">)</span> <span class="va">params</span><span class="op">$</span><span class="va">name</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="va">in_headers</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">version</span>, <span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"mcp-method"</span><span class="op">)</span>, <span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"mcp-name"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">is_new</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">in_body</span>, <span class="va">in_headers</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="fu">send_error</span><span class="op">(</span><span class="va">id</span>, <span class="op">-</span><span class="fl">32020L</span>, <span class="st">"The headers don't match the body"</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">method</span> <span class="op">==</span> <span class="st">"tools/call"</span> <span class="op">&amp;&amp;</span> <span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html">isTRUE</a></span><span class="op">(</span><span class="va">params</span><span class="op">$</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">tools</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="fu">send_error</span><span class="op">(</span><span class="va">id</span>, <span class="op">-</span><span class="fl">32602L</span>, <span class="st">"Unknown tool"</span>, status <span class="op">=</span> <span class="fl">200L</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span></span>
-<span>  <span class="va">about</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>capabilities <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>tools <span class="op">=</span> <span class="va">empty</span><span class="op">)</span>, serverInfo <span class="op">=</span> <span class="va">server</span><span class="op">)</span></span>
-<span>  <span class="va">result</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/switch.html">switch</a></span><span class="op">(</span></span>
-<span>    <span class="va">method</span>,</span>
-<span>    initialize <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>protocolVersion <span class="op">=</span> <span class="va">versions</span><span class="op">[[</span><span class="fl">2</span><span class="op">]</span><span class="op">]</span>, <span class="va">about</span><span class="op">)</span>,</span>
-<span>    ping <span class="op">=</span> <span class="va">empty</span>,</span>
-<span>    `server/discover` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>supportedVersions <span class="op">=</span> <span class="va">versions</span><span class="op">)</span>, <span class="va">about</span><span class="op">)</span>,</span>
-<span>    `tools/list` <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>tools <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/unname.html">unname</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/lapply.html">lapply</a></span><span class="op">(</span><span class="va">tools</span>, <span class="va">describe_tool</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    `tools/call` <span class="op">=</span> <span class="fu">call_tool</span><span class="op">(</span><span class="va">params</span><span class="op">)</span></span>
-<span>  <span class="op">)</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">result</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">status</span> <span class="op">&lt;-</span> <span class="kw">if</span> <span class="op">(</span><span class="va">is_new</span><span class="op">)</span> <span class="fl">404L</span> <span class="kw">else</span> <span class="fl">200L</span></span>
-<span>    <span class="kw"><a href="https://rdrr.io/r/base/function.html">return</a></span><span class="op">(</span><span class="fu">send_error</span><span class="op">(</span><span class="va">id</span>, <span class="op">-</span><span class="fl">32601L</span>, <span class="st">"Method not found"</span>, <span class="va">status</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="va">is_new</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="va">result</span><span class="op">$</span><span class="va">resultType</span> <span class="op">&lt;-</span> <span class="st">"complete"</span></span>
-<span>    <span class="kw">if</span> <span class="op">(</span><span class="va">method</span> <span class="op">!=</span> <span class="st">"tools/call"</span><span class="op">)</span> <span class="op">{</span></span>
-<span>      <span class="co"># A client may keep the answer for a minute.</span></span>
-<span>      <span class="va">result</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="va">result</span>, ttlMs <span class="op">=</span> <span class="fl">60000L</span>, cacheScope <span class="op">=</span> <span class="st">"private"</span><span class="op">)</span></span>
-<span>    <span class="op">}</span></span>
-<span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>jsonrpc <span class="op">=</span> <span class="st">"2.0"</span>, id <span class="op">=</span> <span class="va">id</span>, result <span class="op">=</span> <span class="va">result</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="co"># The app ---------------------------------------------------------------------</span></span>
+<span><span class="va">count_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/character.html">as.character</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html">nrow</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">token</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Sys.getenv.html">Sys.getenv</a></span><span class="op">(</span><span class="st">"MCP_TOKEN"</span>, <span class="st">"secret"</span><span class="op">)</span></span>
 <span></span>
@@ -328,21 +213,19 @@
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Browsers send `Origin`. Reject those requests, because these tools aren't for</span></span>
-<span><span class="co"># websites.</span></span>
-<span><span class="va">refuse_websites</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/NULL.html">is.null</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"origin"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="st">"Forbidden\n"</span>, status <span class="op">=</span> <span class="fl">403L</span><span class="op">)</span></span>
-<span><span class="op">}</span></span>
-<span></span>
 <span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"The tools are at /mcp.\n"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/mcp"</span>,</span>
-<span>    <span class="va">answer_mcp</span>,</span>
-<span>    layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">refuse_websites</span>, <span class="va">check_token</span><span class="op">)</span>,</span>
-<span>    docs <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span>  <span class="op">)</span></span>
+<span>  <span class="co">#' Find cars that go far on a gallon of fuel</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @param min_mpg 30 # The fewest miles per gallon</span></span>
+<span>  <span class="co">#' @tool</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars/above/{min_mpg}"</span>, <span class="va">find_cars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' Count the cars</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @tool</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars/count"</span>, <span class="va">count_cars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_mcp.html">add_mcp</a></span><span class="op">(</span><span class="st">"Cars"</span>, version <span class="op">=</span> <span class="st">"1.0.0"</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">check_token</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
   <p>

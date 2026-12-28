@@ -165,14 +165,15 @@ Leave it out if you don't use it, as in <code>\() head(mtcars, 2)</code>.</li>
 </ul>
 <p>doorbell sends strings as text, and lists and data frames as JSON.</p>
 <h2 id="work-in-the-console">Work in the console</h2>
-<p>In an interactive session, <code><a href="../reference/serve.html">serve()</a></code> opens the app in your browser and returns at once.
-The server responds whenever R is idle.
+<p><code><a href="../reference/serve.html">serve()</a></code> prints the routes and the address, and opens the app in your browser.
+It runs until you press Ctrl-C.
+After you change a handler, press Ctrl-C and call <code><a href="../reference/serve.html">serve()</a></code> again.</p>
+<p>To use the console while the server runs, set <code>block = FALSE</code>.
+The server then responds whenever R is idle.
 Keep the result, so that you can stop the server:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span>, block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">server</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<p>After you change a handler, stop the server and call <code><a href="../reference/serve.html">serve()</a></code> again.
-In a script, <code><a href="../reference/serve.html">serve()</a></code> runs until you stop R.</p>
 <h2 id="how-doorbell-uses-r">How doorbell uses R</h2>
 <p>Rust threads accept connections, match routes, and decode requests.
 R runs only your functions, one at a time.

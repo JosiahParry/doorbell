@@ -134,23 +134,18 @@
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/cars"</span>,</span>
-<span>    <span class="va">list_cars</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>      description <span class="op">=</span> <span class="st">"The first cars in the data."</span>,</span>
-<span>      query <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span>,</span>
-<span>      responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"200"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">mtcars</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/cars"</span>,</span>
-<span>    <span class="va">add_car</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>      body <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Fiat 128"</span>, mpg <span class="op">=</span> <span class="fl">32.4</span><span class="op">)</span>,</span>
-<span>      responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"201"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Fiat 128"</span>, mpg <span class="op">=</span> <span class="fl">32.4</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' List cars</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' The first cars in the data.</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @query n 2L # How many cars to return</span></span>
+<span>  <span class="co">#' @response 200 head(mtcars, 1)</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">list_cars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' Add a car</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @body list(name = "Fiat 128", mpg = 32.4)</span></span>
+<span>  <span class="co">#' @response 201 list(name = "Fiat 128", mpg = 32.4)</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">add_car</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/health"</span>, <span class="st">"ok"</span>, docs <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_openapi.html">add_openapi</a></span><span class="op">(</span><span class="st">"Cars"</span>, version <span class="op">=</span> <span class="st">"1.0.0"</span><span class="op">)</span></span>
 <span></span>
@@ -159,23 +154,79 @@
 The same description, for programs, is at <code>/openapi.json</code>:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="ex">curl</span> <span class="at">-s</span> localhost:8080/openapi.json <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-o</span> <span class="st">'"summary":"[^"]*"'</span></span>
 <span id="cb2-2"><span class="co">#&gt; "summary":"List cars"</span></span>
-<span id="cb2-3"><span class="co">#&gt; "summary":"Add car"</span></span></code></pre></div>
+<span id="cb2-3"><span class="co">#&gt; "summary":"Add a car"</span></span></code></pre></div>
 <p><a href="https://www.openapis.org">OpenAPI</a> is a standard format.
 You can use other tools to create clients, tests, and forms from it.</p>
 <h2 id="what-is-listed-automatically">What is listed automatically</h2>
 <p><code><a href="../reference/add_openapi.html">add_openapi()</a></code> lists every route with its method, path, and path parameters.
-The summary of a route is the name of its handler, so <code>list_cars</code> is shown as <code>List cars</code>.
-Write handlers as named functions, because a lambda such as <code>\(req)</code> has no name.</p>
+Without a comment, the summary of a route is the name of its handler, so <code>list_cars</code> is shown as <code>List cars</code>.</p>
 <p>Use <code>docs = FALSE</code> to leave a route out of the documentation.
 Clients can still call it.</p>
-<h2 id="describe-the-rest-with-examples">Describe the rest with examples</h2>
-<p><code><a href="../reference/describe_route.html">describe_route()</a></code> adds the query, the body, and the responses.
-Write each as an example, which also sets the types: <code>1L</code> is an integer, <code>1</code> is a number, and a data frame is an array of objects.</p>
+<h2 id="describe-the-rest-in-comments">Describe the rest in comments</h2>
+<p>Write a comment that starts with <code>#'</code> directly above a route.
+The first paragraph is the summary, and the rest is the description.
+Then come the tags:</p>
+<div class="table-scroll"><table class="table">
+<thead><tr>
+<th>Tag</th>
+<th>Example</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Path parameter</td>
+<td><code>@param id 7L # The number of the car</code></td>
+</tr>
+<tr>
+<td>Query parameter</td>
+<td><code>@query n 10L # How many cars to return</code></td>
+</tr>
+<tr>
+<td>Body</td>
+<td><code>@body list(name = "Fiat 128")</code></td>
+</tr>
+<tr>
+<td>Response</td>
+<td><code>@response 404 list(error = "No such car")</code></td>
+</tr>
+<tr>
+<td>Group</td>
+<td><code>@tag Cars</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Write each value as an example in R code, which also sets the type: <code>1L</code> is an integer, <code>1</code> is a number, and a data frame is an array of objects.
+Text after <code>#</code> describes the value.</p>
+<p>doorbell reads the comments from your file when the server starts.
+If you paste a route into the console, you may get a warning that doorbell ignores its comment.</p>
 <p>You still have to check requests in your handler, because doorbell doesn't compare them with the description.
 See <a href="routing.html">Routing and requests</a> for how.</p>
+<h2 id="offer-routes-to-language-models">Offer routes to language models</h2>
+<p>Add <code>@tool</code> to a comment, and call <code><a href="../reference/add_mcp.html">add_mcp()</a></code>.
+A client for the Model Context Protocol (MCP), such as an AI assistant, can then call the route as a tool:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">find_car</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">id</span> <span class="op">&lt;-</span> <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html">rownames</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">404L</span>, <span class="st">"No such car"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">as.list</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">[</span><span class="va">id</span>, <span class="op">]</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' Get one car</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @param id "Fiat 128" # The name of the car</span></span>
+<span>  <span class="co">#' @tool</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars/{id}"</span>, <span class="va">find_car</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">signed_in_only</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_mcp.html">add_mcp</a></span><span class="op">(</span><span class="st">"Cars"</span><span class="op">)</span></span></code></pre></div>
+<p>Give the client the address <code>http://127.0.0.1:8080/mcp</code>.
+It sees a tool with the name <code>find_car</code> and the argument <code>id</code>.</p>
+<p>The layers of a route also run when a client calls the tool.
+A tool without layers is open to everyone who can reach the endpoint.
+To check a token for all tools, use the <code>layers</code> argument of <code><a href="../reference/add_mcp.html">add_mcp()</a></code>.</p>
 <h2 id="private-documentation">Private documentation</h2>
 <p>Use the <code>layers</code> argument of <code><a href="../reference/add_openapi.html">add_openapi()</a></code> to check who can read the page and the document:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_sessions.html">add_sessions</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">list_cars</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">signed_in_only</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -195,7 +246,10 @@ Use <code>page = NULL</code> to serve the document alone.</p>
         <a href="#what-is-listed-automatically">What is listed automatically</a>
       </li>
       <li>
-        <a href="#describe-the-rest-with-examples">Describe the rest with examples</a>
+        <a href="#describe-the-rest-in-comments">Describe the rest in comments</a>
+      </li>
+      <li>
+        <a href="#offer-routes-to-language-models">Offer routes to language models</a>
       </li>
       <li>
         <a href="#private-documentation">Private documentation</a>

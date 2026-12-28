@@ -243,40 +243,24 @@
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/tasks"</span>,</span>
-<span>    <span class="va">list_tasks</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>      query <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>open <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span>,</span>
-<span>      responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"200"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">example</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/tasks"</span>,</span>
-<span>    <span class="va">add_task</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>      body <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>title <span class="op">=</span> <span class="st">"Water the plants"</span><span class="op">)</span>,</span>
-<span>      responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"201"</span> <span class="op">=</span> <span class="va">example</span>, <span class="st">"422"</span> <span class="op">=</span> <span class="va">no_title</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/tasks/{id}"</span>,</span>
-<span>    <span class="va">find_task</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span>responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"200"</span> <span class="op">=</span> <span class="va">example</span>, <span class="st">"404"</span> <span class="op">=</span> <span class="va">no_task</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_patch</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/tasks/{id}"</span>,</span>
-<span>    <span class="va">finish_task</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>      <span class="st">"Mark a task as done"</span>,</span>
-<span>      responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"200"</span> <span class="op">=</span> <span class="va">example</span>, <span class="st">"404"</span> <span class="op">=</span> <span class="va">no_task</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/tasks/{id}"</span>,</span>
-<span>    <span class="va">delete_task</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span>responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"204"</span> <span class="op">=</span> <span class="cn">NULL</span>, <span class="st">"404"</span> <span class="op">=</span> <span class="va">no_task</span><span class="op">)</span><span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' @query open TRUE</span></span>
+<span>  <span class="co">#' @response 200 list(example)</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/tasks"</span>, <span class="va">list_tasks</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' @body list(title = "Water the plants")</span></span>
+<span>  <span class="co">#' @response 201 example</span></span>
+<span>  <span class="co">#' @response 422 no_title</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/tasks"</span>, <span class="va">add_task</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' @response 200 example</span></span>
+<span>  <span class="co">#' @response 404 no_task</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/tasks/{id}"</span>, <span class="va">find_task</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' Mark a task as done</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @response 200 example</span></span>
+<span>  <span class="co">#' @response 404 no_task</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_patch</a></span><span class="op">(</span><span class="st">"/tasks/{id}"</span>, <span class="va">finish_task</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' @response 204</span></span>
+<span>  <span class="co">#' @response 404 no_task</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="st">"/tasks/{id}"</span>, <span class="va">delete_task</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/set_error_handler.html">set_error_handler</a></span><span class="op">(</span><span class="va">show_error</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_openapi.html">add_openapi</a></span><span class="op">(</span><span class="st">"Tasks"</span><span class="op">)</span></span>
 <span></span>

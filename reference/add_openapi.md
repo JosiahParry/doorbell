@@ -36,19 +36,62 @@ add_openapi(
 
 The document contains the method, the path and the path parameters of every
 [`route()`](route.md). The summary is the name of the handler: `list_tasks` is "List
-tasks". Add the rest with [`describe_route()`](describe_route.md). Files, WebSockets and
-[`route_fallback()`](route_fallback.md) aren't in it. Use `docs = FALSE` to leave out a route.
-
-The page loads Scalar from the internet. The document doesn't.
+tasks". Files, WebSockets and [`route_fallback()`](route_fallback.md) aren't in it. Use
+`docs = FALSE` to leave out a route.
 
 ## Value
 
 The router.
 
+## Comments
+
+Write a comment that starts with `⁠#'⁠` directly above a route to describe it. The
+first paragraph is the summary, and the rest is the description, in Markdown.
+Then come the tags:
+
+- `⁠@param id 1L⁠`: a path parameter
+
+- `⁠@query n 10L⁠`: a query parameter
+
+- `⁠@body list(name = "Ann")⁠`: an example of `req$body`
+
+- `⁠@response 200 mtcars⁠`: a status, and an example of what the handler returns
+
+- `⁠@tag name⁠`: the group to show the route in. By default, this is the path from
+  [`nest_router()`](nest_router.md).
+
+- `⁠@deprecated⁠`, and other fields of an OpenAPI operation, such as
+  `⁠@operationId "list_cars"⁠`
+
+- `⁠@tool⁠`: a tool for language models. See [`add_mcp()`](add_mcp.md).
+
+Each value is an example in R code, which also sets the type: `1L` is an integer,
+`1` is a number, and a data frame is an array of objects. Text after `⁠#⁠`
+describes it. doorbell doesn't check requests or responses against the comment.
+
+doorbell reads the comments from your file when the server starts. That works for
+`Rscript`, `source()` and [`launch_server()`](launch_server.md). If you paste a route into the
+console, you may get a warning that doorbell ignores its comment.
+
+In a package, write `⁠#*⁠` instead of `⁠#'⁠`, which 'roxygen2' reads, and add
+`KeepSource: yes` to `DESCRIPTION`.
+
+## The page
+
+The page loads Scalar from the internet. The document doesn't.
+
 ## Examples
 
 ``` r
+list_cars <- function(req) {
+  head(mtcars, as.integer(req$query$n %||% "10"))
+}
+
 router() |>
-  route_get("/cars", \() mtcars) |>
+  #' List cars
+  #'
+  #' @query n 2L # How many cars to return
+  #' @response 200 head(mtcars, 2)
+  route_get("/cars", list_cars) |>
   add_openapi("Cars")
 ```

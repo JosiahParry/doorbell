@@ -104,13 +104,13 @@
         <a href="launch_server.html">launch_server</a>
       </li>
     </ul>
-    <p class="rail-title">Document an API</p>
+    <p class="rail-title">Describe an API</p>
     <ul>
       <li>
         <a href="add_openapi.html">add_openapi</a>
       </li>
       <li>
-        <a href="describe_route.html">describe_route</a>
+        <a href="add_mcp.html">add_mcp</a>
       </li>
     </ul>
     <p class="rail-title">Read requests</p>
@@ -229,18 +229,18 @@
 <span>  <span class="va">handler</span>,</span>
 <span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  cache <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  docs <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="cn">NULL</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="cn">NULL</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_put</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_put</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_patch</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_patch</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
 <h2 id="arguments">Arguments</h2>
 <div class="table-scroll"><table role="presentation" class="table">
 <tr>
@@ -282,8 +282,8 @@
 <tr>
 <td><code>docs</code></td>
 <td>
-<p><code><a href="describe_route.html">describe_route()</a></code>, or <code>FALSE</code> to leave the route out of what
-<code><a href="add_openapi.html">add_openapi()</a></code> shows.</p>
+<p>Bool. Show the route in the documentation from <code><a href="add_openapi.html">add_openapi()</a></code>? To
+describe it, write a comment above it.</p>
 </td>
 </tr>
 </table></div>

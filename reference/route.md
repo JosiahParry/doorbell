@@ -13,18 +13,18 @@ route(
   handler,
   layers = list(),
   cache = NULL,
-  docs = NULL
+  docs = TRUE
 )
 
-route_get(router, path, handler, layers = list(), cache = NULL, docs = NULL)
+route_get(router, path, handler, layers = list(), cache = NULL, docs = TRUE)
 
-route_post(router, path, handler, layers = list(), docs = NULL)
+route_post(router, path, handler, layers = list(), docs = TRUE)
 
-route_put(router, path, handler, layers = list(), docs = NULL)
+route_put(router, path, handler, layers = list(), docs = TRUE)
 
-route_patch(router, path, handler, layers = list(), docs = NULL)
+route_patch(router, path, handler, layers = list(), docs = TRUE)
 
-route_delete(router, path, handler, layers = list(), docs = NULL)
+route_delete(router, path, handler, layers = list(), docs = TRUE)
 ```
 
 ## Arguments
@@ -37,8 +37,8 @@ route_delete(router, path, handler, layers = list(), docs = NULL)
 | `handler` | A function, an [`event_channel()`](event_channel.md), or a fixed response. |
 | `layers` | List of functions that run before `handler`. |
 | `cache` | Number. Seconds to cache responses, or `NULL`. |
-| `docs` | [`describe_route()`](describe_route.md), or `FALSE` to leave the route out of what
-[`add_openapi()`](add_openapi.md) shows. |
+| `docs` | Bool. Show the route in the documentation from [`add_openapi()`](add_openapi.md)? To
+describe it, write a comment above it. |
 
 ## Value
 

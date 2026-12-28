@@ -240,7 +240,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [serve](https://josiahparry.github.io/doorbell/reference/serve.md): Start a server
 - [launch_server](https://josiahparry.github.io/doorbell/reference/launch_server.md): Start the app that a ⁠_server.yml⁠ file describes
 - [add_openapi](https://josiahparry.github.io/doorbell/reference/add_openapi.md): Document an API
-- [describe_route](https://josiahparry.github.io/doorbell/reference/describe_route.md): Describe a route
+- [add_mcp](https://josiahparry.github.io/doorbell/reference/add_mcp.md): Offer routes as tools for language models
 - [request](https://josiahparry.github.io/doorbell/reference/request.md): Requests
 - [stream_request](https://josiahparry.github.io/doorbell/reference/stream_request.md): Read a request body in chunks
 - [response](https://josiahparry.github.io/doorbell/reference/response.md): Build a response
@@ -298,7 +298,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [llm-chat.R](https://josiahparry.github.io/doorbell/examples/llm-chat.md): A chat with a language model. The answer streams to the browser as the model writes it, each visitor has a conversation, and the key stays on the server.
 - [llm-extract.R](https://josiahparry.github.io/doorbell/examples/llm-extract.md): An API that turns text into data with a language model.
 - [llm-fake-model.R](https://josiahparry.github.io/doorbell/examples/llm-fake-model.md): A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.
-- [mcp.R](https://josiahparry.github.io/doorbell/examples/mcp.md): Tools for language models, next to the other routes of an app. This is an endpoint for the Model Context Protocol (MCP). It supports the 2026-07-28 version, and 2025-11-25 for clients that begin with `initialize`.
+- [mcp.R](https://josiahparry.github.io/doorbell/examples/mcp.md): Tools for language models, next to the other routes of an app. Each route with `@tool` in the comment above it is also a tool at /mcp, an endpoint for the Model Context Protocol (MCP).
 - [mcp-mcptools.R](https://josiahparry.github.io/doorbell/examples/mcp-mcptools.md): The MCP server from the mcptools package, on doorbell instead of httpuv.
 - [shiny.R](https://josiahparry.github.io/doorbell/examples/shiny.md): An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.
 - [plumber2.R](https://josiahparry.github.io/doorbell/examples/plumber2.md): An ordinary plumber2 API on doorbell, with a cached route and a stream.

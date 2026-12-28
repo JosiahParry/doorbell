@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Describe a route | doorbell</title>
-<link rel="alternate" type="text/markdown" href="describe_route.md">
+<title>Offer routes as tools for language models | doorbell</title>
+<link rel="alternate" type="text/markdown" href="add_mcp.md">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../basecoat.css">
 <link rel="stylesheet" href="../theme.css">
@@ -104,13 +104,13 @@
         <a href="launch_server.html">launch_server</a>
       </li>
     </ul>
-    <p class="rail-title">Document an API</p>
+    <p class="rail-title">Describe an API</p>
     <ul>
       <li>
         <a href="add_openapi.html">add_openapi</a>
       </li>
       <li>
-        <a href="describe_route.html" aria-current="page">describe_route</a>
+        <a href="add_mcp.html" aria-current="page">add_mcp</a>
       </li>
     </ul>
     <p class="rail-title">Read requests</p>
@@ -216,89 +216,105 @@
       </li>
     </ul>
   </nav>
-  <main class="site-main"><h1>Describe a route</h1>
-  <p>Pass the result to <code>docs</code> in <code><a href="route.html">route()</a></code>. It only changes what <code><a href="add_openapi.html">add_openapi()</a></code>
-shows. doorbell doesn't check requests or responses against it.
+  <main class="site-main"><h1>Offer routes as tools for language models</h1>
+  <p><code><a href="../reference/add_mcp.html">add_mcp()</a></code> adds an endpoint for the Model Context Protocol (MCP). A client such
+as an AI assistant can list the tools of your app there, and call them.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>  summary <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  description <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  query <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  body <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
-<span>  tags <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  <span class="va">...</span></span>
-<span><span class="op">)</span></span></code></pre>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/add_mcp.html">add_mcp</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">title</span>, version <span class="op">=</span> <span class="st">"0.1.0"</span>, path <span class="op">=</span> <span class="st">"/mcp"</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre>
 <h2 id="arguments">Arguments</h2>
 <div class="table-scroll"><table role="presentation" class="table">
 <tr>
-<td><code>summary</code></td>
+<td><code>router</code></td>
 <td>
-<p>String. A few words. By default, the name of the handler.</p>
+<p>A <code><a href="router.html">router()</a></code>.</p>
 </td>
 </tr>
 <tr>
-<td><code>description</code></td>
+<td><code>title</code></td>
 <td>
-<p>String. More text, in Markdown.</p>
+<p>String. The name of the server.</p>
 </td>
 </tr>
 <tr>
-<td><code>query</code></td>
+<td><code>version</code></td>
 <td>
-<p>Named list. An example value for each query parameter.</p>
+<p>String. The version of the server.</p>
 </td>
 </tr>
 <tr>
-<td><code>body</code></td>
+<td><code>path</code></td>
 <td>
-<p>An example of <code>req$body</code>.</p>
+<p>String. Where to serve the tools.</p>
 </td>
 </tr>
 <tr>
-<td><code>responses</code></td>
+<td><code>layers</code></td>
 <td>
-<p>Named list. An example for each status, such as
-<code>list("200" = mtcars)</code>. Each is what a handler can return.</p>
-</td>
-</tr>
-<tr>
-<td><code>tags</code></td>
-<td>
-<p>Character vector. The groups to show the route in. By default,
-the path from <code><a href="nest_router.html">nest_router()</a></code>.</p>
-</td>
-</tr>
-<tr>
-<td><code>...</code></td>
-<td>
-<p>Other fields of an OpenAPI operation, such as <code>deprecated</code>.</p>
+<p>List of functions that run before every request to <code>path</code>.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>Write <code>query</code>, <code>body</code> and <code>responses</code> as examples. They are in the document, and
-set the types: <code>1L</code> is an integer, <code>1</code> is a number, and a data frame is an array
-of objects.
+<p>Write <code style="white-space: pre;">⁠@tool⁠</code> in the comment above a <code><a href="route.html">route()</a></code> to make it a tool. The other
+tags are the same as for <code><a href="add_openapi.html">add_openapi()</a></code>, which you can also use, but don't
+need:
+</p>
+<ul>
+<li>
+<p> The name of the tool is the name of the handler. For a function without a
+name, write one, as in <code style="white-space: pre;">⁠@tool find_car⁠</code>.
+</p>
+</li>
+<li>
+<p> The text is the description. A model reads it to decide when to call the tool.
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@param⁠</code>, <code style="white-space: pre;">⁠@query⁠</code> and <code style="white-space: pre;">⁠@body⁠</code> are the arguments. Each field of a <code style="white-space: pre;">⁠@body⁠</code> list is
+one argument. Query parameters are optional, and so are the fields of a <code>PATCH</code>
+route.
+</p>
+</li>
+</ul>
+<p>For each call, doorbell runs the layers of the route, then the handler. <code>req</code> has
+the path, query and body from the arguments, and the headers and cookies that the
+client sent to the endpoint. So a layer that checks a token also protects the tool.
+</p>
+<p>The client gets the text, JSON, or image that the route sends. For a status of 400
+or higher, it gets an error. It never sees the message of an R error, so use
+<code><a href="abort_request.html">abort_request()</a></code> to tell a model what to change.
+</p>
+<p>Event channels, <code><a href="stream_request.html">stream_request()</a></code> and WebSockets can't be tools, and a tool can't
+return a stream.
 </p>
 <h2 id="value">Value</h2>
-<p>A description, for <code>docs</code> in <code><a href="route.html">route()</a></code>.
+<p>The router.
+</p>
+<h2 id="who-can-call-the-tools">Who can call the tools</h2>
+<p>Anyone who can reach the endpoint can call a tool without layers. Use <code>layers</code> to
+check a token for the whole endpoint.
+</p>
+<p>Web pages can also send requests to <code style="white-space: pre;">⁠127.0.0.1⁠</code>. The endpoint refuses requests
+from a browser, unless <code><a href="allow_cors.html">allow_cors()</a></code> allows the site.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
-<span>    <span class="st">"/cars"</span>,</span>
-<span>    \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">mtcars</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">query</span><span class="op">$</span><span class="va">n</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html">%||%</a></span> <span class="st">"2"</span><span class="op">)</span><span class="op">)</span>,</span>
-<span>    docs <span class="op">=</span> <span class="fu"><a href="../reference/describe_route.html">describe_route</a></span><span class="op">(</span></span>
-<span>      <span class="st">"List cars"</span>,</span>
-<span>      query <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span>,</span>
-<span>      responses <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="st">"200"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">mtcars</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
-<span>    <span class="op">)</span></span>
-<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/add_openapi.html">add_openapi</a></span><span class="op">(</span><span class="st">"Cars"</span><span class="op">)</span></span></code></pre>
+<code class="sourceCode R"><span><span class="va">find_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">mpg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/warning.html">suppressWarnings</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html">as.numeric</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">query</span><span class="op">$</span><span class="va">mpg</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html">%||%</a></span> <span class="st">"0"</span><span class="op">)</span><span class="op">)</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/NA.html">is.na</a></span><span class="op">(</span><span class="va">mpg</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">400L</span>, <span class="st">"`mpg` must be a number"</span><span class="op">)</span></span>
+<span>  <span class="op">}</span></span>
+<span>  <span class="va">mtcars</span><span class="op">[</span><span class="va">mtcars</span><span class="op">$</span><span class="va">mpg</span> <span class="op">&gt;=</span> <span class="va">mpg</span>, <span class="op">]</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' Find cars that go far on a gallon of fuel</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @query mpg 30 # The fewest miles per gallon</span></span>
+<span>  <span class="co">#' @tool</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">find_cars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/add_mcp.html">add_mcp</a></span><span class="op">(</span><span class="st">"Cars"</span><span class="op">)</span></span></code></pre>
 </main>
   <nav class="site-toc" aria-label="On this page">
     <p class="rail-title">On this page</p>
@@ -314,6 +330,9 @@ of objects.
       </li>
       <li>
         <a href="#value">Value</a>
+      </li>
+      <li>
+        <a href="#who-can-call-the-tools">Who can call the tools</a>
       </li>
       <li>
         <a href="#examples">Examples</a>

@@ -1,6 +1,6 @@
 # Start a server
 
-Start a server
+`serve()` prints the routes and the address, then serves until you press Ctrl-C.
 
 ## Usage
 
@@ -9,7 +9,7 @@ serve(
   router,
   host = "127.0.0.1",
   port = 8080L,
-  block = !interactive(),
+  block = TRUE,
   open = interactive()
 )
 ```
@@ -23,7 +23,7 @@ serve(
 this computer only, and `"0.0.0.0"` for connections from any. |
 | `port` | Integer. Port to listen on, or `0` for any free port. |
 | `block` | Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
-returns and the server responds to requests whenever R is idle. |
+returns at once, and the server responds to requests whenever R is idle. |
 | `open` | Bool. Open the app in a browser? |
 
 ## Value

@@ -104,13 +104,13 @@
         <a href="launch_server.html">launch_server</a>
       </li>
     </ul>
-    <p class="rail-title">Document an API</p>
+    <p class="rail-title">Describe an API</p>
     <ul>
       <li>
         <a href="add_openapi.html" aria-current="page">add_openapi</a>
       </li>
       <li>
-        <a href="describe_route.html">describe_route</a>
+        <a href="add_mcp.html">add_mcp</a>
       </li>
     </ul>
     <p class="rail-title">Read requests</p>
@@ -282,18 +282,68 @@ somebody is signed in.</p>
 <h2 id="details">Details</h2>
 <p>The document contains the method, the path and the path parameters of every
 <code><a href="route.html">route()</a></code>. The summary is the name of the handler: <code>list_tasks</code> is "List
-tasks". Add the rest with <code><a href="describe_route.html">describe_route()</a></code>. Files, WebSockets and
-<code><a href="route_fallback.html">route_fallback()</a></code> aren't in it. Use <code>docs = FALSE</code> to leave out a route.
-</p>
-<p>The page loads Scalar from the internet. The document doesn't.
+tasks". Files, WebSockets and <code><a href="route_fallback.html">route_fallback()</a></code> aren't in it. Use
+<code>docs = FALSE</code> to leave out a route.
 </p>
 <h2 id="value">Value</h2>
 <p>The router.
 </p>
+<h2 id="comments">Comments</h2>
+<p>Write a comment that starts with <code style="white-space: pre;">⁠#'⁠</code> directly above a route to describe it. The
+first paragraph is the summary, and the rest is the description, in Markdown.
+Then come the tags:
+</p>
+<ul>
+<li> <p><code style="white-space: pre;">⁠@param id 1L⁠</code>: a path parameter
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@query n 10L⁠</code>: a query parameter
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@body list(name = "Ann")⁠</code>: an example of <code>req$body</code>
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@response 200 mtcars⁠</code>: a status, and an example of what the handler returns
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@tag name⁠</code>: the group to show the route in. By default, this is the path from
+<code><a href="nest_router.html">nest_router()</a></code>.
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@deprecated⁠</code>, and other fields of an OpenAPI operation, such as
+<code style="white-space: pre;">⁠@operationId "list_cars"⁠</code>
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@tool⁠</code>: a tool for language models. See <code><a href="add_mcp.html">add_mcp()</a></code>.
+</p>
+</li>
+</ul>
+<p>Each value is an example in R code, which also sets the type: <code>1L</code> is an integer,
+<code>1</code> is a number, and a data frame is an array of objects. Text after <code style="white-space: pre;">⁠#⁠</code>
+describes it. doorbell doesn't check requests or responses against the comment.
+</p>
+<p>doorbell reads the comments from your file when the server starts. That works for
+<code>Rscript</code>, <code><a href="https://rdrr.io/r/base/source.html">source()</a></code> and <code><a href="launch_server.html">launch_server()</a></code>. If you paste a route into the
+console, you may get a warning that doorbell ignores its comment.
+</p>
+<p>In a package, write <code style="white-space: pre;">⁠#*⁠</code> instead of <code style="white-space: pre;">⁠#'⁠</code>, which 'roxygen2' reads, and add
+<code>KeepSource: yes</code> to <code>DESCRIPTION</code>.
+</p>
+<h2 id="the-page">The page</h2>
+<p>The page loads Scalar from the internet. The document doesn't.
+</p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">mtcars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<code class="sourceCode R"><span><span class="va">list_cars</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">mtcars</span>, <span class="fu"><a href="https://rdrr.io/r/base/integer.html">as.integer</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">query</span><span class="op">$</span><span class="va">n</span> <span class="op"><a href="https://rdrr.io/r/base/Control.html">%||%</a></span> <span class="st">"10"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="co">#' List cars</span></span>
+<span>  <span class="co">#'</span></span>
+<span>  <span class="co">#' @query n 2L # How many cars to return</span></span>
+<span>  <span class="co">#' @response 200 head(mtcars, 2)</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">list_cars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_openapi.html">add_openapi</a></span><span class="op">(</span><span class="st">"Cars"</span><span class="op">)</span></span></code></pre>
 </main>
   <nav class="site-toc" aria-label="On this page">
@@ -310,6 +360,12 @@ tasks". Add the rest with <code><a href="describe_route.html">describe_route()</
       </li>
       <li>
         <a href="#value">Value</a>
+      </li>
+      <li>
+        <a href="#comments">Comments</a>
+      </li>
+      <li>
+        <a href="#the-page">The page</a>
       </li>
       <li>
         <a href="#examples">Examples</a>

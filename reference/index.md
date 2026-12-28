@@ -17,10 +17,10 @@
 - [serve](serve.md): Start a server
 - [launch_server](launch_server.md): Start the app that a ⁠_server.yml⁠ file describes
 
-## Document an API
+## Describe an API
 
 - [add_openapi](add_openapi.md): Document an API
-- [describe_route](describe_route.md): Describe a route
+- [add_mcp](add_mcp.md): Offer routes as tools for language models
 
 ## Read requests
 

@@ -70,22 +70,22 @@ show_error <- function(req, error) {
 
 app <- router() |>
   #' @query open TRUE
-  #' @response 200 list(example)
+  #' @returns list(example)
   route_get("/tasks", list_tasks) |>
   #' @body list(title = "Water the plants")
-  #' @response 201 example
-  #' @response 422 no_title
+  #' @returns 201 example
+  #' @error 422 no_title
   route_post("/tasks", add_task) |>
-  #' @response 200 example
-  #' @response 404 no_task
+  #' @returns example
+  #' @error 404 no_task
   route_get("/tasks/{id}", find_task) |>
   #' Mark a task as done
   #'
-  #' @response 200 example
-  #' @response 404 no_task
+  #' @returns example
+  #' @error 404 no_task
   route_patch("/tasks/{id}", finish_task) |>
-  #' @response 204
-  #' @response 404 no_task
+  #' @returns 204
+  #' @error 404 no_task
   route_delete("/tasks/{id}", delete_task) |>
   set_error_handler(show_error) |>
   add_openapi("Tasks")

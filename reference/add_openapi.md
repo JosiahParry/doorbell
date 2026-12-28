@@ -53,9 +53,13 @@ Then come the tags:
 
 - `⁠@query n 10L⁠`: a query parameter
 
-- `⁠@body list(name = "Ann")⁠`: an example of `req$body`
+- `⁠@body list(name = "Ann")⁠`: an example of `req$body`, which the client sends
 
-- `⁠@response 200 mtcars⁠`: a status, and an example of what the handler returns
+- `⁠@returns mtcars⁠`: an example of what the handler returns. The status is 200,
+  unless you write another one, as in `⁠@returns 201 mtcars⁠`.
+
+- `⁠@error 404 "No such car"⁠`: an error status, and an example of what the client
+  gets
 
 - `⁠@tag name⁠`: the group to show the route in. By default, this is the path from
   [`nest_router()`](nest_router.md).
@@ -68,6 +72,11 @@ Then come the tags:
 Each value is an example in R code, which also sets the type: `1L` is an integer,
 `1` is a number, and a data frame is an array of objects. Text after `⁠#⁠`
 describes it. doorbell doesn't check requests or responses against the comment.
+
+Lists and data frames are JSON, and strings are plain text. For another content
+type, use `⁠@body("text/csv")⁠`, `⁠@returns("image/png")⁠` or
+`⁠@error("text/html") 404⁠`. The example is optional there. To document several types
+for one status, write a line for each.
 
 doorbell reads the comments from your file when the server starts. That works for
 `Rscript`, `source()` and [`launch_server()`](launch_server.md). If you paste a route into the
@@ -91,7 +100,7 @@ router() |>
   #' List cars
   #'
   #' @query n 2L # How many cars to return
-  #' @response 200 head(mtcars, 2)
+  #' @returns head(mtcars, 2)
   route_get("/cars", list_cars) |>
   add_openapi("Cars")
 ```

@@ -19,12 +19,12 @@ app <- router() |>
   #' The first cars in the data.
   #'
   #' @query n 2L # How many cars to return
-  #' @response 200 head(mtcars, 1)
+  #' @returns head(mtcars, 1)
   route_get("/cars", list_cars) |>
   #' Add a car
   #'
   #' @body list(name = "Fiat 128", mpg = 32.4)
-  #' @response 201 list(name = "Fiat 128", mpg = 32.4)
+  #' @returns 201 list(name = "Fiat 128", mpg = 32.4)
   route_post("/cars", add_car) |>
   route_get("/health", "ok", docs = FALSE) |>
   add_openapi("Cars", version = "1.0.0")
@@ -62,12 +62,25 @@ Then come the tags:
 | --- | --- |
 | Path parameter | `@param id 7L # The number of the car` |
 | Query parameter | `@query n 10L # How many cars to return` |
-| Body | `@body list(name = "Fiat 128")` |
-| Response | `@response 404 list(error = "No such car")` |
+| Body the client sends | `@body list(name = "Fiat 128")` |
+| Response | `@returns head(mtcars, 1)` |
+| Response with another status | `@returns 201 list(name = "Fiat 128")` |
+| Error | `@error 404 list(error = "No such car") # No car has this name` |
 | Group | `@tag Cars` |
 
 Write each value as an example in R code, which also sets the type: `1L` is an integer, `1` is a number, and a data frame is an array of objects.
 Text after `#` describes the value.
+
+Lists and data frames are JSON, and strings are plain text.
+For another content type, write it in parentheses, with or without an example:
+
+```r
+#' @returns("image/png")
+#' @error 404 list(error = "No such car")
+#' @error("text/html") 404
+```
+
+Here, the client can get the 404 as JSON or as a page.
 
 doorbell reads the comments from your file when the server starts.
 If you paste a route into the console, you may get a warning that doorbell ignores its comment.

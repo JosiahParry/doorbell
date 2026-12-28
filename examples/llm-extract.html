@@ -226,7 +226,7 @@
 <span></span>
 <span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="co">#' @body "Ann here. Please send me 3 kettles."</span></span>
-<span>  <span class="co">#' @response 200 list(customer = "Ann", product = "kettle", quantity = 3L)</span></span>
+<span>  <span class="co">#' @returns list(customer = "Ann", product = "kettle", quantity = 3L)</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/orders"</span>, <span class="va">read_order</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/set_error_handler.html">set_error_handler</a></span><span class="op">(</span><span class="va">show_error</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_openapi.html">add_openapi</a></span><span class="op">(</span><span class="st">"Orders"</span><span class="op">)</span></span>

@@ -300,10 +300,15 @@ Then come the tags:
 <li> <p><code style="white-space: pre;">⁠@query n 10L⁠</code>: a query parameter
 </p>
 </li>
-<li> <p><code style="white-space: pre;">⁠@body list(name = "Ann")⁠</code>: an example of <code>req$body</code>
+<li> <p><code style="white-space: pre;">⁠@body list(name = "Ann")⁠</code>: an example of <code>req$body</code>, which the client sends
 </p>
 </li>
-<li> <p><code style="white-space: pre;">⁠@response 200 mtcars⁠</code>: a status, and an example of what the handler returns
+<li> <p><code style="white-space: pre;">⁠@returns mtcars⁠</code>: an example of what the handler returns. The status is 200,
+unless you write another one, as in <code style="white-space: pre;">⁠@returns 201 mtcars⁠</code>.
+</p>
+</li>
+<li> <p><code style="white-space: pre;">⁠@error 404 "No such car"⁠</code>: an error status, and an example of what the client
+gets
 </p>
 </li>
 <li> <p><code style="white-space: pre;">⁠@tag name⁠</code>: the group to show the route in. By default, this is the path from
@@ -321,6 +326,11 @@ Then come the tags:
 <p>Each value is an example in R code, which also sets the type: <code>1L</code> is an integer,
 <code>1</code> is a number, and a data frame is an array of objects. Text after <code style="white-space: pre;">⁠#⁠</code>
 describes it. doorbell doesn't check requests or responses against the comment.
+</p>
+<p>Lists and data frames are JSON, and strings are plain text. For another content
+type, use <code style="white-space: pre;">⁠@body("text/csv")⁠</code>, <code style="white-space: pre;">⁠@returns("image/png")⁠</code> or
+<code style="white-space: pre;">⁠@error("text/html") 404⁠</code>. The example is optional there. To document several types
+for one status, write a line for each.
 </p>
 <p>doorbell reads the comments from your file when the server starts. That works for
 <code>Rscript</code>, <code><a href="https://rdrr.io/r/base/source.html">source()</a></code> and <code><a href="launch_server.html">launch_server()</a></code>. If you paste a route into the
@@ -342,7 +352,7 @@ console, you may get a warning that doorbell ignores its comment.
 <span>  <span class="co">#' List cars</span></span>
 <span>  <span class="co">#'</span></span>
 <span>  <span class="co">#' @query n 2L # How many cars to return</span></span>
-<span>  <span class="co">#' @response 200 head(mtcars, 2)</span></span>
+<span>  <span class="co">#' @returns head(mtcars, 2)</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">list_cars</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/add_openapi.html">add_openapi</a></span><span class="op">(</span><span class="st">"Cars"</span><span class="op">)</span></span></code></pre>
 </main>

@@ -52,7 +52,7 @@ show_error <- function(error) {
 
 app <- router() |>
   #' @body "Ann here. Please send me 3 kettles."
-  #' @response 200 list(customer = "Ann", product = "kettle", quantity = 3L)
+  #' @returns list(customer = "Ann", product = "kettle", quantity = 3L)
   route_post("/orders", read_order) |>
   set_error_handler(show_error) |>
   add_openapi("Orders")

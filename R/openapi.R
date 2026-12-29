@@ -91,7 +91,7 @@ add_openapi <- function(
     title = title,
     path = path,
     page = page,
-    layers = layers,
+    layers = c(router$layers, layers),
     fields = merge_values(
       list(openapi = "3.1.0", info = list(title = title, version = version)),
       list2(...)
@@ -176,6 +176,8 @@ add_described_routes <- function(router, read = TRUE) {
     return(router)
   }
   router[c("openapi", "mcp")] <- list(NULL)
+  # Each of the two has the layers from above it.
+  router$layers <- list()
   # sys.source() turns this off.
   local_options(keep.parse.data = TRUE)
   described <- which(vapply(
@@ -544,6 +546,16 @@ add_described_routes <- function(router, read = TRUE) {
       about <- c(operation$summary, operation$description)
       router$routes[[i]]$tool <- list(
         tools = tools,
+        # How many layers from add_layer() the endpoint has too.
+        n_shared = {
+          n <- min(length(r$layers), length(mcp$layers))
+          same <- mapply(
+            identical,
+            r$layers[seq_len(n)],
+            mcp$layers[seq_len(n)]
+          )
+          sum(cumprod(as.logical(same)))
+        },
         places = set_names(
           vapply(arguments, `[[`, "", "place"),
           argument_names
@@ -602,6 +614,7 @@ add_described_routes <- function(router, read = TRUE) {
       layers = c(list(refuse_websites), mcp$layers),
       docs = FALSE
     )
+    router$routes[[length(router$routes)]]$is_mcp <- TRUE
   }
   if (is.null(openapi)) {
     return(router)

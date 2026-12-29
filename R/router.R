@@ -17,6 +17,8 @@ router <- function() {
       routes = list(),
       static = list(),
       fallback = NULL,
+      fallback_layers = list(),
+      layers = list(),
       state = list(),
       content_types = list(),
       on_error = NULL,
@@ -73,6 +75,8 @@ router <- function() {
 #' To store a value for the next layers and the handler, write
 #' `req$user <- find_user(req)`, and end the layer with `NULL`, because an
 #' assignment in R returns its value.
+#'
+#' To use a layer for every route below a line, see [add_layer()].
 #'
 #' # Caching
 #'
@@ -203,6 +207,7 @@ add_route <- function(
     cli::cli_abort("{.arg handler} is missing.", call = call)
   }
   check_layers(layers, call = call)
+  layers <- c(router$layers, layers)
   check_bool(docs, call = call)
   # What the caller wrote for `handler`.
   name <- substitute(handler, call)
@@ -249,7 +254,10 @@ add_route <- function(
       cli::cli_abort(
         c(
           "A route can't have both {.arg layers} and {.arg cache}.",
-          i = "doorbell sends a cached response without calling R."
+          i = "doorbell sends a cached response without calling R.",
+          i = if (length(router$layers) > 0) {
+            "Write the route above {.fn add_layer}."
+          }
         ),
         call = call
       )
@@ -335,6 +343,7 @@ route_websocket <- function(
   check_path_params(path)
   check_function(handler)
   check_layers(layers)
+  layers <- c(router$layers, layers)
   router$routes[[length(router$routes) + 1L]] <- list(
     type = "socket",
     method = "WS",
@@ -377,6 +386,13 @@ route_static <- function(router, path, dir, ...) {
       i = "The working directory is {.path {getwd()}}."
     ))
   }
+  if (length(router$layers) > 0) {
+    cli::cli_abort(c(
+      "Layers can't protect the files at {.val {path}}.",
+      i = "doorbell sends files without calling R.",
+      i = "Write {.fn route_static} above {.fn add_layer}."
+    ))
+  }
   options <- list(...)
   if (is.null(options$fallthrough)) {
     options$fallthrough <- TRUE
@@ -401,6 +417,49 @@ route_fallback <- function(router, handler) {
   check_router(router)
   check_function(handler)
   router$fallback <- handler
+  router$fallback_layers <- router$layers
+  router
+}
+
+#' Run a function before every route below
+#'
+#' `add_layer()` runs `layer` before the handler of each route that you add after
+#' it. Routes above it stay as they are.
+#'
+#' Layers run from top to bottom. The `layers` of a single [route()] run after them.
+#'
+#' A layer also applies to what you add below it with [nest_router()],
+#' [route_websocket()], [route_fallback()], [add_openapi()], [add_mcp()] and
+#' [add_oidc()]. So write `add_oidc()` above a layer that sends visitors to the
+#' sign-in page. A layer you add to a nested router stays in that router.
+#'
+#' doorbell sends files and cached responses without calling R, so a layer can't
+#' protect them. Write [route_static()] and routes with a `cache` above
+#' `add_layer()`. Below it, they are an error.
+#'
+#' @inheritParams route
+#' @param layer Function. See the section about layers in [route()].
+#' @return The router. The layer applies to what you add next.
+#' @examples
+#' log_request <- function(req) message(req$method(), " ", req$path())
+#'
+#' check_token <- function(req) {
+#'   if (!identical(req$header("authorization"), "Bearer secret")) {
+#'     abort_request(401L)
+#'   }
+#' }
+#'
+#' router() |>
+#'   route_get("/health", "ok") |>
+#'   add_layer(log_request) |>
+#'   route_get("/", "Hello") |>
+#'   add_layer(check_token) |>
+#'   route_get("/cars", \() mtcars)
+#' @export
+add_layer <- function(router, layer) {
+  check_router(router)
+  check_function(layer)
+  router$layers <- c(router$layers, list(layer))
   router
 }
 
@@ -440,6 +499,7 @@ nest_router <- function(router, path, other, layers = list()) {
   check_path(path)
   check_router(other)
   check_layers(layers)
+  layers <- c(router$layers, layers)
   whole_app <- c(
     route_fallback = !is.null(other$fallback),
     allow_cors = !is.null(other$cors),
@@ -460,7 +520,7 @@ nest_router <- function(router, path, other, layers = list()) {
     )
     if (length(open) > 0) {
       cli::cli_abort(c(
-        "{.arg layers} can't protect {.val {open}}.",
+        "Layers can't protect {.val {open}}.",
         i = "doorbell sends cached responses and files without calling R."
       ))
     }
@@ -545,10 +605,12 @@ print.doorbell_router <- function(x, ...) {
   x <- add_described_routes(x, read = FALSE)
   methods <- vapply(x$routes, `[[`, "", "method")
   column <- \(method) formatC(method, width = -max(6, nchar(methods)) - 1)
+  count_layers <- function(n) {
+    if (n > 0) paste(n, if (n == 1) "layer" else "layers")
+  }
   routes <- vapply(
     x$routes,
     function(r) {
-      layers <- length(r$layers)
       note <- switch(
         r$type,
         fixed = "fixed response",
@@ -561,10 +623,7 @@ print.doorbell_router <- function(x, ...) {
           sprintf("cached for %ss", r$cache)
         }
       )
-      note <- c(
-        note,
-        if (layers > 0) paste(layers, if (layers == 1) "layer" else "layers")
-      )
+      note <- c(note, count_layers(length(r$layers)))
       paste0(
         column(r$method),
         r$path,
@@ -579,7 +638,8 @@ print.doorbell_router <- function(x, ...) {
     ""
   )
   fallback <- if (!is.null(x$fallback)) {
-    sprintf("%sany other path  # fallback", column("*"))
+    note <- c("fallback", count_layers(length(x$fallback_layers)))
+    sprintf("%sany other path  # %s", column("*"), toString(note))
   }
   extras <- c(
     if (!is.null(x$sessions)) "sessions",

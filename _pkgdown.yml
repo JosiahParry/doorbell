@@ -73,6 +73,7 @@ reference:
       - route_static
       - route_websocket
       - route_fallback
+      - add_layer
       - nest_router
       - add_state
       - set_error_handler

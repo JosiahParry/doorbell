@@ -249,3 +249,78 @@ test_that("mistakes in @tool are errors", {
     nest_router(router(), "/a", router() |> add_mcp("A"))
   })
 })
+
+test_that("a layer above a tool and add_mcp() runs once per call", {
+  seen <- character()
+  log <- function(req) {
+    seen <<- c(seen, paste(req$method(), req$path()))
+    NULL
+  }
+  add_user <- function(req) {
+    req$user <- req$header("x-user")
+    if (is.null(req$user)) response("Who?", 401L)
+  }
+  known_only <- function(req) {
+    if (req$user != "ann") abort_request(403L, "Not you")
+  }
+  same_state <- function(req, state) {
+    seen <<- c(seen, state$place)
+    NULL
+  }
+  inner <- router() |>
+    add_state(place = "inner") |>
+    #' @tool inner
+    route_get("/", \(req) paste("inner", req$user))
+  s <- local_app(
+    router() |>
+      add_state(place = "outer") |>
+      #' @tool above
+      route_get("/above", \() "above") |>
+      add_layer(log) |>
+      add_layer(add_user) |>
+      #' @param id "a"
+      #' @tool thing
+      route_get("/things/{id}", \(req) paste(req$params$id, req$user)) |>
+      add_layer(same_state) |>
+      nest_router("/inner", inner) |>
+      add_mcp("Once", layers = list(known_only)) |>
+      add_layer(\() promises::promise_resolve(NULL)) |>
+      #' @tool below
+      route_get("/below", \(req) req$user)
+  )
+  ann <- c(`x-user` = "ann")
+  runs <- function(tool, ..., headers = ann) {
+    seen <<- character()
+    call_tool(s, tool, ..., headers = headers)$text
+  }
+  expect_identical(runs("thing", list(id = "7")), "7 ann")
+  expect_identical(seen, c("GET /things/7", "outer"))
+  expect_identical(runs("inner"), "inner ann")
+  expect_identical(seen, c("GET /inner", "inner"))
+  expect_identical(runs("below"), "ann")
+  expect_identical(seen, c("GET /below", "outer"))
+  expect_identical(runs("above"), "above")
+  expect_identical(seen, c("GET /above", "outer"))
+
+  # What stops at the endpoint is an HTTP response, also for a wrong argument.
+  post <- function(body, headers = list()) {
+    seen <<- character()
+    type <- list(`content-type` = "application/json")
+    ask(s, "/mcp", "POST", headers = c(type, headers), body = body)
+  }
+  call <- '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"thing","arguments":{"%s":"7"}}}'
+  for (body in c(
+    sprintf(call, c("id", "no")),
+    '{"method":"tools/list","id":1}',
+    "{"
+  )) {
+    expect_identical(post(body)$status, 401L)
+    expect_length(seen, 1)
+  }
+  expect_identical(
+    post(sprintf(call, "id"), list(`x-user` = "bob"))$status,
+    403L
+  )
+  expect_identical(post("{", as.list(ann))$status, 400L)
+  expect_match(post(sprintf(call, "no"), as.list(ann))$body, "no argument `no`")
+})

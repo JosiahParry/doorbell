@@ -91,6 +91,8 @@ A layer can also return a promise.
 To store a value for the next layers and the handler, write
 \code{req$user <- find_user(req)}, and end the layer with \code{NULL}, because an
 assignment in R returns its value.
+
+To use a layer for every route below a line, see \code{\link[=add_layer]{add_layer()}}.
 }
 
 \section{Caching}{

@@ -37,9 +37,11 @@ one argument. Query parameters are optional, and so are the fields of a \code{PA
 route.
 }
 
-For each call, doorbell runs the layers of the route, then the handler. \code{req} has
-the path, query and body from the arguments, and the headers and cookies that the
-client sent to the endpoint. So a layer that checks a token also protects the tool.
+For each call, doorbell runs the layers of the endpoint, then those of the route,
+then the handler. A layer from \code{\link[=add_layer]{add_layer()}} that applies to both runs once. \code{req}
+has the path, query and body from the arguments, and the headers and cookies that
+the client sent to the endpoint. So a layer that checks a token also protects the
+tool.
 
 The client gets the text, JSON, or image that the route sends. For a status of 400
 or higher, it gets an error. It never sees the message of an R error, so use

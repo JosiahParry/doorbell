@@ -13,9 +13,11 @@
 #'   one argument. Query parameters are optional, and so are the fields of a `PATCH`
 #'   route.
 #'
-#' For each call, doorbell runs the layers of the route, then the handler. `req` has
-#' the path, query and body from the arguments, and the headers and cookies that the
-#' client sent to the endpoint. So a layer that checks a token also protects the tool.
+#' For each call, doorbell runs the layers of the endpoint, then those of the route,
+#' then the handler. A layer from [add_layer()] that applies to both runs once. `req`
+#' has the path, query and body from the arguments, and the headers and cookies that
+#' the client sent to the endpoint. So a layer that checks a token also protects the
+#' tool.
 #'
 #' The client gets the text, JSON, or image that the route sends. For a status of 400
 #' or higher, it gets an error. It never sees the message of an R error, so use
@@ -77,7 +79,8 @@ add_mcp <- function(
     response(list(jsonrpc = "2.0", id = id, error = error), status = status)
   }
 
-  # `tools` gets its values when the server starts.
+  # `tools` gets its values when the server starts. The handler runs before the
+  # layers, so it must not run the code of a tool. It returns the call instead.
   new_handler <- function(tools) {
     function(req) {
       message <- req$body
@@ -157,14 +160,23 @@ add_mcp <- function(
             isError = is_error
           ))
         }
-        value <- tool$call(req$.ptr, args)
-        return(
+        # A request, or a response about a wrong argument.
+        tool_req <- tool$new_request(req$.ptr, args)
+        if (inherits(tool_req, "doorbell_response")) {
+          return(send_value(tool_req))
+        }
+        call <- function(req) {
+          value <- tool$call(req)
           if (is_promising(value)) {
             promises::then(value, send_value)
           } else {
             send_value(value)
           }
-        )
+        }
+        return(structure(
+          list(req = tool_req, call = call, shared = tool$shared),
+          class = "doorbell_tool_call"
+        ))
       }
       result <- switch(
         method,
@@ -180,6 +192,10 @@ add_mcp <- function(
       send(result, ttlMs = 60000L, cacheScope = "private")
     }
   }
-  router$mcp <- list(path = path, layers = layers, new_handler = new_handler)
+  router$mcp <- list(
+    path = path,
+    layers = c(router$layers, layers),
+    new_handler = new_handler
+  )
   router
 }

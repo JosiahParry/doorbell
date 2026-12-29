@@ -49,3 +49,31 @@
       ! The error handler for "/" asks for `what`, which doorbell doesn't pass.
       i It can name `error`, `req`, and `state`.
 
+# add_layer() refuses what R never sees
+
+    Code
+      route_static(app, "/files", ".")
+    Condition
+      Error in `route_static()`:
+      ! Layers can't protect the files at "/files".
+      i doorbell sends files without calling R.
+      i Write `route_static()` above `add_layer()`.
+    Code
+      route_get(app, "/cached", function() "a", cache = 60)
+    Condition
+      Error in `route_get()`:
+      ! A route can't have both `layers` and `cache`.
+      i doorbell sends a cached response without calling R.
+      i Write the route above `add_layer()`.
+    Code
+      nest_router(app, "/inner", cached)
+    Condition
+      Error in `nest_router()`:
+      ! Layers can't protect "/cached".
+      i doorbell sends cached responses and files without calling R.
+    Code
+      add_layer(app, "text")
+    Condition
+      Error in `add_layer()`:
+      ! `layer` must be a function, not the string "text".
+

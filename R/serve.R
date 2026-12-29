@@ -210,12 +210,30 @@ RouterServer <- R6Class(
           \(req) proceed
         }
         if (!is.null(r$tool)) {
-          # Run the route for an MCP client. `ptr` is the request to add_mcp(), so
-          # layers see its headers. The rest comes from `args`.
+          # Run the route for an MCP client. The endpoint runs the `shared` layers.
           tools <- r$tool$tools
+          shared <- seq_len(r$tool$n_shared)
+          own <- layers[setdiff(seq_along(layers), shared)]
+          encode <- function(value) {
+            value <- as_response(value)
+            if (is_promising(value)) {
+              promises::then(value, encode)
+            } else {
+              encode_response(value, route$types)
+            }
+          }
           tools$all[[r$tool$about$name]] <- list(
             about = r$tool$about,
-            call = function(ptr, args) {
+            shared = layers[shared],
+            call = function(req) {
+              attempt(
+                encode(run_layers(own, req, finish)),
+                \(e) encode(recover(e, req))
+              )
+            },
+            # `ptr` is the request to add_mcp(), so layers see its headers. The rest
+            # comes from `args`.
+            new_request = function(ptr, args) {
               places <- r$tool$places
               unknown <- setdiff(names(args), names(places))
               if (length(unknown) > 0) {
@@ -294,18 +312,7 @@ RouterServer <- R6Class(
               req$body <- body
               req$body_raw <- \() bytes
               req$body_length <- \() length(bytes)
-              encode <- function(value) {
-                value <- as_response(value)
-                if (is_promising(value)) {
-                  promises::then(value, encode)
-                } else {
-                  encode_response(value, route$types)
-                }
-              }
-              attempt(
-                encode(run_layers(layers, req, finish)),
-                \(e) encode(recover(e, req))
-              )
+              req
             }
           )
         }
@@ -328,7 +335,22 @@ RouterServer <- R6Class(
           )
         }
 
-        run <- if (length(layers) > 0 || is_streamed) {
+        run <- if (isTRUE(r$is_mcp)) {
+          function(ptr, params) {
+            run_layers(layers[1], request(ptr, params), function(req) {
+              answer <- tryCatch(handler$run(req), error = identity)
+              if (!inherits(answer, "doorbell_tool_call")) {
+                return(run_layers(layers[-1], req, \(req) {
+                  if (is_condition(answer)) stop(answer) else answer
+                }))
+              }
+              # One request goes through all layers, so each one runs once.
+              shared <- answer$shared
+              others <- layers[-seq_len(1 + length(shared))]
+              run_layers(c(shared, others), answer$req, answer$call)
+            })
+          }
+        } else if (length(layers) > 0 || is_streamed) {
           \(ptr, params) run_layers(layers, request(ptr, params), finish)
         } else if (is_page) {
           function(ptr, params) {
@@ -409,7 +431,8 @@ RouterServer <- R6Class(
         fallback <- list(
           type = "handler",
           path = "/",
-          handler = router$fallback
+          handler = router$fallback,
+          layers = router$fallback_layers
         )
         table$fallback(
           add_handler(fallback, router),

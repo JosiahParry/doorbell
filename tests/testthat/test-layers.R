@@ -420,3 +420,79 @@ test_that("layers can pass values on in req", {
   expect_identical(ask(s, "/?user=ann")$body, "ann")
   expect_identical(ask(s, "/")$status, 401L)
 })
+
+test_that("add_layer() applies to what is below it", {
+  seen <- character()
+  note <- function(x) {
+    force(x)
+    function() {
+      seen <<- c(seen, x)
+      NULL
+    }
+  }
+  inner <- router() |>
+    route_get("/open", \() "a") |>
+    add_layer(note("inner")) |>
+    route_get("/", \() "a")
+  app <- router() |>
+    route_static("/files", test_path("apps/content")) |>
+    route_get("/cached", \() "a", cache = 60) |>
+    route_get("/above", \() "a") |>
+    add_layer(note("1")) |>
+    route_get("/one", \() "a") |>
+    route_get("/fixed", "a") |>
+    add_openapi("Layers", page = NULL) |>
+    add_layer(note("2")) |>
+    route_get("/two", \() "a", layers = list(note("own"))) |>
+    nest_router("/inner", inner, layers = list(note("nest"))) |>
+    route_get("/after", \() "a") |>
+    route_fallback(\() "none")
+  s <- local_app(app)
+  ran <- function(path) {
+    seen <<- character()
+    ask(s, path)
+    seen
+  }
+  expect_identical(ran("/above"), character())
+  expect_identical(ran("/one"), "1")
+  expect_identical(ran("/fixed"), "1")
+  expect_identical(ran("/openapi.json"), "1")
+  expect_identical(ran("/two"), c("1", "2", "own"))
+  expect_identical(ran("/inner/open"), c("1", "2", "nest"))
+  expect_identical(ran("/inner"), c("1", "2", "nest", "inner"))
+  expect_identical(ran("/after"), c("1", "2"))
+  expect_identical(ran("/unknown"), c("1", "2"))
+  expect_output(print(app), "any other path  # fallback, 2 layers")
+})
+
+test_that("add_layer() can stop requests, WebSockets and tools", {
+  s <- local_app(
+    router() |>
+      add_layer(\() abort_request(401L)) |>
+      route_get("/", \() "secret") |>
+      route_websocket("/ws", \(ws) NULL) |>
+      route_fallback(\() "secret") |>
+      add_mcp("Locked")
+  )
+  expect_identical(ask(s, "/")$status, 401L)
+  expect_identical(ask(s, "/unknown")$status, 401L)
+  expect_identical(ask(s, "/mcp", method = "POST", body = "{}")$status, 401L)
+  upgrade <- list(
+    Connection = "Upgrade",
+    Upgrade = "websocket",
+    `Sec-WebSocket-Version` = "13",
+    `Sec-WebSocket-Key` = "dGhlIHNhbXBsZSBub25jZQ=="
+  )
+  expect_identical(ask(s, "/ws", headers = upgrade)$status, 401L)
+})
+
+test_that("add_layer() refuses what R never sees", {
+  app <- router() |> add_layer(\() NULL)
+  cached <- router() |> route_get("/cached", \() "a", cache = 60)
+  expect_snapshot(error = TRUE, {
+    route_static(app, "/files", ".")
+    route_get(app, "/cached", \() "a", cache = 60)
+    nest_router(app, "/inner", cached)
+    add_layer(app, "text")
+  })
+})

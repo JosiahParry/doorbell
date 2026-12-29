@@ -77,6 +77,9 @@
         <a href="route_fallback.html">route_fallback</a>
       </li>
       <li>
+        <a href="add_layer.html">add_layer</a>
+      </li>
+      <li>
         <a href="nest_router.html">nest_router</a>
       </li>
       <li>
@@ -277,9 +280,11 @@ route.
 </p>
 </li>
 </ul>
-<p>For each call, doorbell runs the layers of the route, then the handler. <code>req</code> has
-the path, query and body from the arguments, and the headers and cookies that the
-client sent to the endpoint. So a layer that checks a token also protects the tool.
+<p>For each call, doorbell runs the layers of the endpoint, then those of the route,
+then the handler. A layer from <code><a href="add_layer.html">add_layer()</a></code> that applies to both runs once. <code>req</code>
+has the path, query and body from the arguments, and the headers and cookies that
+the client sent to the endpoint. So a layer that checks a token also protects the
+tool.
 </p>
 <p>The client gets the text, JSON, or image that the route sends. For a status of 400
 or higher, it gets an error. It never sees the message of an R error, so use

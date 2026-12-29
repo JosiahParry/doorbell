@@ -85,6 +85,8 @@ To store a value for the next layers and the handler, write
 `req$user <- find_user(req)`, and end the layer with `NULL`, because an
 assignment in R returns its value.
 
+To use a layer for every route below a line, see [`add_layer()`](add_layer.md).
+
 ## Caching
 
 Set `cache` to store successful `GET` responses in memory for that many seconds,

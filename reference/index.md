@@ -7,6 +7,7 @@
 - [route_static](route_static.md): Serve a directory of files
 - [route_websocket](route_websocket.md): Accept WebSocket connections
 - [route_fallback](route_fallback.md): Answer requests that match no route
+- [add_layer](add_layer.md): Run a function before every route below
 - [nest_router](nest_router.md): Put a router under a path
 - [add_state](add_state.md): Share values with every handler
 - [set_error_handler](set_error_handler.md): Answer when a handler fails

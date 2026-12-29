@@ -77,6 +77,9 @@
         <a href="route_fallback.html">route_fallback</a>
       </li>
       <li>
+        <a href="add_layer.html">add_layer</a>
+      </li>
+      <li>
         <a href="nest_router.html">nest_router</a>
       </li>
       <li>
@@ -331,6 +334,8 @@ A layer can also return a promise.
 <p>To store a value for the next layers and the handler, write
 <code>req$user &lt;- find_user(req)</code>, and end the layer with <code>NULL</code>, because an
 assignment in R returns its value.
+</p>
+<p>To use a layer for every route below a line, see <code><a href="add_layer.html">add_layer()</a></code>.
 </p>
 <h2 id="caching">Caching</h2>
 <p>Set <code>cache</code> to store successful <code>GET</code> responses in memory for that many seconds,

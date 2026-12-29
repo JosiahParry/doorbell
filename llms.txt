@@ -230,6 +230,7 @@ source(system.file("examples/chat.R", package = "doorbell"))
 - [route_static](https://josiahparry.github.io/doorbell/reference/route_static.md): Serve a directory of files
 - [route_websocket](https://josiahparry.github.io/doorbell/reference/route_websocket.md): Accept WebSocket connections
 - [route_fallback](https://josiahparry.github.io/doorbell/reference/route_fallback.md): Answer requests that match no route
+- [add_layer](https://josiahparry.github.io/doorbell/reference/add_layer.md): Run a function before every route below
 - [nest_router](https://josiahparry.github.io/doorbell/reference/nest_router.md): Put a router under a path
 - [add_state](https://josiahparry.github.io/doorbell/reference/add_state.md): Share values with every handler
 - [set_error_handler](https://josiahparry.github.io/doorbell/reference/set_error_handler.md): Answer when a handler fails

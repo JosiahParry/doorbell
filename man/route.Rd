@@ -38,7 +38,7 @@ route_delete(router, path, handler, layers = list(), docs = TRUE)
 
 \item{handler}{A function, an \code{\link[=event_channel]{event_channel()}}, or a fixed response.}
 
-\item{layers}{List of functions that run before \code{handler}.}
+\item{layers}{List of functions to call before \code{handler}.}
 
 \item{cache}{Number. Seconds to cache responses, or \code{NULL}.}
 
@@ -49,15 +49,14 @@ describe it, write a comment above it.}
 The router, with the route added.
 }
 \description{
-\code{route_get()}, \code{route_post()}, \code{route_put()}, \code{route_patch()} and
-\code{route_delete()} call \code{route()} with that method.
+Use \code{route_get()}, \code{route_post()}, \code{route_put()}, \code{route_patch()} and
+\code{route_delete()} for one method, and \code{route()} for any.
 }
 \section{Paths}{
 Write \code{{name}} for one path segment and \verb{\{*name\}} for the rest of the path,
 as in \code{"/users/{id}"} and \code{"/files/{*path}"}.
-For an unknown path, doorbell sends a 404 response, and for a known path with
-another method a 405. Neither calls R.
-\code{GET} routes also work for \code{HEAD} requests.
+Clients get a 404 response for an unknown path, and a 405 for a known path with
+another method. \code{GET} routes are also for \code{HEAD} requests.
 }
 
 \section{Handlers}{
@@ -67,42 +66,41 @@ Write a handler with any of these arguments, in any order:
 \item \code{state}, the values from \code{\link[=add_state]{add_state()}}
 }
 
-\code{serve()} stops with an error for any other argument without a default.
+Any other argument without a default is an error in \code{\link[=serve]{serve()}}.
 
 To read a large upload in chunks, wrap the handler in \code{\link[=stream_request]{stream_request()}}.
 
-\code{\link[=as_response]{as_response()}} converts the return value: text is sent as it is, a data frame
-or list as JSON, and 'htmltools' tags as HTML.
-Use \code{\link[=response]{response()}} to set the status, the headers, or the format. A handler can also return a
-promise, a \code{\link[=stream_response]{stream_response()}} or a \code{\link[=stream_events]{stream_events()}}.
+Return text to send it as it is, a data frame or list to send JSON, and
+'htmltools' tags to send HTML, as in \code{\link[=as_response]{as_response()}}. Use \code{\link[=response]{response()}} to set the
+status, the headers, or the format. You can also return a promise, a
+\code{\link[=stream_response]{stream_response()}} or a \code{\link[=stream_events]{stream_events()}}.
 
-Any other handler is a fixed response. doorbell converts it once and never
-calls R for that route.
+Any other handler is a fixed response. It is converted once and sent without R.
 }
 
 \section{Layers}{
-\code{layers} run before the handler, in order, with the same arguments. Use them for
-a check on several routes, such as whether somebody is signed in.
+Use \code{layers} to check requests before the handler, such as whether somebody is
+signed in. They are called in order, with the same arguments.
 
 Return \code{NULL} from a layer to continue. Return a \code{\link[=response]{response()}}, or call
 \code{\link[=abort_request]{abort_request()}}, to send that and skip the rest. Any other value is an error.
-A layer can also return a promise.
+You can also return a promise.
 
 To store a value for the next layers and the handler, write
-\code{req$user <- find_user(req)}, and end the layer with \code{NULL}, because an
-assignment in R returns its value.
+\code{req$user <- find_user(req)}, and end the layer with \code{NULL}, because the value of
+an assignment in R is the assigned object.
 
 To use a layer for every route below a line, see \code{\link[=add_layer]{add_layer()}}.
 }
 
 \section{Caching}{
 Set \code{cache} to store successful \code{GET} responses in memory for that many seconds,
-one per path, query string and \code{Accept} header. For many requests at once, R
-runs the handler once.
+one per path, query string and \code{Accept} header. For many requests at once, the
+handler is called once.
 
-doorbell doesn't cache a response with a cookie, a \code{Vary} header for anything
-but \code{Accept}, or a \code{Cache-Control} of \code{no-store}, \code{no-cache} or \code{private}.
-Requests with an \code{Authorization} header skip the cache. Don't cache a handler if
+A response isn't cached if it has a cookie, a \code{Vary} header for anything but
+\code{Accept}, or a \code{Cache-Control} of \code{no-store}, \code{no-cache} or \code{private}. The cache
+isn't used for requests with an \code{Authorization} header. Don't cache a handler if
 you read cookies in it.
 }
 

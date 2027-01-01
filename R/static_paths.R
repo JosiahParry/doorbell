@@ -3,10 +3,10 @@
 #' Use these in the `staticPaths` element of an [startServer()] app. For a
 #' router, use [route_static()].
 #'
-#' 'Rust' serves the files, so they load while R is busy.
-#' `excludeStaticPath()` sends a path inside a served directory to R instead.
+#' Files are served without R, so people can load them while R is busy. Use
+#' `excludeStaticPath()` to handle a path inside a served directory in R instead.
 #'
-#' If an option is `NULL`, doorbell uses the value in [staticPathOptions()].
+#' The default for an option that is `NULL` is in [staticPathOptions()].
 #'
 #' @param path String. The directory.
 #' @inheritParams staticPathOptions
@@ -71,12 +71,12 @@ excludeStaticPath <- function() {
 #'
 #' @param indexhtml Bool. Serve `index.html` for a directory?
 #' @param fallthrough Bool. Send a request to R if there is no such file? If
-#'   `FALSE`, doorbell sends a 404 response.
+#'   `FALSE`, clients get a 404 response.
 #' @param html_charset String. Character set of HTML files, or `""` to leave it
 #'   out.
 #' @param headers Named list or character vector. Extra response headers.
 #' @param validation String. A header to require in each request, written as
-#'   `'"name" == "value"'`. doorbell rejects other requests with a 403 response.
+#'   `'"name" == "value"'`. Clients get a 403 response without it.
 #' @param exclude Bool. Send every request to R? See [excludeStaticPath()].
 #' @return A `staticPathOptions` object.
 #' @examples

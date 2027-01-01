@@ -17,8 +17,8 @@ vectors as JSON.}
 A \code{\link[=response]{response()}} object. Promises and streams don't change.
 }
 \description{
-doorbell calls \code{as_response()} on the value a \code{\link[=route]{route()}} handler returns.
-Write a method to return your own classes from handlers.
+\code{as_response()} is called on the value you return from a \code{\link[=route]{route()}} handler. Write
+a method to return your own classes from handlers.
 }
 \examples{
 as_response("hello")

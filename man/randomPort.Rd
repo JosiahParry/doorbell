@@ -17,7 +17,7 @@ randomPort(min = 1024L, max = 49151L, host = "127.0.0.1", n = 20)
 A port number. It is an error if none of the ports is free.
 }
 \description{
-Tries random ports, except those that browsers refuse to open.
+Try random ports, except those that are blocked in browsers.
 }
 \examples{
 randomPort()

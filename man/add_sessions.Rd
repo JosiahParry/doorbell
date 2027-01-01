@@ -25,46 +25,42 @@ clear_session(response)
 
 \item{key}{String. At least 32 characters that nobody can guess.}
 
-\item{max_age}{Number. How many seconds a session lasts after the last
-change to it.}
+\item{max_age}{Number. Seconds to keep a session after the last change to it.}
 
-\item{secure}{Bool. Send the cookie over HTTPS only? \code{NULL} means yes for a
-request that arrived over HTTPS, which a proxy reports in
-\code{X-Forwarded-Proto}.}
+\item{secure}{Bool. Send the cookie over HTTPS only? Use \code{NULL} to do so for
+requests over HTTPS. Behind a proxy, that is the value of \code{X-Forwarded-Proto}.}
 
 \item{response}{A \code{\link[=response]{response()}} object, any value \code{\link[=as_response]{as_response()}} converts, or
 a promise of one.}
 
-\item{...}{Named values. \code{NULL} removes one.}
+\item{...}{Named values. Use \code{NULL} to remove one.}
 }
 \value{
-\code{add_sessions()} returns the router. \code{set_session()} and
-\code{clear_session()} return the response. \code{create_session_key()} returns a
-string.
+The router for \code{add_sessions()}, the response for \code{set_session()} and
+\code{clear_session()}, and a string for \code{create_session_key()}.
 }
 \description{
 After \code{add_sessions()}, \code{req$session} is what you stored about the visitor: a
-named list, empty for a new one.
-\code{set_session()} adds or replaces values in it, and \code{clear_session()} removes
-them all.
+named list, empty for a new one. Use \code{set_session()} to add or replace values in
+it, and \code{clear_session()} to remove them all.
 }
 \details{
-The browser stores the session in an encrypted cookie. Visitors can't read or
-change it, and it still works after you restart R. Read what you use about a
-user once, when they sign in, and store it with \code{set_session()}.
+The session is stored in an encrypted cookie. Visitors can't read or change it,
+and it is still valid after you restart R. Read what you use about a user once,
+when they sign in, and store it with \code{set_session()}.
 
 You can't revoke a cookie. The values stay the same until you change them or the
-session ends, so choose a \code{max_age} you can live with.
+session expires, so choose a \code{max_age} you can accept.
 
-Values are stored as JSON, up to 4,000 bytes. Scripts in the page can't read the
-cookie, and browsers don't send it with a form from another site.
+Values are stored as JSON, up to 4,000 bytes. You can't read the cookie in a
+script on the page, and it isn't sent with a form from another site.
 }
 \section{The key}{
 
-Set the environment variable \code{DOORBELL_SESSION_KEY}, for example in
-\code{.Renviron}, and keep it secret. Create one with \code{create_session_key()}. If you
-change the key, every session ends. Without a key, doorbell creates one each
-time R starts.
+Create a key with \code{create_session_key()}. Set it as the environment variable
+\code{DOORBELL_SESSION_KEY}, for example in \code{.Renviron}, and keep it secret. If you
+change the key, every session is over. Without a key, you get a new one each time
+you start R.
 }
 
 \examples{

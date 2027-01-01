@@ -19,7 +19,7 @@ serve(
 ```
 
 Set the address with the environment variables `HOST` and `PORT`.
-Without them, the app runs on port 8080 of your own computer.
+Without them, open the app on port 8080 of your own computer.
 
 ```sh
 curl localhost:8080/health
@@ -28,8 +28,8 @@ curl localhost:8080/health
 
 ## ricochet
 
-[ricochet](https://ricochet.rs) runs R apps, restarts them after a crash, and starts more copies when many people visit.
-It sets the address of the app in the environment variables `HOST` and `PORT`.
+Use [ricochet](https://ricochet.rs) to run R apps, restart them after a crash, and start more copies when many people visit.
+`HOST` and `PORT` are set for you.
 
 Next to `app.R`, write `_ricochet.toml`:
 
@@ -57,10 +57,10 @@ ricochet deploy
 ```
 
 See the ricochet docs for the [command line tool](https://docs.ricochet.rs/latest/user/deployment/1-ricochet-cli/) and [every setting](https://docs.ricochet.rs/latest/user/deployment/2-ricochet-toml/).
-You need Rust 1.85 or later on a server that installs doorbell from source.
+To install doorbell from source, you need Rust 1.85 or later on the server.
 
-Set `max_instances = 1` if all clients have to use the same R process, for example to share an [event channel](streams.html).
-Variables, cache, and channels are separate in each copy of an app.
+Set `max_instances = 1` if all clients have to use the same R process, for example for an [event channel](streams.html).
+Variables, caches, and channels are separate in each copy of an app.
 
 ## Set the session key
 
@@ -72,11 +72,13 @@ create_session_key()
 
 Set it as the environment variable `DOORBELL_SESSION_KEY`.
 On ricochet, open the app and select the **Environment Variables** tab.
-Without it, everybody is signed out when the app restarts, and the key is different in each copy of the app.
+
+Without the key, everybody is signed out when you restart the app.
+Use the same key for every copy of the app.
 
 ## _server.yml
 
-On a platform that supports [`_server.yml`](https://posit-dev.github.io/plumber2/articles/hosting.html), you can start the app from a file next to `app.R`:
+On a platform that supports [`_server.yml`](https://posit-dev.github.io/plumber2/articles/hosting.html), write one next to `app.R`:
 
 ```yaml
 engine: doorbell
@@ -87,7 +89,7 @@ options:
 ```
 
 End `app.R` with `serve(app)` or with the router alone.
-To start the app the way a platform does, run:
+To try the file, run:
 
 ```r
 doorbell::launch_server("_server.yml")
@@ -118,15 +120,15 @@ docker build -t hello .
 docker run --rm -p 8080:8080 -e DOORBELL_SESSION_KEY hello
 ```
 
-In a container, use `host = "0.0.0.0"`.
-With `"127.0.0.1"`, you can connect only from inside the container.
+Use `host = "0.0.0.0"` in a container.
+With `"127.0.0.1"`, you can connect only from inside it.
 
 ## HTTPS
 
-doorbell has no HTTPS, so put a proxy in front of it.
-On ricochet, that is already done.
+For HTTPS, put a proxy in front of the app.
+On ricochet, you already have one.
 
-With [Caddy](https://caddyserver.com), you write three lines, and the certificate is automatic:
+With [Caddy](https://caddyserver.com), you also get a certificate:
 
 ```text
 example.com {
@@ -134,7 +136,7 @@ example.com {
 }
 ```
 
-With nginx, pass WebSockets on, turn off buffering so that events aren't delayed, and set the scheme:
+With nginx, pass on WebSockets, turn off buffering to send events without delay, and set the scheme:
 
 ```nginx
 location / {
@@ -148,8 +150,8 @@ location / {
 }
 ```
 
-doorbell marks the session cookie as HTTPS only if `X-Forwarded-Proto` is `https`.
-Keep `host = "127.0.0.1"` behind a proxy on the same computer, so that nobody can go around it.
+Set `X-Forwarded-Proto` to `https`, or the session cookie isn't limited to HTTPS.
+Keep `host = "127.0.0.1"` behind a proxy on the same computer, so that nobody can connect without the proxy.
 
 Behind a proxy, `req$remote_addr()` is the address of the proxy.
 

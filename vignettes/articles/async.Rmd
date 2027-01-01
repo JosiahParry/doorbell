@@ -27,8 +27,8 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-One request to `/simulate` is done in about a second, and so are four at the same time.
-You can still use `/time` while they run:
+You get a response from `/simulate` in about a second, even if you send four requests at once.
+You can still use `/time` while you wait:
 
 ```sh
 for i in 1 2 3 4; do curl -s 'localhost:8080/simulate?n=10' -o /dev/null & done
@@ -37,29 +37,27 @@ curl -s -o /dev/null -w '%{http_code}\n' --max-time 0.5 localhost:8080/time
 wait
 ```
 
-`daemons(4)` starts four more R processes, and `mirai()` runs code in one of them.
-`mirai()` returns a promise, and doorbell sends the response when the value is ready.
+Call `daemons(4)` to start four more R processes, and `mirai()` to run code in one of them.
+Return the promise from `mirai()` to send its value when it is ready.
 
 ## What blocks R
 
-R runs one function at a time, so a slow handler delays all the others:
+R can run only one function at a time, so all other handlers have to wait for a slow one:
 
 | In a handler | Blocks R? |
 | --- | --- |
 | a long computation, `Sys.sleep()`, `DBI::dbGetQuery()`, `httr2::req_perform()` | yes |
 | `mirai()` and `httr2::req_perform_promise()` | only while they start |
-| cached responses, fixed responses, files, and event delivery | never use R |
+| cached responses, fixed responses, files, and event delivery | no |
 
-If a handler is done in a few milliseconds, leave it as it is.
-If it is slow enough to delay other visitors, move the work out of R.
-If the answer is the same for every visitor, [cache it](caching.html) instead, which is simpler.
+Leave a handler as it is if it is done in a few milliseconds.
+If the answer is the same for every visitor, [cache it](caching.html).
+Otherwise, move slow work out of R.
 
 ## Work in another process
 
-The code in `mirai()` runs in a fresh R process.
-Your variables and packages aren't there, so pass the values you use, and write `pkg::fun()`.
-
-You can't pass a database connection to another process, so open one there.
+You can't use your variables, packages, or database connections in the other process.
+Pass the values you need, write `pkg::fun()`, and open connections there.
 
 Load large objects once for each process with `everywhere()`:
 
@@ -94,11 +92,11 @@ summarise_later <- function() {
 }
 ```
 
-Errors in the other process count as errors in the handler, so `set_error_handler()` applies to them too.
+Use `set_error_handler()` for errors in the other process too.
 
 ## Call another API
 
-Use `httr2::req_perform_promise()` to call another API without blocking R or starting another process:
+Use `httr2::req_perform_promise()` to call another API without blocking R:
 
 ```r
 library(httr2)
@@ -119,13 +117,12 @@ curl localhost:8080/repo
 #> {"status":200}
 ```
 
-httr2 also exports a function named `response()`.
-After `library(httr2)`, write `doorbell::response()` for the one in doorbell.
+After `library(httr2)`, write `doorbell::response()`, because httr2 also has a `response()`.
 
 ## Jobs that run for minutes
 
-A request that runs for minutes often ends with a timeout in the browser or the proxy.
-For a long job, send an id at once, and store the result when it is ready.
+Don't wait for minutes in one request, because of timeouts in browsers and proxies.
+Send an id at once, and store the result when it is ready.
 Then add a route for the result, or [stream the progress](streams.html).
 
 For work on a schedule, use a [ricochet task](https://docs.ricochet.rs/latest/user/tasks/2-scheduling/).

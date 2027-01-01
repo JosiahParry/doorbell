@@ -19,13 +19,12 @@ route_static(router, path, dir, ...)
 The router, with the directory added.
 }
 \description{
-'Rust' reads and sends the files, so doorbell serves them while R is busy.
-If no file matches, doorbell tries the other routes.
+Files are served without R, so people can load them while R is busy. If there is no
+file for a path, your other routes are used.
 }
 \details{
-doorbell serves every file in \code{dir}, including hidden files such as
-\code{.Renviron} and the targets of symbolic links. Use a directory that contains
-only public files.
+Every file in \code{dir} is public, including hidden files such as \code{.Renviron} and the
+targets of symbolic links. Use a directory that contains only public files.
 
 By default, people can get an old copy of a file for a while. To check for a new
 version each time, use \code{headers = list("Cache-Control" = "no-cache")}.

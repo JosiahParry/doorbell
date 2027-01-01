@@ -19,8 +19,8 @@ response_file(
 redirect(url, status = 302L, headers = list())
 }
 \arguments{
-\item{body}{Any object, or \code{NULL} for no body. doorbell joins the elements of
-a character vector with newlines.}
+\item{body}{Any object, or \code{NULL} for no body. Each element of a character
+vector is one line.}
 
 \item{status}{Integer. The HTTP status code.}
 
@@ -31,7 +31,7 @@ the body, or from the extension of a file.}
 
 \item{path}{String. The file to send.}
 
-\item{download}{String. Ask the browser to save the file under this name.}
+\item{download}{String. The name to save the file under in the browser.}
 
 \item{url}{String. Where to send the client.}
 }
@@ -39,29 +39,29 @@ the body, or from the extension of a file.}
 A response, for a \code{\link[=route]{route()}} handler to return.
 }
 \description{
-A handler can return a value, and doorbell converts it with \code{\link[=as_response]{as_response()}}.
-Use \code{response()} to choose the status, the headers, or the format.
+Use \code{response()} to choose the status, the headers, or the format. Any other value
+that you return from a handler is converted with \code{\link[=as_response]{as_response()}}.
 }
 \details{
 \itemize{
-\item \code{response()} sends any object
-\item \code{response_file()} sends a file without reading it into R
-\item \code{redirect()} sends the client to another URL
+\item \code{response()}: send any object.
+\item \code{response_file()}: send a file without reading it into R.
+\item \code{redirect()}: send the client to another URL.
 }
 }
 \section{The content type}{
 
-Without a \code{content_type}, doorbell chooses it from the body: text is
-\code{text/plain}, 'htmltools' tags are \code{text/html}, a raw vector is
-\code{application/octet-stream}, and any other object is \code{application/json}.
+Without a \code{content_type}, text is \code{text/plain}, 'htmltools' tags are \code{text/html},
+a raw vector is \code{application/octet-stream}, and any other object is
+\code{application/json}.
 
-With a \code{content_type}, doorbell writes the body in that format: JSON, HTML,
-or one you added with \code{\link[=register_content_type]{register_content_type()}}. It sends text and raw
-vectors as they are, so you can also write the body yourself.
+With a \code{content_type}, the body is converted to that format: JSON, HTML, or one
+you added with \code{\link[=register_content_type]{register_content_type()}}. Text and raw vectors are sent as they
+are, so you can also write the body yourself.
 
 In JSON, a vector of length one is a single value, unless you wrap it in
-\code{\link[base:I]{base::I()}}. \code{1L} is written as \code{1}, and \code{1} as \code{1.0}. Row names of a data frame
-aren't included.
+\code{\link[base:I]{base::I()}}. \code{1L} is \code{1}, and \code{1} is \code{1.0}. Row names of a data frame aren't
+included.
 }
 
 \examples{

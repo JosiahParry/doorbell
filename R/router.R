@@ -1,8 +1,7 @@
 #' Create a router
 #'
 #' Add routes with [route()], then start the app with [serve()].
-#' 'Rust' matches each request to a route, and calls R only for routes with a
-#' function handler.
+#' R is used only for routes with a function handler.
 #'
 #' @return A router.
 #' @seealso [route()], [nest_router()], [add_state()], [serve()]
@@ -33,16 +32,15 @@ router <- function() {
 
 #' Add a route
 #'
-#' `route_get()`, `route_post()`, `route_put()`, `route_patch()` and
-#' `route_delete()` call `route()` with that method.
+#' Use `route_get()`, `route_post()`, `route_put()`, `route_patch()` and
+#' `route_delete()` for one method, and `route()` for any.
 #'
 #' # Paths
 #'
 #' Write `{name}` for one path segment and `{*name}` for the rest of the path,
 #' as in `"/users/{id}"` and `"/files/{*path}"`.
-#' For an unknown path, doorbell sends a 404 response, and for a known path with
-#' another method a 405. Neither calls R.
-#' `GET` routes also work for `HEAD` requests.
+#' Clients get a 404 response for an unknown path, and a 405 for a known path with
+#' another method. `GET` routes are also for `HEAD` requests.
 #'
 #' # Handlers
 #'
@@ -51,49 +49,48 @@ router <- function() {
 #' * `req`, the [request], with the path parameters, the query string and the body
 #' * `state`, the values from [add_state()]
 #'
-#' `serve()` stops with an error for any other argument without a default.
+#' Any other argument without a default is an error in [serve()].
 #'
 #' To read a large upload in chunks, wrap the handler in [stream_request()].
 #'
-#' [as_response()] converts the return value: text is sent as it is, a data frame
-#' or list as JSON, and 'htmltools' tags as HTML.
-#' Use [response()] to set the status, the headers, or the format. A handler can also return a
-#' promise, a [stream_response()] or a [stream_events()].
+#' Return text to send it as it is, a data frame or list to send JSON, and
+#' 'htmltools' tags to send HTML, as in [as_response()]. Use [response()] to set the
+#' status, the headers, or the format. You can also return a promise, a
+#' [stream_response()] or a [stream_events()].
 #'
-#' Any other handler is a fixed response. doorbell converts it once and never
-#' calls R for that route.
+#' Any other handler is a fixed response. It is converted once and sent without R.
 #'
 #' # Layers
 #'
-#' `layers` run before the handler, in order, with the same arguments. Use them for
-#' a check on several routes, such as whether somebody is signed in.
+#' Use `layers` to check requests before the handler, such as whether somebody is
+#' signed in. They are called in order, with the same arguments.
 #'
 #' Return `NULL` from a layer to continue. Return a [response()], or call
 #' [abort_request()], to send that and skip the rest. Any other value is an error.
-#' A layer can also return a promise.
+#' You can also return a promise.
 #'
 #' To store a value for the next layers and the handler, write
-#' `req$user <- find_user(req)`, and end the layer with `NULL`, because an
-#' assignment in R returns its value.
+#' `req$user <- find_user(req)`, and end the layer with `NULL`, because the value of
+#' an assignment in R is the assigned object.
 #'
 #' To use a layer for every route below a line, see [add_layer()].
 #'
 #' # Caching
 #'
 #' Set `cache` to store successful `GET` responses in memory for that many seconds,
-#' one per path, query string and `Accept` header. For many requests at once, R
-#' runs the handler once.
+#' one per path, query string and `Accept` header. For many requests at once, the
+#' handler is called once.
 #'
-#' doorbell doesn't cache a response with a cookie, a `Vary` header for anything
-#' but `Accept`, or a `Cache-Control` of `no-store`, `no-cache` or `private`.
-#' Requests with an `Authorization` header skip the cache. Don't cache a handler if
+#' A response isn't cached if it has a cookie, a `Vary` header for anything but
+#' `Accept`, or a `Cache-Control` of `no-store`, `no-cache` or `private`. The cache
+#' isn't used for requests with an `Authorization` header. Don't cache a handler if
 #' you read cookies in it.
 #'
 #' @param router A [router()].
 #' @param method Character vector. HTTP methods, such as `"GET"`.
 #' @param path String. A path that starts with `/`.
 #' @param handler A function, an [event_channel()], or a fixed response.
-#' @param layers List of functions that run before `handler`.
+#' @param layers List of functions to call before `handler`.
 #' @param cache Number. Seconds to cache responses, or `NULL`.
 #' @param docs Bool. Show the route in the documentation from [add_openapi()]? To
 #'   describe it, write a comment above it.
@@ -309,18 +306,18 @@ add_route <- function(
 
 #' Accept WebSocket connections
 #'
-#' doorbell calls `handler` once per connection, with any of the arguments `ws`, a
-#' [WebSocket], and those of a [route()] handler. `layers` run before the
-#' connection opens, and can reject it.
+#' `handler` is called once per connection, with any of the arguments `ws`, a
+#' [WebSocket], and those of a [route()] handler. Use `layers` to reject a connection
+#' before it is opened.
 #'
-#' A page on any site can open a WebSocket to your server, and the browser sends
-#' your cookies with it. Set `origins` if you read a cookie in the handler.
+#' People can open a WebSocket to your server from a page on any site, and their
+#' cookies are sent with it. Set `origins` if you read a cookie in the handler.
 #'
 #' @inheritParams route
-#' @param handler Function. Registers callbacks on `ws`.
+#' @param handler Function. Set callbacks on `ws` in it.
 #' @param origins Character vector. Sites whose pages may connect, such as
-#'   `"https://example.com"`, or `"*"` for any. doorbell sends the others a 403
-#'   response, and always accepts clients that aren't browsers.
+#'   `"https://example.com"`, or `"*"` for any. Pages on other sites get a 403
+#'   response. Clients that aren't browsers are always accepted.
 #' @return The router, with the route added.
 #' @examples
 #' router() |>
@@ -357,12 +354,11 @@ route_websocket <- function(
 
 #' Serve a directory of files
 #'
-#' 'Rust' reads and sends the files, so doorbell serves them while R is busy.
-#' If no file matches, doorbell tries the other routes.
+#' Files are served without R, so people can load them while R is busy. If there is no
+#' file for a path, your other routes are used.
 #'
-#' doorbell serves every file in `dir`, including hidden files such as
-#' `.Renviron` and the targets of symbolic links. Use a directory that contains
-#' only public files.
+#' Every file in `dir` is public, including hidden files such as `.Renviron` and the
+#' targets of symbolic links. Use a directory that contains only public files.
 #'
 #' By default, people can get an old copy of a file for a while. To check for a new
 #' version each time, use `headers = list("Cache-Control" = "no-cache")`.
@@ -401,9 +397,9 @@ route_static <- function(router, path, dir, ...) {
   router
 }
 
-#' Answer requests that match no route
+#' Respond to requests that match no route
 #'
-#' Without `route_fallback()`, 'Rust' sends a plain 404 response.
+#' Without `route_fallback()`, clients get a plain 404 response.
 #'
 #' @inheritParams route
 #' @param handler Function, with the same arguments as a [route()] handler.
@@ -421,21 +417,21 @@ route_fallback <- function(router, handler) {
   router
 }
 
-#' Run a function before every route below
+#' Call a function before every route below
 #'
-#' `add_layer()` runs `layer` before the handler of each route that you add after
-#' it. Routes above it stay as they are.
+#' Use `add_layer()` to call `layer` before the handler of each route that you add
+#' after it. Routes above it aren't affected.
 #'
-#' Layers run from top to bottom. The `layers` of a single [route()] run after them.
+#' Layers are called from top to bottom, and then the `layers` of a single [route()].
 #'
 #' A layer also applies to what you add below it with [nest_router()],
 #' [route_websocket()], [route_fallback()], [add_openapi()], [add_mcp()] and
-#' [add_oidc()]. So write `add_oidc()` above a layer that sends visitors to the
-#' sign-in page. A layer you add to a nested router stays in that router.
+#' [add_oidc()]. So write `add_oidc()` above a layer that redirects visitors to the
+#' sign-in page. A layer that you add to a nested router applies only to that router.
 #'
-#' doorbell sends files and cached responses without calling R, so a layer can't
-#' protect them. Write [route_static()] and routes with a `cache` above
-#' `add_layer()`. Below it, they are an error.
+#' You can't protect files and cached responses with a layer, because they are sent
+#' without R. Write [route_static()] and routes with a `cache` above `add_layer()`.
+#' Below it, they are an error.
 #'
 #' @inheritParams route
 #' @param layer Function. See the section about layers in [route()].
@@ -465,19 +461,19 @@ add_layer <- function(router, layer) {
 
 #' Put a router under a path
 #'
-#' `nest_router()` adds every route in `other` to `router`, with `path` in
+#' Use `nest_router()` to add every route in `other` to `router`, with `path` in
 #' front.
 #'
-#' The layers, state and error handler of `other` apply to its routes, and so do
-#' those of `router`. If both routers have a value with the same name, handlers in
-#' `other` get the one from `other`.
+#' The layers, state and error handler of both routers apply to the routes in
+#' `other`. If both routers have a value with the same name, handlers in `other` get
+#' the one from `other`.
 #'
 #' @inheritParams route
 #' @param path String. The path to add in front, or `"/"` for none.
 #' @param other A [router()].
-#' @param layers List of functions that run before every route in `other`, and
-#'   before the route's own layers. A route with a `cache` and a directory of
-#'   files can't have layers, so add those to `router`.
+#' @param layers List of functions to call before every route in `other`, and
+#'   before the route's own layers. You can't use layers for a route with a `cache`
+#'   or a directory of files, so add those to `router`.
 #' @return The router, with the routes added.
 #' @examples
 #' users <- router() |>
@@ -549,8 +545,8 @@ join_path <- function(prefix, path) {
 
 #' Allow requests from other sites
 #'
-#' Adds cross-origin resource sharing (CORS) headers to every response, and
-#' responds to `OPTIONS` requests without calling R.
+#' Use `allow_cors()` to add cross-origin resource sharing (CORS) headers to every
+#' response, and to respond to `OPTIONS` requests without R.
 #'
 #' @inheritParams route
 #' @param origins Character vector. Allowed origins, such as

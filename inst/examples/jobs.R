@@ -1,5 +1,5 @@
-# Start long jobs from a page, and watch their progress. Two R processes do the
-# work in batches, and an event channel sends every change to every open page.
+# Start long jobs from a page, and watch their progress. Work in batches in two R
+# processes, and send every change to every open page with an event channel.
 #
 #   Rscript -e 'source(system.file("examples/jobs.R", package = "doorbell"))'
 #

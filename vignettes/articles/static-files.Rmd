@@ -24,16 +24,16 @@ curl localhost:8080/style.css
 #> h1 { color: tomato; }
 ```
 
-Rust reads and sends the files, so they load quickly even while R is busy.
-At `/` you get `index.html`, and if there is no file for a path, doorbell uses your routes.
+Files are served without R, so people can load them while R is busy.
+The file for `/` is `index.html`.
+If there is no file for a path, your routes are used.
 
-doorbell serves every file in the folder, including hidden ones such as `.Renviron`.
-Keep public files in a folder of their own, and never serve the folder that your app is in.
+Every file in the folder is public, including hidden ones such as `.Renviron`.
+Never serve the folder that your app is in.
 
 ## Tell browsers how long to keep files
 
-By default, it's up to each browser how long to store a file, so people can get an old one for a while.
-Set a header to choose the time yourself:
+Set a `Cache-Control` header, or people can get an old copy of a file for a while:
 
 ```r
 router() |>
@@ -51,13 +51,13 @@ curl -sI localhost:8080/assets/style.css | grep -i cache-control
 ```
 
 Use a long time only for files that you rename when you change them.
-With `no-cache`, the browser checks for a new version each time.
+Use `no-cache` to have the browser check for a new version each time.
 
 ## Private files
 
-`route_static()` has no layers, so anybody can read those files.
+You can't use layers with `route_static()`.
 For private files, use a route with `response_file()`, and look the file up in a list.
-If you paste a path from the request into a file name, people can use `../` to read files outside the folder.
+Never build a file name from the request, because people can use `../` to read files outside the folder.
 
 ```r
 reports <- c(march = "reports/march.pdf", april = "reports/april.pdf")
@@ -78,8 +78,7 @@ router() |>
 
 ## Apps with a router in the browser
 
-In a React app, you often have to send `index.html` for every path.
-Use `route_fallback()` for that:
+For a React app, use `route_fallback()` to send `index.html` for every other path:
 
 ```r
 router() |>
@@ -95,4 +94,4 @@ curl localhost:8080/settings/profile
 
 ## Serve one folder
 
-To look at a folder of files without an app, call `runStaticServer("www")`.
+Call `runStaticServer("www")` to serve a folder without an app.

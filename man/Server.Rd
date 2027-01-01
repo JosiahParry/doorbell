@@ -9,8 +9,8 @@
 A server object.
 }
 \description{
-\code{\link[=startServer]{startServer()}} returns a \code{WebServer} and \code{\link[=startPipeServer]{startPipeServer()}} returns a
-\code{PipeServer}. Both inherit from \code{Server}.
+Create a \code{WebServer} with \code{\link[=startServer]{startServer()}}, and a \code{PipeServer} with
+\code{\link[=startPipeServer]{startPipeServer()}}. Both inherit from \code{Server}.
 }
 \keyword{internal}
 \section{Methods}{

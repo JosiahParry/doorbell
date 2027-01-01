@@ -4,7 +4,7 @@ description: Write an app, run it, and send it requests.
 ---
 
 [Install doorbell](../index.html#installation) first.
-You need R 4.4 or later for the guides, because the code uses `%||%`.
+You need R 4.4 or later for the guides.
 
 Save this as `app.R`:
 
@@ -28,7 +28,7 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-Run it with `Rscript app.R`, and leave it running.
+Run it with `Rscript app.R`.
 In another terminal, send requests:
 
 ```sh
@@ -38,42 +38,35 @@ curl localhost:8080/sum -H 'content-type: application/json' -d '{"values": [1, 2
 #> {"total":6}
 ```
 
-Press Ctrl+C to stop the server.
+Press Ctrl-C to stop the server.
 
 ## Read the app
 
-- `router()` starts an app.
-- `route_get()` and `route_post()` add a path and the value to send for it.
-  If the value is a function, doorbell calls it and sends the result.
-- `req` is the request.
-  Leave it out if you don't use it, as in `\() head(mtcars, 2)`.
-- `serve()` starts the server.
+- Create an app with `router()`.
+- Add a path and its response with `route_get()` or `route_post()`.
+  Pass a function to compute the response for each request.
+- Read the request from `req`, or leave the argument out.
+- Start the server with `serve()`.
 
-doorbell sends strings as text, and lists and data frames as JSON.
+Return a string to send text, and a list or data frame to send JSON.
 
 ## Work in the console
 
-`serve()` prints the routes and the address, and opens the app in your browser.
-It runs until you press Ctrl-C.
+Call `serve()` to print the routes and open the app in your browser.
 After you change a handler, press Ctrl-C and call `serve()` again.
 
 To use the console while the server runs, set `block = FALSE`.
-The server then responds whenever R is idle.
-Keep the result, so that you can stop the server:
+Handlers are called only while the console is idle.
 
 ```r
 server <- serve(app, port = 8080, block = FALSE)
 server$stop()
 ```
 
-## How doorbell uses R
+## Keep handlers fast
 
-Rust threads accept connections, match routes, and decode requests.
-R runs only your functions, one at a time.
-doorbell sends fixed values such as `"The server works"`, files, and cached responses without R, even while R is busy.
-
-If one function runs for five seconds, no other function can run until it is done.
-See [Async work](async.html) and [Caching and speed](caching.html) for ways around that.
+R can run only one handler at a time.
+For slow work, see [Async work](async.html) and [Caching and speed](caching.html).
 
 ## Where to go next
 

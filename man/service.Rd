@@ -10,20 +10,19 @@ service(timeoutMs = ifelse(interactive(), 100, 1000))
 interrupt()
 }
 \arguments{
-\item{timeoutMs}{Number. Milliseconds to wait for a request. \code{0} or \code{Inf}
-processes requests until you call \code{interrupt()}, and \code{NA} doesn't wait.}
+\item{timeoutMs}{Number. Milliseconds to wait for a request. Use \code{0} or \code{Inf}
+to process requests until you call \code{interrupt()}, and \code{NA} not to wait.}
 }
 \value{
-\code{service()} returns \code{TRUE}, invisibly. \code{interrupt()} returns \code{NULL},
-invisibly.
+\code{TRUE} for \code{service()}, and \code{NULL} for \code{interrupt()}, both invisibly.
 }
 \description{
-\code{service()} processes waiting requests and WebSocket messages, and runs
-\code{\link[later:later]{later::later()}} callbacks. R does this by itself when the console is idle.
-Call \code{service()} when R is busy running your code.
+Call \code{service()} in long-running code to process waiting requests, WebSocket
+messages, and \code{\link[later:later]{later::later()}} callbacks. You don't need it while the console is
+idle.
 }
 \details{
-\code{interrupt()} makes \code{service(0)}, \code{\link[=serve]{serve()}} or \code{\link[=runServer]{runServer()}} return.
+Call \code{interrupt()} to return from \code{service(0)}, \code{\link[=serve]{serve()}} or \code{\link[=runServer]{runServer()}}.
 }
 \examples{
 server <- router() |>

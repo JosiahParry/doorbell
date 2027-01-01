@@ -1,6 +1,6 @@
 # Benchmarks
 
-`compare/` runs the same small app in doorbell, plumber, plumber2, fiery, ambiorix, and httpuv, and measures each one.
+Compare the same small app in doorbell, plumber, plumber2, fiery, ambiorix, and httpuv.
 httpuv is the baseline, because the other four R packages run on it.
 
 ## Results
@@ -55,13 +55,13 @@ The raw numbers are in [compare/results.csv](compare/results.csv).
 
 ### Where doorbell is not ahead
 
-- doorbell uses the most memory after the load, and answers the most requests in that time.
-  The memory stops growing after about one million requests, so this is not a leak.
-- With JSON from a function, httpuv's slowest 1% of requests are a little faster than doorbell's.
-  The median is still lower with doorbell.
-- doorbell is the slowest to start here.
-  `pkgload::load_all()` adds about 0.4 seconds and 17 MB, which an installed package doesn't need.
-- When a handler sends a session or a data frame, most of the time is spent in R code and the JSON writer, so the lead over httpuv is smaller than for text.
+- Memory after the load is highest with doorbell, which also answered the most requests.
+  It is stable after about one million requests, so this is not a leak.
+- For JSON from a function, the slowest 1% of requests are a little faster with httpuv.
+  The median is lower with doorbell.
+- Startup is slowest with doorbell.
+  About 0.4 seconds and 17 MB are from `pkgload::load_all()`, which you don't need for an installed package.
+- For a session or a data frame, the lead over httpuv is smaller than for text, because most of the time is spent in R code and the JSON writer.
 
 ## Run it again
 
@@ -72,11 +72,11 @@ You need Rust, [`oha`](https://github.com/hatoo/oha), and these R packages:
 Rscript bench/compare/run.R
 ```
 
-The command builds the last commit with optimizations, runs five rounds of about 65 seconds each, and writes the results to `compare/results.csv` and this page.
+You get five rounds of about 65 seconds each, for the last commit, in `compare/results.csv` and on this page.
 Close other programs first, because they change the numbers.
 Port 8380 must be free.
 
-To try it quickly, ask for one round:
+For a quick try, run one round:
 
 ```sh
 Rscript bench/compare/run.R 1
@@ -86,29 +86,27 @@ Rscript bench/compare/run.R 1
 
 - Each framework uses its documented functions, one R process, and `127.0.0.1`.
   The apps are in [compare/apps](compare/apps).
-- Before each measurement the script checks that the framework sends the expected payload.
+- The payload of each framework is checked before each measurement.
   Numbers in JSON can differ in form, such as `21` and `21.0`.
 - Each round starts each server once, and a different framework goes first.
-- `oha` sends requests for one second over 32 connections, after 300 requests that are not counted.
-  It waits for an answer before it sends the next request on a connection.
+- Requests are sent with `oha` for one second over 32 connections, after 300 requests that are not counted.
+  On each connection, the next request is sent after the last answer.
 - Requests send the cookies back, as a browser does, and ask for an uncompressed response.
-- The slow requests come from four more connections and wait 0.25 seconds in a second R process.
-- plumber handles the session cookie on every route, because `pr_cookie()` only works on the outer router.
+- The slow requests are sent over four more connections, and wait 0.25 seconds in a second R process.
+- The session cookie is handled on every route in plumber, because `pr_cookie()` only works on the outer router.
   Without it, plain text is about 13% faster.
-- httpuv and ambiorix have no sessions, so that row is empty for them.
-- httpuv has no router and no JSON writer.
-  Its app compares paths and calls yyjsonr.
+- There are no sessions in httpuv and ambiorix, so that row is empty for them.
+- There is no router or JSON writer in httpuv, so its app compares paths and calls yyjsonr.
 
-## What the numbers don't show
+## Limits
 
 - Most handlers do more work than these.
-  If yours needs 10 milliseconds, every framework here answers fewer than 100 requests per second in one R process.
-- The client and the server share one computer, so there is no network delay.
+  If yours needs 10 milliseconds, you get fewer than 100 requests per second from one R process with every framework here.
+- The client and the server are on one computer, so there is no network delay.
 - With 32 busy connections, the latency is mostly time in the queue.
-  The row with one connection shows the time for one request.
-- JSON speed depends on the writer.
-  doorbell and ambiorix use yyjsonr, and plumber, plumber2, and fiery use `jsonlite`.
-- httpuv closes a static file connection after several hundred requests, and the request on its way then fails.
+  For the time of one request, see the row with one connection.
+- JSON speed depends on the writer: yyjsonr in doorbell and ambiorix, and `jsonlite` in plumber, plumber2, and fiery.
+- Static file connections are closed by httpuv after several hundred requests, and the next request fails.
   This also affects the frameworks that serve files with it.
 - These numbers are from one computer and one operating system, so yours can differ.
 
@@ -134,12 +132,12 @@ Rscript bench/compare/run.R 1
 | Size with dependencies | 25 MB | 18 MB | 71 MB | 225 MB | 73 MB | 31 MB |
 | Needs Rust to compile | yes | no | no | no | no | no |
 
-"No" means that the package has no function for it.
-Your own code can often add the feature, such as a filter that sets CORS headers.
+"No" means that there is no function for it in the package.
+You can often add the feature yourself, such as a filter that sets CORS headers.
 
 ### Sources
 
-The table describes the installed versions listed under the results.
+The table is for the installed versions listed under the results.
 
 - Dependencies count the `Depends` and `Imports` packages that don't come with R.
   Sizes are of the installed directories on macOS.
@@ -152,12 +150,3 @@ The table describes the installed versions listed under the results.
 - ambiorix: the methods of `Ambiorix` and `Router`, and the package index.
 - httpuv: `startServer()` and `staticPath()`.
 - Server-sent events: no code in httpuv, plumber, plumber2, fiery, `reqres`, `routr`, or ambiorix contains `event-stream`.
-
-## Other scripts
-
-- `run.sh` compares httpuv, the same app on doorbell, and the doorbell router.
-  Set `IMPLS="httpuv doorbell router"` for all three.
-- `stress.sh` sends 1,000 connections, large uploads, events, and a million requests to one server.
-- `plumber2.R`, `fiery.R`, `ambiorix.R`, and `shiny.R` run an app on httpuv or, after a `mask_` function, on doorbell.
-- `ws-server.R` and `ws-client.R` measure WebSocket round trips.
-- `server.R` and `fiery.R` write an R profile to the file in `DOORBELL_PROF`, and `profile.R` prints it.

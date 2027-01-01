@@ -7,8 +7,8 @@
 A \code{WebSocket} object.
 }
 \description{
-The \code{ws} argument in \code{\link[=route_websocket]{route_websocket()}} and in the \code{onWSOpen} function of an
-'httpuv' app. It replaces the 'httpuv' class of the same name.
+Use the \code{ws} argument in \code{\link[=route_websocket]{route_websocket()}}, or in the \code{onWSOpen} function of an
+'httpuv' app, to send and receive messages.
 }
 \examples{
 router() |>
@@ -47,7 +47,7 @@ app.}
 \if{html}{\out{<a id="method-WebSocket-initialize"></a>}}
 \if{latex}{\out{\hypertarget{method-WebSocket-initialize}{}}}
 \subsection{\code{WebSocket$new()}}{
-  Create a WebSocket. doorbell calls this for you.
+  Create a WebSocket. You don't have to call this.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{WebSocket$new(handle, req)}
@@ -76,8 +76,8 @@ app.}
   \subsection{Arguments}{
     \if{html}{\out{<div class="arguments">}}
     \describe{
-      \item{\code{func}}{Function. Receives \code{binary}, which is \code{TRUE} for a raw
-vector, and \code{message}.}
+      \item{\code{func}}{Function of \code{binary}, which is \code{TRUE} for a raw vector, and
+\code{message}.}
     }
     \if{html}{\out{</div>}}
   }
@@ -125,7 +125,7 @@ vector, and \code{message}.}
 \if{html}{\out{<a id="method-WebSocket-buffered"></a>}}
 \if{latex}{\out{\hypertarget{method-WebSocket-buffered}{}}}
 \subsection{\code{WebSocket$buffered()}}{
-  Count the bytes that the client hasn't taken yet.
+  Count the bytes that the client hasn't read yet.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{WebSocket$buffered()}

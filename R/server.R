@@ -1,7 +1,7 @@
 #' Server classes
 #'
-#' [startServer()] returns a `WebServer` and [startPipeServer()] returns a
-#' `PipeServer`. Both inherit from `Server`.
+#' Create a `WebServer` with [startServer()], and a `PipeServer` with
+#' [startPipeServer()]. Both inherit from `Server`.
 #'
 #' @return A server object.
 #' @keywords internal
@@ -283,25 +283,25 @@ max_body_bytes <- function() {
 
 #' Start an 'httpuv' app
 #'
-#' `startServer()` and `startPipeServer()` replace the 'httpuv' functions with
-#' the same names. For a new app, use [router()] and [serve()].
+#' Use `startServer()` and `startPipeServer()` in place of the 'httpuv' functions
+#' with the same names. For a new app, use [router()] and [serve()].
 #'
 #' `app` is a list or environment with any of these elements:
 #'
-#' * `call(req)` returns `list(status, headers, body)`, or a promise of one.
-#'   `body` is a string, a raw vector, `NULL`, or `list(file = path)`. Add
+#' * `call(req)`: a function. Return `list(status, headers, body)`, or a promise of
+#'   one. `body` is a string, a raw vector, `NULL`, or `list(file = path)`. Add
 #'   `owned = TRUE` to delete the file after sending it.
-#' * `onHeaders(req)` runs before the body of the request arrives. It returns
-#'   `NULL` to call `call`, or a response.
-#' * `onWSOpen(ws)` receives a [WebSocket].
-#' * `staticPaths` and `staticPathOptions` (see [staticPath()]).
+#' * `onHeaders(req)`: a function to call before the body of the request is read.
+#'   Return `NULL` to go on to `call`, or a response.
+#' * `onWSOpen(ws)`: a function of a [WebSocket].
+#' * `staticPaths` and `staticPathOptions`: see [staticPath()].
 #'
 #' `req` is a [Rook](https://github.com/jeffreyhorner/Rook) environment.
 #'
 #' @param host String. Address to listen on, such as `"127.0.0.1"`.
 #' @param port Integer. Port to listen on, or `0` for any free port.
 #' @param app List or environment. The application.
-#' @param quiet Not used. doorbell always reports a failure as an error.
+#' @param quiet Not used. A failure is always an error.
 #' @return A [WebServer] or [PipeServer].
 #' @seealso [service()], [stopServer()], [mask_httpuv()]
 #' @examples
@@ -320,8 +320,8 @@ startServer <- function(host, port, app, quiet = FALSE) {
 #' @rdname startServer
 #' @param name String. Path of the Unix domain socket, or name of the Windows
 #'   named pipe, such as `"\\\\.\\pipe\\myapp"`.
-#' @param mask Integer. The umask for creating the socket, or `NULL`. Windows
-#'   ignores it.
+#' @param mask Integer. The umask for creating the socket, or `NULL`. Ignored on
+#'   Windows.
 #' @export
 startPipeServer <- function(name, mask, app, quiet = FALSE) {
   PipeServer$new(name, mask, app, quiet)
@@ -333,12 +333,12 @@ startDaemonizedServer <- startServer
 
 #' Stop and list servers
 #'
-#' `stopServer()` closes a server and its connections. `stopAllServers()` closes
-#' every server, and `listServers()` lists them.
+#' Use `stopServer()` to close a server and its connections, `stopAllServers()` to
+#' close every server, and `listServers()` to list them.
 #'
 #' @param server A server from [startServer()] or [serve()].
-#' @return `listServers()` returns a list of running servers. The others return
-#'   `NULL`, invisibly.
+#' @return A list of running servers for `listServers()`, and `NULL`, invisibly, for
+#'   the others.
 #' @examples
 #' server <- router() |> serve(port = 0, block = FALSE)
 #' length(listServers())

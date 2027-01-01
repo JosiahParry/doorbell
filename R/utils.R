@@ -1,6 +1,6 @@
 #' Find a free port
 #'
-#' Tries random ports, except those that browsers refuse to open.
+#' Try random ports, except those that are blocked in browsers.
 #'
 #' @param min,max Integer. The lowest and highest port to try.
 #' @param host String. Address to test.
@@ -155,9 +155,9 @@ runStaticServer <- function(
 
 #' Encode and decode URLs
 #'
-#' These match the JavaScript functions with the same names. `encodeURI()`
-#' doesn't encode the characters that separate the parts of a URL, such as `/`,
-#' `?`, `&`, and `#`, and `decodeURI()` doesn't decode them.
+#' Use these like the JavaScript functions with the same names. The characters that
+#' separate the parts of a URL, such as `/`, `?`, `&`, and `#`, aren't encoded by
+#' `encodeURI()` or decoded by `decodeURI()`.
 #'
 #' @param value Character vector.
 #' @return A UTF-8 character vector.
@@ -195,7 +195,7 @@ rawToBase64 <- function(x) b64::encode(x)
 
 #' Do nothing
 #'
-#' Exists because 'httpuv' has a function with this name.
+#' For compatibility with 'httpuv'.
 #'
 #' @return `NULL`, invisibly.
 #' @examples

@@ -15,10 +15,10 @@ template:
     headings-font-weight: 600
 
 home:
-  title: A fast web server for R, written in Rust
+  title: A fast async web server for R
   description: >
-    Build an API or web app in R, or run your Shiny, plumber2, fiery or ambiorix
-    app on a faster server.
+    Build a full-stack application with WebSockets, server-sent events,
+    streaming, caching, and more.
 
 navbar:
   structure:

@@ -1,5 +1,4 @@
-# Call another API without blocking R. Clients use only this API, and doorbell
-# caches each answer for ten minutes.
+# Call another API without blocking R, and cache each answer for ten minutes.
 #
 #   Rscript -e 'source(system.file("examples/proxy.R", package = "doorbell"))'
 #

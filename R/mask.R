@@ -1,11 +1,11 @@
 #' Run a package that uses 'httpuv' on doorbell
 #'
-#' `mask_httpuv()` replaces the 'httpuv' functions that `pkg` imports with
-#' doorbell's versions, so its servers run on doorbell. `unmask_httpuv()` puts
-#' the originals back. Neither affects a server that you already started.
+#' Use `mask_httpuv()` to replace the 'httpuv' functions that `pkg` imports, and
+#' run its servers on doorbell. Use `unmask_httpuv()` to put the originals back.
+#' Servers that you already started aren't affected.
 #'
-#' This changes the namespace of a loaded package for the rest of the session.
-#' `mask_httpuv("httpuv")` changes 'httpuv' itself, which also redirects
+#' The namespace of the package is changed for the rest of the session. Use
+#' `mask_httpuv("httpuv")` to change 'httpuv' itself, and with it
 #' `httpuv::startServer()` calls in every package.
 #'
 #' @param pkg String. A package that imports from 'httpuv'.
@@ -70,21 +70,21 @@ unmask_httpuv <- function(pkg) {
 
 #' Run a web framework on doorbell
 #'
-#' Call one of these before you start an app, and doorbell serves the app
-#' instead of 'httpuv'. You don't have to change the app.
+#' Call one of these before you start an app, to serve it with doorbell instead of
+#' 'httpuv'. You don't have to change the app.
 #'
-#' `mask_plumber2()` is also for 'fiery', which 'plumber2' runs on.
-#' `mask_ambiorix()` changes 'httpuv' for every package in the session.
+#' `mask_plumber2()` is also for 'fiery', which 'plumber2' runs on. With
+#' `mask_ambiorix()`, 'httpuv' is changed for every package in the session.
 #'
 #' # Differences from 'httpuv'
 #'
-#' * doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
-#'   backslash in the path.
-#' * Static files support range requests.
-#' * The Rook environment has one more field, `doorbell.request`.
+#' * Malformed requests that 'httpuv' accepts are rejected, such as a raw backslash
+#'   in the path.
+#' * Range requests work for static files.
+#' * There is one more field in the Rook environment, `doorbell.request`.
 #'
-#' @param cache_page Number. Seconds to cache the page 'shiny' builds from `ui`,
-#'   or `NULL`. Leave it `NULL` if `ui` is a function that reads the request.
+#' @param cache_page Number. Seconds to cache the page from `ui`, or `NULL`. Leave
+#'   it `NULL` if `ui` is a function and you read the request in it.
 #' @return The names of the replaced functions, invisibly.
 #' @seealso [api_cache()] and [send_stream()] for 'plumber2' apps on doorbell.
 #' @examplesIf rlang::is_installed("shiny")

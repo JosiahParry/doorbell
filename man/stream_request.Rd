@@ -7,42 +7,39 @@
 stream_request(handler)
 }
 \arguments{
-\item{handler}{Function. Receives the stream, and returns the response or a
+\item{handler}{Function with the argument \code{stream}. Return the response or a
 promise.}
 }
 \value{
 A handler, for \code{\link[=route]{route()}} or \code{\link[=route_fallback]{route_fallback()}}.
 }
 \description{
-With \code{stream_request()}, a \code{\link[=route]{route()}} handler can read a large upload in
-chunks, so that the whole body is never in memory. R can send other responses
-between the chunks.
+Use \code{stream_request()} in a \code{\link[=route]{route()}} to read a large upload in chunks, without
+having all of it in memory. R can send other responses between the chunks.
 }
 \details{
-The handler can use the argument \code{stream}, and those of any \code{\link[=route]{route()}} handler.
-\code{stream$next_chunk()} returns a promise at once. Its value is:
+Write the handler with the argument \code{stream}, and those of any \code{\link[=route]{route()}} handler.
+Call \code{stream$next_chunk()} to get a promise of:
 \itemize{
 \item a raw vector of at most 1 MB
 \item \code{NULL} after the last chunk
 }
 
-If the client leaves or the server stops before the end of the body, the
-promise fails, so an incomplete upload never looks complete.
-It also fails after you send the response.
+The promise fails if the client leaves or you stop the server before the end of
+the body, and after you send the response.
 
 To wait for each chunk in a loop, write the handler with \code{coro::async()}, as in
-the example. The value of the handler is the response.
+the example. Return the response from it.
 \itemize{
-\item doorbell reads from the client only when you call \code{next_chunk()}. The upload
-slows down if your code is slow, so memory use stays low.
-\item Layers run before the body arrives, so they can reject an upload early.
+\item The next part of the upload is read only when you call \code{next_chunk()}, so memory
+use stays low in slow code.
+\item Use layers to reject an upload before the body is read.
 \item \code{req$body} is \code{NULL} in the handler and in its layers.
-\item The fields and files of a form are all in one body, as the browser sends it.
-To get only the file, send it as the whole body, as in
-\verb{fetch("/import", \{ method: "POST", body: file \})}.
-\item For a body larger than the option \code{doorbell.max_body_bytes}, doorbell sends a
+\item The fields and files of a form are all in one body. To get only the file, send it
+as the whole body, as in \verb{fetch("/import", \{ method: "POST", body: file \})}.
+\item For a body larger than the option \code{doorbell.max_body_bytes}, the client gets a
 413 response.
-\item \code{GET} and \code{HEAD} routes can't use \code{stream_request()}.
+\item You can't use \code{stream_request()} for \code{GET} and \code{HEAD} routes.
 }
 }
 \examples{

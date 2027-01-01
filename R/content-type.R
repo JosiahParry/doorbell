@@ -1,21 +1,20 @@
 #' Read and write other formats
 #'
 #' Use `register_content_type()` to convert bodies with a `Content-Type` to R
-#' objects, R objects to bodies, or both. doorbell calls your functions before its
-#' own ones for JSON, forms, text, and HTML.
+#' objects, R objects to bodies, or both. Your functions have priority over the
+#' ones for JSON, forms, text, and HTML.
 #'
-#' `deserialize` returns the `req$body` of a [request]. If it fails, doorbell sends
-#' a 400 response.
+#' The value of `deserialize` is the `req$body` of a [request]. If it fails, the
+#' client gets a 400 response.
 #'
-#' `serialize` returns the body of a [response()] with that `content_type`.
-#' doorbell doesn't call it for text and raw vectors, which are a body already.
+#' The value of `serialize` is the body of a [response()] with that
+#' `content_type`. It isn't used for text and raw vectors, which are sent as they
+#' are.
 #'
 #' @inheritParams route
 #' @param content_type Character vector. Types such as `"application/yaml"`.
-#' @param serialize Function. Receives an R object, and returns text or a raw
-#'   vector.
-#' @param deserialize Function. Receives the body as a raw vector, and returns
-#'   an R object.
+#' @param serialize Function of an R object. Return text or a raw vector.
+#' @param deserialize Function of the body, a raw vector. Return an R object.
 #' @return The router, with the type added.
 #' @examples
 #' router() |>

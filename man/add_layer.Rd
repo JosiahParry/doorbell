@@ -2,7 +2,7 @@
 % Please edit documentation in R/router.R
 \name{add_layer}
 \alias{add_layer}
-\title{Run a function before every route below}
+\title{Call a function before every route below}
 \usage{
 add_layer(router, layer)
 }
@@ -15,20 +15,20 @@ add_layer(router, layer)
 The router. The layer applies to what you add next.
 }
 \description{
-\code{add_layer()} runs \code{layer} before the handler of each route that you add after
-it. Routes above it stay as they are.
+Use \code{add_layer()} to call \code{layer} before the handler of each route that you add
+after it. Routes above it aren't affected.
 }
 \details{
-Layers run from top to bottom. The \code{layers} of a single \code{\link[=route]{route()}} run after them.
+Layers are called from top to bottom, and then the \code{layers} of a single \code{\link[=route]{route()}}.
 
 A layer also applies to what you add below it with \code{\link[=nest_router]{nest_router()}},
 \code{\link[=route_websocket]{route_websocket()}}, \code{\link[=route_fallback]{route_fallback()}}, \code{\link[=add_openapi]{add_openapi()}}, \code{\link[=add_mcp]{add_mcp()}} and
-\code{\link[=add_oidc]{add_oidc()}}. So write \code{add_oidc()} above a layer that sends visitors to the
-sign-in page. A layer you add to a nested router stays in that router.
+\code{\link[=add_oidc]{add_oidc()}}. So write \code{add_oidc()} above a layer that redirects visitors to the
+sign-in page. A layer that you add to a nested router applies only to that router.
 
-doorbell sends files and cached responses without calling R, so a layer can't
-protect them. Write \code{\link[=route_static]{route_static()}} and routes with a \code{cache} above
-\code{add_layer()}. Below it, they are an error.
+You can't protect files and cached responses with a layer, because they are sent
+without R. Write \code{\link[=route_static]{route_static()}} and routes with a \code{cache} above \code{add_layer()}.
+Below it, they are an error.
 }
 \examples{
 log_request <- function(req) message(req$method(), " ", req$path())

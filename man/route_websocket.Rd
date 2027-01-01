@@ -11,25 +11,25 @@ route_websocket(router, path, handler, origins = "*", layers = list())
 
 \item{path}{String. A path that starts with \code{/}.}
 
-\item{handler}{Function. Registers callbacks on \code{ws}.}
+\item{handler}{Function. Set callbacks on \code{ws} in it.}
 
 \item{origins}{Character vector. Sites whose pages may connect, such as
-\code{"https://example.com"}, or \code{"*"} for any. doorbell sends the others a 403
-response, and always accepts clients that aren't browsers.}
+\code{"https://example.com"}, or \code{"*"} for any. Pages on other sites get a 403
+response. Clients that aren't browsers are always accepted.}
 
-\item{layers}{List of functions that run before \code{handler}.}
+\item{layers}{List of functions to call before \code{handler}.}
 }
 \value{
 The router, with the route added.
 }
 \description{
-doorbell calls \code{handler} once per connection, with any of the arguments \code{ws}, a
-\link{WebSocket}, and those of a \code{\link[=route]{route()}} handler. \code{layers} run before the
-connection opens, and can reject it.
+\code{handler} is called once per connection, with any of the arguments \code{ws}, a
+\link{WebSocket}, and those of a \code{\link[=route]{route()}} handler. Use \code{layers} to reject a connection
+before it is opened.
 }
 \details{
-A page on any site can open a WebSocket to your server, and the browser sends
-your cookies with it. Set \code{origins} if you read a cookie in the handler.
+People can open a WebSocket to your server from a page on any site, and their
+cookies are sent with it. Set \code{origins} if you read a cookie in the handler.
 }
 \examples{
 router() |>

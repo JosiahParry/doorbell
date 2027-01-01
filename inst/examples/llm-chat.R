@@ -1,5 +1,5 @@
-# A chat with a language model. The answer streams to the browser as the model
-# writes it, each visitor has a conversation, and the key stays on the server.
+# A chat with a language model. Stream the answer to the browser, with a separate
+# conversation for each visitor, and keep the key on the server.
 #
 # Start llm-fake-model.R in one terminal, and this app in another:
 #

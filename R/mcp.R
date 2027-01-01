@@ -1,38 +1,37 @@
 #' Offer routes as tools for language models
 #'
-#' `add_mcp()` adds an endpoint for the Model Context Protocol (MCP). A client such
-#' as an AI assistant can list the tools of your app there, and call them.
+#' Use `add_mcp()` to add an endpoint for the Model Context Protocol (MCP). You can
+#' then list and call the tools of your app from a client such as an AI assistant.
 #'
 #' Write `@tool` in the comment above a [route()] to make it a tool. The other
-#' tags are the same as for [add_openapi()], which you can also use, but don't
-#' need:
+#' tags are the same as for [add_openapi()], which you don't need for this:
 #' * The name of the tool is the name of the handler. For a function without a
 #'   name, write one, as in `@tool find_car`.
-#' * The text is the description. A model reads it to decide when to call the tool.
+#' * The text is the description. Write in it when to use the tool.
 #' * `@param`, `@query` and `@body` are the arguments. Each field of a `@body` list is
 #'   one argument. Query parameters are optional, and so are the fields of a `PATCH`
 #'   route.
 #'
-#' For each call, doorbell runs the layers of the endpoint, then those of the route,
-#' then the handler. A layer from [add_layer()] that applies to both runs once. `req`
-#' has the path, query and body from the arguments, and the headers and cookies that
-#' the client sent to the endpoint. So a layer that checks a token also protects the
-#' tool.
+#' For each call, the layers of the endpoint are run first, then those of the route,
+#' then the handler. A layer from [add_layer()] that applies to both is run once.
+#' `req` has the path, query and body from the arguments, and the headers and cookies
+#' of the request to the endpoint. So a tool is protected by the layer that checks a
+#' token for its route.
 #'
-#' The client gets the text, JSON, or image that the route sends. For a status of 400
-#' or higher, it gets an error. It never sees the message of an R error, so use
-#' [abort_request()] to tell a model what to change.
+#' The result is the text, JSON, or image that you return, or an error for a status
+#' of 400 or higher. The message of an R error isn't sent, so use [abort_request()]
+#' to tell a model what to change.
 #'
-#' Event channels, [stream_request()] and WebSockets can't be tools, and a tool can't
-#' return a stream.
+#' Event channels, [stream_request()] and WebSockets can't be tools, and you can't
+#' return a stream from a tool.
 #'
 #' # Who can call the tools
 #'
-#' Anyone who can reach the endpoint can call a tool without layers. Use `layers` to
-#' check a token for the whole endpoint.
+#' Anyone who can connect to the endpoint can call a tool without layers. Use
+#' `layers` to check a token for the whole endpoint.
 #'
-#' Web pages can also send requests to `127.0.0.1`. The endpoint refuses requests
-#' from a browser, unless [allow_cors()] allows the site.
+#' Requests from a browser are refused, even to `127.0.0.1`, unless you allow the
+#' site with [allow_cors()].
 #'
 #' @inheritParams add_openapi
 #' @param title String. The name of the server.

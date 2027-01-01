@@ -320,16 +320,15 @@ longest_wait <- 0.1
 
 #' Process requests
 #'
-#' `service()` processes waiting requests and WebSocket messages, and runs
-#' [later::later()] callbacks. R does this by itself when the console is idle.
-#' Call `service()` when R is busy running your code.
+#' Call `service()` in long-running code to process waiting requests, WebSocket
+#' messages, and [later::later()] callbacks. You don't need it while the console is
+#' idle.
 #'
-#' `interrupt()` makes `service(0)`, [serve()] or [runServer()] return.
+#' Call `interrupt()` to return from `service(0)`, [serve()] or [runServer()].
 #'
-#' @param timeoutMs Number. Milliseconds to wait for a request. `0` or `Inf`
-#'   processes requests until you call `interrupt()`, and `NA` doesn't wait.
-#' @return `service()` returns `TRUE`, invisibly. `interrupt()` returns `NULL`,
-#'   invisibly.
+#' @param timeoutMs Number. Milliseconds to wait for a request. Use `0` or `Inf`
+#'   to process requests until you call `interrupt()`, and `NA` not to wait.
+#' @return `TRUE` for `service()`, and `NULL` for `interrupt()`, both invisibly.
 #' @examples
 #' server <- router() |>
 #'   route_get("/", "Hello") |>

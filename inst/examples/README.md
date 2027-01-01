@@ -1,7 +1,7 @@
 # Examples
 
 Each file is a complete app.
-Read the comment at the top of it for how to run it, what to try, and which packages to install.
+See the comment at the top for how to run it, what to try, and which packages to install.
 To run one:
 
 ```r

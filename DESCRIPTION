@@ -6,12 +6,12 @@ Authors@R: c(
     person("Posit, PBC", role = "cph",
            comment = "Tests and example site adapted from httpuv")
   )
-Description: Serves Hypertext Transfer Protocol (HTTP) requests and WebSocket
-    connections from 'R'. Threads written in 'Rust' match routes, serve files,
-    compress and cache responses, and deliver server-sent events, so 'R' runs
-    only application code. A pipeable router builds new applications, and
-    replacements for the functions in 'httpuv' run existing 'shiny',
-    'plumber2', 'fiery' and 'ambiorix' applications without changing them.
+Description: Serve Hypertext Transfer Protocol (HTTP) requests and WebSocket
+    connections from 'R'. Build an application with a pipeable router, or run
+    an existing 'shiny', 'plumber2', 'fiery' or 'ambiorix' application without
+    changing it. Routes, files, compression, caching, and server-sent events
+    are handled in 'Rust' threads, so that 'R' is used only for application
+    code.
 License: MIT + file LICENSE
 URL: https://josiahparry.github.io/doorbell/,
     https://github.com/JosiahParry/doorbell

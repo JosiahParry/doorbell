@@ -10,7 +10,7 @@ getRNGState()
 \code{NULL}, invisibly.
 }
 \description{
-Exists because 'httpuv' has a function with this name.
+For compatibility with 'httpuv'.
 }
 \examples{
 getRNGState()

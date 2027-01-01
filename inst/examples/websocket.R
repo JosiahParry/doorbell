@@ -1,4 +1,4 @@
-# Rooms over WebSockets. A message goes to everyone in the same room.
+# Rooms over WebSockets. Send a message to everyone in the same room.
 #
 #   Rscript -e 'source(system.file("examples/websocket.R", package = "doorbell"))'
 #

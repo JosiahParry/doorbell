@@ -7,31 +7,30 @@
 stream_events(setup)
 }
 \arguments{
-\item{setup}{Function. Receives the stream.}
+\item{setup}{Function of the stream.}
 }
 \value{
 A stream, for a \code{\link[=route]{route()}} handler to return.
 }
 \description{
-\code{stream_events()} sends events to one client. A browser reads them with
+Use \code{stream_events()} to send events to one client. Read them in a browser with
 \verb{new EventSource(url)}.
 }
 \details{
 \itemize{
-\item \code{stream$send(data, event = NULL, id = NULL, retry = NULL)} sends an event.
+\item \code{stream$send(data, event = NULL, id = NULL, retry = NULL)}: send an event.
 Text is sent as it is, tags as HTML, and other objects as JSON, as in
 \code{\link[=as_response]{as_response()}}.
-\item \code{stream$comment(text)} sends a line that clients ignore.
-\item \code{stream$close()} and \code{stream$on_close(callback)} do the same as in
-\code{\link[=stream_response]{stream_response()}}.
+\item \code{stream$comment(text)}: send a line that clients ignore.
+\item \code{stream$close()} and \code{stream$on_close(callback)}: see \code{\link[=stream_response]{stream_response()}}.
 }
 
 Write \code{setup} with \code{coro::async()} and call \code{await(stream$send(data))}, as in
-\code{\link[=stream_response]{stream_response()}}. It stops when the client leaves.
+\code{\link[=stream_response]{stream_response()}}. It is stopped when the client leaves.
 
-doorbell sends a comment every 15 seconds without an event, so that proxies
-don't close the connection. When a browser reconnects, the last \code{id} it got is
-in \code{req$header("last-event-id")}.
+A comment is sent after every 15 seconds without an event, so that proxies don't
+close the connection. After a browser reconnects, read the last \code{id} it got from
+\code{req$header("last-event-id")}.
 }
 \examples{
 \dontshow{if (rlang::is_installed("coro")) withAutoprint(\{ # examplesIf}

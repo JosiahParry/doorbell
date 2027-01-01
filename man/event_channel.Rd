@@ -8,23 +8,22 @@ event_channel(capacity = 256L)
 }
 \arguments{
 \item{capacity}{Integer. How many events a slow client may fall behind.
-If it is further behind, doorbell skips the oldest and sends the number of
+Clients that are further behind miss the oldest events, and get the number of
 missed events in a comment.}
 }
 \value{
 An event channel.
 }
 \description{
-Use an event channel as a \code{\link[=route]{route()}} handler. 'Rust' subscribes each client
-and delivers each event, so publishing costs R the same for one client or
-ten thousand.
+Use an event channel as a \code{\link[=route]{route()}} handler. Publish an event once to send it to
+every client, at the same cost in R for one client or ten thousand.
 }
 \details{
 \itemize{
-\item \code{channel$publish(data, event = NULL, id = NULL)} sends an event to every
-client and returns how many there are. It converts \code{data} as
-\code{\link[=stream_events]{stream_events()}} does.
-\item \code{channel$subscribers()} counts the clients.
+\item \code{channel$publish(data, event = NULL, id = NULL)}: send an event to every client.
+The value is the number of clients. \code{data} is converted as in
+\code{\link[=stream_events]{stream_events()}}.
+\item \code{channel$subscribers()}: count the clients.
 }
 }
 \examples{

@@ -40,13 +40,13 @@ curl localhost:8080/cars -H 'authorization: Bearer secret'
 
 ## Layers
 
-`layers` are functions that run in order before the handler.
+`layers` are functions to call in order before the handler.
+
 Return `NULL` from a layer to continue.
 Return a `response()`, or call `abort_request()`, to send that and skip the rest.
+Any other value is an error.
 
-Any other value is an error, so the request stops if you return the wrong thing from a check by mistake.
-
-In a layer, you can store a value in `req` for the next layers and the handler:
+Store a value in `req` for the next layers and the handler:
 
 ```r
 add_user <- function(req) {
@@ -61,12 +61,12 @@ admins_only <- function(req) {
 }
 ```
 
-End `add_user()` with `NULL`, because an assignment in R returns its value.
-You write `find_user()` yourself.
+End `add_user()` with `NULL`, because the value of an assignment in R is the assigned object.
+Write `find_user()` yourself.
 
 You can also use layers for WebSockets and [event channels](streams.html).
 
-To use the same layers on several routes, keep them in a list:
+Keep layers in a list to use them on several routes:
 
 ```r
 members <- list(log_request, check_token)
@@ -76,8 +76,7 @@ router() |>
   route_delete("/cars", \() NULL, layers = members)
 ```
 
-To check every route of a router, pass the layers to `nest_router()`.
-They run before each route's own layers:
+Pass layers to `nest_router()` to check every route of a router, before the route's own layers:
 
 ```r
 admin <- router() |>
@@ -88,18 +87,15 @@ router() |>
   nest_router("/admin", admin, layers = list(log_request, add_user))
 ```
 
-You can't use both `layers` and `cache` on a route, because doorbell sends a cached response without calling R.
-Layers don't run for files from `route_static()` either.
+You can't use `layers` with `cache` or `route_static()`.
 
 ## State
 
-Use `add_state()` to store values for the whole app: a connection, a model, a key.
-You get them as a list in the `state` argument of handlers and layers.
+Use `add_state()` to store values for the whole app, such as a connection, a model, or a key.
+Read them from the `state` argument of handlers and layers.
+Store values for one visitor in the [session](sessions.html).
 
-`state` is the same for every request, so store values for one visitor in the [session](sessions.html).
-
-In a small app, you can read a variable from the script instead.
-Use state when you write handlers in other files, or test with another database:
+Create the app in a function to test it with another database:
 
 ```r
 app_with <- function(db) {
@@ -109,7 +105,7 @@ app_with <- function(db) {
 }
 ```
 
-State doesn't change while the app runs.
+You can't change state while the app runs.
 For a value that changes, such as a counter, store an environment:
 
 ```r
@@ -134,9 +130,10 @@ curl localhost:8080/visits
 #> {"visits":2}
 ```
 
-The counter starts again when you restart R, and it is separate in each copy of the app, so store anything important in a database.
+The counter is reset when you restart R, and is separate in each copy of the app.
+Store anything important in a database.
 
 ## Requests from other sites
 
-A browser blocks a page on one site from reading responses of another.
-Use `allow_cors("https://example.com")` to let pages on that site call your API, on every route of the app.
+Use `allow_cors("https://example.com")` to let pages on that site call your API.
+Otherwise, scripts on other sites can't read your responses.

@@ -50,12 +50,11 @@ curl localhost:8080/sum -H 'content-type: application/json' -d '{"values": [1, 2
 #> {"total":6}
 ```
 
-In plumber, you write comments above your functions.
-With doorbell, you pipe functions together and start the API with `Rscript app.R`.
+Pipe functions together instead of writing comments above them, and start the API with `Rscript app.R`.
 
 ## plumber2
 
-In plumber2 you can also use functions, so the code is closer:
+You can also pipe functions together in plumber2:
 
 <div class="compare">
 
@@ -84,7 +83,7 @@ router() |>
 </div>
 
 You can keep a plumber2 API and [run it on doorbell](other-frameworks.html) with one line.
-There is no such function for plumber, the older package.
+You can't do this with plumber, the older package.
 
 ## Find the function
 
@@ -107,21 +106,21 @@ There is no such function for plumber, the older package.
 
 ## What works differently
 
-- Write handlers with one argument, `req`, instead of an argument for each parameter.
-  Read `id` from `req$params$id`, because `serve()` stops with an error for an argument `id`.
-- Parameters are always strings, because there are no path types such as `<id:int>`.
+- Write handlers with one argument, `req`.
+  Read `id` from `req$params$id`, because an argument `id` is an error.
+- Parameters are always strings, and there are no path types such as `<id:int>`.
   Convert values with `as.integer()` and check the result.
-- In plumber, `list(a = 1L)` is sent as `{"a":[1]}`, and in doorbell as `{"a":1}`.
+- In JSON, `list(a = 1L)` is `{"a":1}`, not `{"a":[1]}`.
   Use `I(1L)` for an array.
-- In plumber, the number `1` is sent as `1`, and in doorbell as `1.0`.
+- In JSON, the number `1` is `1.0`, not `1`.
   Use `1L` for a whole number.
-- In plumber, the row names of a data frame are sent as `_row`, and in doorbell they aren't sent.
-  Add a column for them if you want to send them.
-- In plumber, a filter runs for every request, and you call `forward()` to continue.
-  In doorbell, you write a layer and return `NULL` to continue, or a `response()` to stop the request.
-  To use a layer on several routes, put them in a router and pass it to `nest_router()`.
-- If a handler fails, doorbell sends a plain 500 response.
-  You can read the error message only in the R console.
+- Row names of a data frame aren't in the JSON, so there is no `_row`.
+  Add a column to send them.
+- Write a layer instead of a filter.
+  Return `NULL` to continue, without `forward()`, or a `response()` to stop the request.
+  To use a layer on several routes, put them in a router and pass both to `nest_router()`.
+- If a handler fails, clients get a plain 500 response.
+  Read the error message in the R console.
 
 ## A filter as a layer
 

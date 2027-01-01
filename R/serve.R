@@ -1,19 +1,20 @@
 #' Start a server
 #'
-#' `serve()` prints the routes and the address, then serves until you press Ctrl-C.
+#' Call `serve()` to print the routes and the address, and serve the app until you
+#' press Ctrl-C.
 #'
 #' @param router A [router()].
 #' @param host String. Address to listen on. Use `"127.0.0.1"` for connections from
 #'   this computer only, and `"0.0.0.0"` for connections from any.
 #' @param port Integer. Port to listen on, or `0` for any free port.
-#' @param block Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
-#'   returns at once, and the server responds to requests whenever R is idle.
+#' @param block Bool. Keep serving until you interrupt R? If `FALSE`, you can use the
+#'   console, and requests are handled whenever R is idle.
 #' @param open Bool. Open the app in a browser?
 #' @return The server, invisibly. It has these methods:
 #' * `$url()`: the address to open
 #' * `$getPort()`: the port
 #' * `$isRunning()`: `TRUE` until you stop it
-#' * `$stop()`: stop the server and close its connections
+#' * `$stop()`: stop the server and close its connections.
 #' @seealso [stopAllServers()]
 #' @examplesIf rlang::is_installed("curl")
 #' server <- router() |>

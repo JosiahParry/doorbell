@@ -12,7 +12,7 @@ stream_response(
 )
 }
 \arguments{
-\item{setup}{Function. Receives the stream.}
+\item{setup}{Function of the stream.}
 
 \item{content_type}{String. The \code{Content-Type}, or \code{NULL} to choose it from
 the body, or from the extension of a file.}
@@ -25,37 +25,36 @@ the body, or from the extension of a file.}
 A stream, for a \code{\link[=route]{route()}} handler to return.
 }
 \description{
-\code{stream_response()} sends the status and headers, then calls \code{setup(stream)}
-to send the body in chunks. Use it for large exports, newline-delimited
-JSON or Arrow data.
+Use \code{stream_response()} to send the body in chunks, for large exports,
+newline-delimited JSON or Arrow data. \code{setup(stream)} is called after the status
+and headers are sent.
 }
 \details{
 \itemize{
-\item \code{stream$send_chunks(next_chunk)} calls \code{next_chunk()} and sends what it
-returns, until that is \code{NULL} or empty. Then it ends the response.
-\item \code{stream$send(data)} sends one chunk.
-\item \code{stream$close()} ends the response.
-\item \code{stream$on_close(callback)} runs a function after you or the client
-close the stream.
+\item \code{stream$send_chunks(next_chunk)}: call \code{next_chunk()} and send its value, until
+that is \code{NULL} or empty. Then end the response.
+\item \code{stream$send(data)}: send one chunk.
+\item \code{stream$close()}: end the response.
+\item \code{stream$on_close(callback)}: call a function after you or the client close the
+stream.
 }
 
 A chunk is a raw or character vector, which is sent as it is, or any other
 object, which is sent as a line of JSON.
 
-Use \code{send_chunks()} for files and rows. If 2 MB wait for a slow client, it
-pauses, and R can handle other requests. It stops when the client leaves.
+Use \code{send_chunks()} for files and rows. It is paused while 2 MB wait for a slow
+client, so that R is free for other requests, and stopped when the client leaves.
 
 Use \code{send()} if you wait for something else between chunks, such as a language
 model. Write \code{setup} with \code{coro::async()} and call \code{await(stream$send(data))},
-which also pauses for a slow client. If the client leaves, \code{setup} stops, and
-its \code{on.exit()} code runs. The stream closes when \code{setup} is done. R needs about
-0.2 ms for each \code{await()}.
+which is also paused for a slow client. Return from \code{setup} to close the stream.
+If the client leaves, \code{setup} is stopped, and its \code{on.exit()} code is run. Each
+\code{await()} costs about 0.2 ms.
 
-Without \code{await()}, \code{send()} returns at once, and all unsent data stays in memory.
-In a plain function, call \code{stream$close()} after the last \code{send()}, or the
-request never ends.
+Without \code{await()}, all unsent data is kept in memory. In a plain function, call
+\code{stream$close()} after the last \code{send()}, or the request never ends.
 
-doorbell doesn't compress or cache streams.
+Streams aren't compressed or cached.
 }
 \examples{
 send_rows <- function(stream) {

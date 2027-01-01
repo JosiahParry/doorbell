@@ -1,9 +1,9 @@
-# API keys. You see a key once, and only its hash is stored, so nobody can read
-# the keys from the database.
+# API keys. You see a key once. Only its hash is stored, so nobody can read the
+# keys from the database.
 #
 #   Rscript -e 'source(system.file("examples/api-keys.R", package = "doorbell"))'
 #
-# The app prints a key for Ann when it starts. Use it here:
+# You get a key for Ann in the console when you start the app. Use it here:
 #
 #   curl -i localhost:8080/me
 #   curl -i localhost:8080/me -H 'authorization: Bearer key_...'

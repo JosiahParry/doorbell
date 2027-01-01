@@ -16,26 +16,25 @@ register_content_type(
 
 \item{content_type}{Character vector. Types such as \code{"application/yaml"}.}
 
-\item{serialize}{Function. Receives an R object, and returns text or a raw
-vector.}
+\item{serialize}{Function of an R object. Return text or a raw vector.}
 
-\item{deserialize}{Function. Receives the body as a raw vector, and returns
-an R object.}
+\item{deserialize}{Function of the body, a raw vector. Return an R object.}
 }
 \value{
 The router, with the type added.
 }
 \description{
 Use \code{register_content_type()} to convert bodies with a \code{Content-Type} to R
-objects, R objects to bodies, or both. doorbell calls your functions before its
-own ones for JSON, forms, text, and HTML.
+objects, R objects to bodies, or both. Your functions have priority over the
+ones for JSON, forms, text, and HTML.
 }
 \details{
-\code{deserialize} returns the \code{req$body} of a \link{request}. If it fails, doorbell sends
-a 400 response.
+The value of \code{deserialize} is the \code{req$body} of a \link{request}. If it fails, the
+client gets a 400 response.
 
-\code{serialize} returns the body of a \code{\link[=response]{response()}} with that \code{content_type}.
-doorbell doesn't call it for text and raw vectors, which are a body already.
+The value of \code{serialize} is the body of a \code{\link[=response]{response()}} with that
+\code{content_type}. It isn't used for text and raw vectors, which are sent as they
+are.
 }
 \examples{
 router() |>

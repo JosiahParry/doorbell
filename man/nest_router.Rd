@@ -13,21 +13,21 @@ nest_router(router, path, other, layers = list())
 
 \item{other}{A \code{\link[=router]{router()}}.}
 
-\item{layers}{List of functions that run before every route in \code{other}, and
-before the route's own layers. A route with a \code{cache} and a directory of
-files can't have layers, so add those to \code{router}.}
+\item{layers}{List of functions to call before every route in \code{other}, and
+before the route's own layers. You can't use layers for a route with a \code{cache}
+or a directory of files, so add those to \code{router}.}
 }
 \value{
 The router, with the routes added.
 }
 \description{
-\code{nest_router()} adds every route in \code{other} to \code{router}, with \code{path} in
+Use \code{nest_router()} to add every route in \code{other} to \code{router}, with \code{path} in
 front.
 }
 \details{
-The layers, state and error handler of \code{other} apply to its routes, and so do
-those of \code{router}. If both routers have a value with the same name, handlers in
-\code{other} get the one from \code{other}.
+The layers, state and error handler of both routers apply to the routes in
+\code{other}. If both routers have a value with the same name, handlers in \code{other} get
+the one from \code{other}.
 }
 \examples{
 users <- router() |>

@@ -28,13 +28,13 @@ a promise of one.}
 
 \item{name}{String. Name of the header or cookie.}
 
-\item{value}{String. Its value. doorbell percent-encodes cookie values, and
-\code{req$cookies()} decodes them.}
+\item{value}{String. Its value. Cookie values are percent-encoded, and decoded in
+\code{req$cookies()}.}
 
-\item{max_age}{Number. How many seconds until the cookie expires, or \code{NULL} to
-delete it when someone closes the browser.}
+\item{max_age}{Number. Seconds to keep the cookie, or \code{NULL} to keep it until
+the browser is closed.}
 
-\item{path, domain}{String. Where the browser sends the cookie.}
+\item{path, domain}{String. Where the cookie is sent.}
 
 \item{secure}{Bool. Send the cookie over HTTPS only?}
 
@@ -46,8 +46,8 @@ delete it when someone closes the browser.}
 The response, or a promise if \code{response} is a promise.
 }
 \description{
-\code{set_header()} replaces a header. \code{set_cookie()} adds a cookie, and
-\code{delete_cookie()} deletes one.
+Use \code{set_header()} to replace a header, \code{set_cookie()} to add a cookie, and
+\code{delete_cookie()} to delete one.
 }
 \examples{
 response("hello") |>

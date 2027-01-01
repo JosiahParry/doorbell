@@ -25,7 +25,7 @@ add_openapi(
 
 \item{page}{String. Where to serve the page, or \code{NULL} for no page.}
 
-\item{layers}{List of functions that run before both, such as a check that
+\item{layers}{List of functions to call before both, such as a check that
 somebody is signed in.}
 
 \item{...}{Other fields of the document, such as \code{servers}.}
@@ -34,10 +34,9 @@ somebody is signed in.}
 The router.
 }
 \description{
-\code{add_openapi()} serves an OpenAPI 3.1 document that describes the routes, and
-a page to read it, made with \href{https://scalar.com}{Scalar}. doorbell writes
-both when the server starts, so they include routes you add later and never
-call R.
+Use \code{add_openapi()} to serve an OpenAPI 3.1 document of the routes, and a page to
+read it, made with \href{https://scalar.com}{Scalar}. Routes that you add later are
+included.
 }
 \details{
 The document contains the method, the path and the path parameters of every
@@ -46,17 +45,16 @@ tasks". Files, WebSockets and \code{\link[=route_fallback]{route_fallback()}} ar
 \code{docs = FALSE} to leave out a route.
 }
 \section{Comments}{
-Write a comment that starts with \verb{#'} directly above a route to describe it. The
-first paragraph is the summary, and the rest is the description, in Markdown.
-Then come the tags:
+Write a comment that starts with \verb{#'} directly above a route to describe it.
+Write the summary in the first paragraph, then the description, in Markdown, then
+the tags:
 \itemize{
 \item \verb{@param id 1L}: a path parameter
 \item \verb{@query n 10L}: a query parameter
-\item \verb{@body list(name = "Ann")}: an example of \code{req$body}, which the client sends
+\item \verb{@body list(name = "Ann")}: an example of \code{req$body}
 \item \verb{@returns mtcars}: an example of what the handler returns. The status is 200,
 unless you write another one, as in \verb{@returns 201 mtcars}.
-\item \verb{@error 404 "No such car"}: an error status, and an example of what the client
-gets
+\item \verb{@error 404 "No such car"}: an error status, and an example of the response
 \item \verb{@tag name}: the group to show the route in. By default, this is the path from
 \code{\link[=nest_router]{nest_router()}}.
 \item \verb{@deprecated}, and other fields of an OpenAPI operation, such as
@@ -64,25 +62,26 @@ gets
 \item \verb{@tool}: a tool for language models. See \code{\link[=add_mcp]{add_mcp()}}.
 }
 
-Each value is an example in R code, which also sets the type: \code{1L} is an integer,
-\code{1} is a number, and a data frame is an array of objects. Text after \verb{#}
-describes it. doorbell doesn't check requests or responses against the comment.
+Write each value as an example in R code. The type is that of the example: \code{1L} is
+an integer, \code{1} is a number, and a data frame is an array of objects. Describe the
+value after \verb{#}. Requests and responses aren't checked against the comment.
 
 Lists and data frames are JSON, and strings are plain text. For another content
 type, use \verb{@body("text/csv")}, \verb{@returns("image/png")} or
 \verb{@error("text/html") 404}. The example is optional there. To document several types
 for one status, write a line for each.
 
-doorbell reads the comments from your file when the server starts. That works for
-\code{Rscript}, \code{\link[=source]{source()}} and \code{\link[=launch_server]{launch_server()}}. If you paste a route into the
-console, you may get a warning that doorbell ignores its comment.
+The comments are read from your file when you start the server with \code{Rscript},
+\code{\link[=source]{source()}} or \code{\link[=launch_server]{launch_server()}}. Comments on routes that you paste into the
+console are ignored, with a warning if possible.
 
 In a package, write \verb{#*} instead of \verb{#'}, which 'roxygen2' reads, and add
 \code{KeepSource: yes} to \code{DESCRIPTION}.
 }
 
 \section{The page}{
-The page loads Scalar from the internet. The document doesn't.
+You need an internet connection to load Scalar on the page, but not for the
+document.
 }
 
 \examples{

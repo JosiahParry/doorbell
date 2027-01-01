@@ -16,26 +16,26 @@ mask_shiny(cache_page = NULL)
 mask_ambiorix()
 }
 \arguments{
-\item{cache_page}{Number. Seconds to cache the page 'shiny' builds from \code{ui},
-or \code{NULL}. Leave it \code{NULL} if \code{ui} is a function that reads the request.}
+\item{cache_page}{Number. Seconds to cache the page from \code{ui}, or \code{NULL}. Leave
+it \code{NULL} if \code{ui} is a function and you read the request in it.}
 }
 \value{
 The names of the replaced functions, invisibly.
 }
 \description{
-Call one of these before you start an app, and doorbell serves the app
-instead of 'httpuv'. You don't have to change the app.
+Call one of these before you start an app, to serve it with doorbell instead of
+'httpuv'. You don't have to change the app.
 }
 \details{
-\code{mask_plumber2()} is also for 'fiery', which 'plumber2' runs on.
-\code{mask_ambiorix()} changes 'httpuv' for every package in the session.
+\code{mask_plumber2()} is also for 'fiery', which 'plumber2' runs on. With
+\code{mask_ambiorix()}, 'httpuv' is changed for every package in the session.
 }
 \section{Differences from 'httpuv'}{
 \itemize{
-\item doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
-backslash in the path.
-\item Static files support range requests.
-\item The Rook environment has one more field, \code{doorbell.request}.
+\item Malformed requests that 'httpuv' accepts are rejected, such as a raw backslash
+in the path.
+\item Range requests work for static files.
+\item There is one more field in the Rook environment, \code{doorbell.request}.
 }
 }
 

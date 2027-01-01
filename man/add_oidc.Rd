@@ -18,15 +18,15 @@ add_oidc(
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
 
-\item{issuer}{String. The provider's URL. doorbell reads the provider's
-settings from \code{{issuer}/.well-known/openid-configuration} right away.}
+\item{issuer}{String. The provider's URL. The settings are read from
+\code{{issuer}/.well-known/openid-configuration} right away.}
 
-\item{client_id}{String. The id that the provider gave your app.}
+\item{client_id}{String. The id of your app at the provider.}
 
 \item{app_url}{String. The URL of your app, as visitors see it.}
 
-\item{client_secret}{String. The secret that the provider gave your app, if
-any. Read it from an environment variable.}
+\item{client_secret}{String. The secret of your app at the provider, if any.
+Read it from an environment variable.}
 
 \item{scopes}{Character vector. What to ask the provider for.}
 
@@ -36,24 +36,25 @@ any. Read it from an environment variable.}
 The router.
 }
 \description{
-\code{add_oidc()} signs people in with an identity provider, such as Keycloak,
-Google, or Okta. It adds three routes:
+Use \code{add_oidc()} to sign people in with an identity provider, such as Keycloak,
+Google, or Okta. You get three routes:
 }
 \details{
 \itemize{
-\item \verb{GET /sign-in} sends the visitor to the provider.
-\item \code{GET /callback} is where the provider sends the visitor back.
-\item \code{POST /sign-out} ends the session here and at the provider.
+\item \verb{GET /sign-in}: go to the provider.
+\item \code{GET /callback}: come back from the provider.
+\item \code{POST /sign-out}: end the session here and at the provider.
 }
 
 \code{req$session$user} is then a list of claims about the person, such as \code{sub},
 \code{name}, \code{email}, and \code{picture}, or \code{NULL} for a visitor who hasn't signed in.
 \code{sub} is the provider's id for the person, and never changes.
 
-\code{add_oidc()} uses the authorization code flow with PKCE, and checks the
-provider's signature on every ID token. Requests to the provider don't block R.
 Install the \code{httr2} and \code{jose} packages, and call \code{\link[=add_sessions]{add_sessions()}} on the same
 router.
+
+The authorization code flow with PKCE is used, and the signature on every ID
+token is checked. R isn't blocked during requests to the provider.
 
 The claims and the ID token are stored in the session cookie. Ask for fewer
 \code{scopes} if they are too large.

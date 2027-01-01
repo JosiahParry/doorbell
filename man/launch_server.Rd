@@ -2,7 +2,7 @@
 % Please edit documentation in R/launch.R
 \name{launch_server}
 \alias{launch_server}
-\title{Start the app that a \verb{_server.yml} file describes}
+\title{Start an app from a \verb{_server.yml} file}
 \usage{
 launch_server(settings, host = NULL, port = NULL, ...)
 }
@@ -18,7 +18,8 @@ launch_server(settings, host = NULL, port = NULL, ...)
 \code{NULL}, invisibly, after the server stops.
 }
 \description{
-Hosting platforms that support \verb{_server.yml} call \code{launch_server()} for you.
+You don't have to call \code{launch_server()} on a hosting platform that supports
+\verb{_server.yml}.
 }
 \details{
 \if{html}{\out{<div class="sourceCode yaml">}}\preformatted{engine: doorbell
@@ -29,6 +30,6 @@ options:
 }\if{html}{\out{</div>}}
 
 \code{constructor} is an R file next to \verb{_server.yml} that ends with a \code{\link[=router]{router()}}
-or a call to \code{\link[=serve]{serve()}}. Its paths start from that folder. \code{options} are
+or a call to \code{\link[=serve]{serve()}}. Write its paths relative to that folder. \code{options} are
 optional, and replace the arguments of \code{\link[=serve]{serve()}}.
 }

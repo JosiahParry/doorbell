@@ -2,7 +2,7 @@
 % Please edit documentation in R/router.R
 \name{route_fallback}
 \alias{route_fallback}
-\title{Answer requests that match no route}
+\title{Respond to requests that match no route}
 \usage{
 route_fallback(router, handler)
 }
@@ -15,7 +15,7 @@ route_fallback(router, handler)
 The router, with the handler added.
 }
 \description{
-Without \code{route_fallback()}, 'Rust' sends a plain 404 response.
+Without \code{route_fallback()}, clients get a plain 404 response.
 }
 \examples{
 router() |>

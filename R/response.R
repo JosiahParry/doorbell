@@ -1,27 +1,27 @@
 #' Build a response
 #'
-#' A handler can return a value, and doorbell converts it with [as_response()].
-#' Use `response()` to choose the status, the headers, or the format.
+#' Use `response()` to choose the status, the headers, or the format. Any other value
+#' that you return from a handler is converted with [as_response()].
 #'
-#' * `response()` sends any object
-#' * `response_file()` sends a file without reading it into R
-#' * `redirect()` sends the client to another URL
+#' * `response()`: send any object.
+#' * `response_file()`: send a file without reading it into R.
+#' * `redirect()`: send the client to another URL.
 #'
 #' @section The content type:
-#' Without a `content_type`, doorbell chooses it from the body: text is
-#' `text/plain`, 'htmltools' tags are `text/html`, a raw vector is
-#' `application/octet-stream`, and any other object is `application/json`.
+#' Without a `content_type`, text is `text/plain`, 'htmltools' tags are `text/html`,
+#' a raw vector is `application/octet-stream`, and any other object is
+#' `application/json`.
 #'
-#' With a `content_type`, doorbell writes the body in that format: JSON, HTML,
-#' or one you added with [register_content_type()]. It sends text and raw
-#' vectors as they are, so you can also write the body yourself.
+#' With a `content_type`, the body is converted to that format: JSON, HTML, or one
+#' you added with [register_content_type()]. Text and raw vectors are sent as they
+#' are, so you can also write the body yourself.
 #'
 #' In JSON, a vector of length one is a single value, unless you wrap it in
-#' [base::I()]. `1L` is written as `1`, and `1` as `1.0`. Row names of a data frame
-#' aren't included.
+#' [base::I()]. `1L` is `1`, and `1` is `1.0`. Row names of a data frame aren't
+#' included.
 #'
-#' @param body Any object, or `NULL` for no body. doorbell joins the elements of
-#'   a character vector with newlines.
+#' @param body Any object, or `NULL` for no body. Each element of a character
+#'   vector is one line.
 #' @param status Integer. The HTTP status code.
 #' @param headers Named list. Response headers.
 #' @param content_type String. The `Content-Type`, or `NULL` to choose it from
@@ -161,7 +161,7 @@ check_status <- function(status, call = caller_env()) {
 
 #' @rdname response
 #' @param path String. The file to send.
-#' @param download String. Ask the browser to save the file under this name.
+#' @param download String. The name to save the file under in the browser.
 #' @export
 response_file <- function(
   path,
@@ -209,8 +209,8 @@ redirect <- function(url, status = 302L, headers = list()) {
 
 #' Convert a value to a response
 #'
-#' doorbell calls `as_response()` on the value a [route()] handler returns.
-#' Write a method to return your own classes from handlers.
+#' `as_response()` is called on the value you return from a [route()] handler. Write
+#' a method to return your own classes from handlers.
 #'
 #' @param x Object to convert. Text and raw vectors are sent as they are, `NULL`
 #'   as an empty 204 response, 'htmltools' tags as HTML, and other lists and
@@ -283,14 +283,14 @@ print.doorbell_response <- function(x, ...) {
 
 #' Add headers and cookies
 #'
-#' `set_header()` replaces a header. `set_cookie()` adds a cookie, and
-#' `delete_cookie()` deletes one.
+#' Use `set_header()` to replace a header, `set_cookie()` to add a cookie, and
+#' `delete_cookie()` to delete one.
 #'
 #' @param response A [response()] object, any value [as_response()] converts, or
 #'   a promise of one.
 #' @param name String. Name of the header or cookie.
-#' @param value String. Its value. doorbell percent-encodes cookie values, and
-#'   `req$cookies()` decodes them.
+#' @param value String. Its value. Cookie values are percent-encoded, and decoded in
+#'   `req$cookies()`.
 #' @return The response, or a promise if `response` is a promise.
 #' @examples
 #' response("hello") |>
@@ -308,9 +308,9 @@ set_header <- function(response, name, value) {
 }
 
 #' @rdname set_header
-#' @param max_age Number. How many seconds until the cookie expires, or `NULL` to
-#'   delete it when someone closes the browser.
-#' @param path,domain String. Where the browser sends the cookie.
+#' @param max_age Number. Seconds to keep the cookie, or `NULL` to keep it until
+#'   the browser is closed.
+#' @param path,domain String. Where the cookie is sent.
 #' @param secure Bool. Send the cookie over HTTPS only?
 #' @param http_only Bool. Hide the cookie from scripts in the page?
 #' @param same_site String. `"Lax"`, `"Strict"` or `"None"`.

@@ -52,16 +52,13 @@ You see the order in both windows.
 | receive a large upload | `stream_request()` |
 | receive messages from the client too | [WebSockets](websockets.html) |
 
-Prefer events over WebSockets if only the server sends.
-A browser reconnects by itself, and the client can still send with ordinary requests.
+If only the server sends, use events instead of WebSockets.
+You don't have to write code to reconnect, and clients can still send ordinary requests.
 
 ## Event channels
 
 Pass the channel to a route instead of a function.
-`publish()` sends an event to every client.
-R does that work once, even for ten thousand clients, and Rust sends the copies.
-
-You can publish from anywhere in the app: a handler, a timer, or the console.
+Call `publish()` in a handler, a timer, or the console to send an event to every client:
 
 ```r
 publish_time <- function() {
@@ -71,15 +68,15 @@ publish_time <- function() {
 publish_time()
 ```
 
-If a client is more than 256 events behind, doorbell skips the oldest ones for it.
+Clients that are more than 256 events behind miss the oldest ones.
 Change that number with `event_channel(capacity = 1000)`.
 
-Old events aren't stored.
-Clients get only what you publish after they connect, so load the current values with an ordinary request first.
+Clients get only what you publish after they connect.
+Load the current values with an ordinary request first.
 
 ## Events for one client
 
-Pass an async function to `stream_events()`, and send events to one client with its argument `stream`:
+Pass an async function to `stream_events()`, and send events with its argument `stream`:
 
 ```r
 show_progress <- function() {
@@ -109,17 +106,17 @@ curl -N localhost:8080/progress
 #>
 ```
 
-The sleep stands in for your own work.
-Never call `Sys.sleep()` in a stream, because R can't do anything else in that time.
+Replace the sleep with your own work.
+Never call `Sys.sleep()` in a stream, because it blocks R.
 
-The response ends when the function is done.
-If the client leaves first, `await(stream$send())` fails and the function stops.
-Use `on.exit()` in it to close files or connections.
+Return from the function to end the response.
+If the client leaves first, `await(stream$send())` is an error and the function is stopped.
+Use `on.exit()` to close files or connections.
 
 ## Large responses
 
-Use `stream_response()` to send a response in parts, so that you never have all of it in memory.
-Give `stream$send_chunks()` a function that returns the next part, and `NULL` after the last one:
+Use `stream_response()` to send a response in parts, without having all of it in memory.
+Pass `stream$send_chunks()` a function that returns the next part, and `NULL` after the last one:
 
 ```r
 export_rows <- function() {
@@ -144,11 +141,10 @@ curl -s localhost:8080/rows | wc -l | tr -d ' '
 #> 100000
 ```
 
-Raw vectors and text are sent as they are, and any other object as a line of JSON.
+Return text or a raw vector to send it as it is, and any other object to send a line of JSON.
 
-R can often produce data faster than a client can download it.
-If 2 MB wait for the client, `send_chunks()` pauses until there is room, and R handles other requests.
-It stops if the client leaves.
+While 2 MB wait for a slow client, `send_chunks()` is paused and R is free for other requests.
+If the client leaves, it is stopped.
 
 To send a file, read it in chunks of about 1 MB, and close it in `stream$on_close()`:
 
@@ -162,12 +158,12 @@ send_file <- function() {
 }
 ```
 
-If the file doesn't change, use [`route_static()`](static-files.html) instead, because it never calls R.
+For a file that doesn't change, use [`route_static()`](static-files.html) instead.
 
 ## Results as they are ready
 
-If each part of the response comes from slow work, write an async function and send each part with `await(stream$send())`.
-Here, another R process fits three models, and the client gets each result as soon as it is ready:
+If each part needs slow work, write an async function and send each part with `await(stream$send())`.
+Here, you fit three models in another R process, and send each result as soon as it is ready:
 
 ```r
 library(mirai)
@@ -205,28 +201,22 @@ curl -N localhost:8080/models
 #> {"cylinders":8,"slope":-2.19}
 ```
 
-Each `await()` pauses the function, and R handles other requests until it continues:
+R is free for other requests during each `await()`.
+Always write `await()` in front of `stream$send()`, or all the data for a slow client is kept in memory.
 
-- `await(mirai())` waits for the result.
-- `await(stream$send())` continues at once, unless 2 MB wait for a slow client.
-
-The response ends when the function is done, so you don't have to call `stream$close()`.
-If the client leaves, `await(stream$send())` fails and the function stops.
-Put your clean-up in `on.exit()`, which runs in both cases.
-
-Always write `await()` in front of `stream$send()`.
-Without it, the function doesn't pause for a slow client, and all the data waits in memory.
+Return from the function to end the response.
+Put your clean-up in `on.exit()`, which also runs if the client leaves.
 
 | The next part | Use |
 | --- | --- |
-| is there when you ask for it, as in a file or a query | `stream$send_chunks()` |
+| is ready when you ask for it, as in a file or a query | `stream$send_chunks()` |
 | needs a promise, as from `mirai()`, httr2 or a language model | `await(stream$send())` |
 
-For files and rows, `send_chunks()` is much faster, because R needs about 0.2 ms for each `await()`.
+Use `send_chunks()` for files and rows, because each `await()` costs about 0.2 ms.
 
 ## Large uploads
 
-By default, doorbell reads the whole body before it calls the handler, and an upload of 1 GB needs more than 1 GB of memory.
+By default, the whole body is in memory before your handler is called.
 Wrap the handler in `stream_request()` to read the body in chunks of at most 1 MB instead:
 
 ```r
@@ -256,17 +246,15 @@ curl -T numbers.bin localhost:8080/upload
 #> Received
 ```
 
-`stream$next_chunk()` returns a promise, and its value is `NULL` after the last chunk.
-R can send other responses while it waits for a chunk.
-To show the progress in a browser, publish it on an [event channel](#event-channels) instead of printing it.
+Call `stream$next_chunk()` to get a promise of the next chunk, or of `NULL` after the last one.
+To show the progress in a browser, publish it on an [event channel](#event-channels).
 
-If the client leaves in the middle of an upload, `next_chunk()` fails and the handler stops with an error.
-The file then has only the first part of the upload, so delete it or write to a temporary file first.
+If the client leaves during an upload, `next_chunk()` is an error and the file is incomplete.
+Delete it, or write to a temporary file first.
 
-Layers run before the body arrives.
-Check a token or the `Content-Length` header there to reject an upload early.
+Use a layer to check a token or the `Content-Length` header before the body is read.
 
-In a form upload, the file and the other fields are in one body, and you would have to separate them yourself.
+In a form upload, the file and the other fields are in one body, and you have to separate them yourself.
 To send only the file, use JavaScript:
 
 ```js

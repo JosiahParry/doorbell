@@ -5,7 +5,7 @@
 \title{Requests}
 \description{
 Write a \code{\link[=route]{route()}} handler or layer with the argument \code{req} to read the request.
-doorbell decodes each part only when you read it.
+Each part is decoded only when you read it.
 }
 \details{
 \itemize{
@@ -38,14 +38,14 @@ a data frame. \code{$} fails on a vector, so check \code{is.list(req$body)} firs
 longer vector. A file is a list of \code{name}, \code{type} and \code{content}, a raw
 vector. A field with several files is a list of those.
 \item text: a string
-\item a type from \code{\link[=register_content_type]{register_content_type()}}: what your function returns
+\item a type from \code{\link[=register_content_type]{register_content_type()}}: the value of your function
 \item anything else: a raw vector
 }
 
 To read a large body in chunks instead, use \code{\link[=stream_request]{stream_request()}}.
 
-For an empty body, \code{req$body} is \code{NULL}. For a body that isn't valid for its
-\code{Content-Type}, and for JSON with more than 500 levels, doorbell sends a 400
+For an empty body, \code{req$body} is \code{NULL}. If you read a body that isn't valid for
+its \code{Content-Type}, or JSON with more than 500 levels, the client gets a 400
 response.
 }
 

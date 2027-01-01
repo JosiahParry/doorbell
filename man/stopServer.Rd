@@ -19,12 +19,12 @@ listServers()
 \item{server}{A server from \code{\link[=startServer]{startServer()}} or \code{\link[=serve]{serve()}}.}
 }
 \value{
-\code{listServers()} returns a list of running servers. The others return
-\code{NULL}, invisibly.
+A list of running servers for \code{listServers()}, and \code{NULL}, invisibly, for
+the others.
 }
 \description{
-\code{stopServer()} closes a server and its connections. \code{stopAllServers()} closes
-every server, and \code{listServers()} lists them.
+Use \code{stopServer()} to close a server and its connections, \code{stopAllServers()} to
+close every server, and \code{listServers()} to list them.
 }
 \examples{
 server <- router() |> serve(port = 0, block = FALSE)

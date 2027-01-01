@@ -3,7 +3,7 @@ title: Test an app
 description: Test handlers as functions, then test the whole app with real requests.
 ---
 
-Put the app in a function, so that a test can make one without starting a server:
+Create the app in a function, so that you can test it without `serve()`:
 
 ```r
 library(doorbell)
@@ -21,12 +21,11 @@ make_app <- function() {
 }
 ```
 
-The last line of `app.R` is then `serve(make_app(), port = 8080)`.
+End `app.R` with `serve(make_app(), port = 8080)`.
 
 ## Test a handler
 
-A handler is an ordinary function.
-Call it with a list of the parts of `req` that you use in it:
+Call the handler with a list of the parts of `req` that you use in it:
 
 ```r
 library(testthat)
@@ -42,13 +41,12 @@ test_that("find_user() refuses an unknown id", {
 })
 ```
 
-These tests are fast because you don't start a server, and most of your tests can look like this.
+Write most of your tests like this, because you don't have to start a server.
 
 ## Test the whole app
 
 To test routes, layers, and JSON, start the app on a free port and send requests.
-The server and the test run in the same R process, so you have to let R process requests during the test.
-Use these two functions for that.
+R has to be free to handle them during the test, so use these two functions.
 In a package, save them in a `testthat` helper file:
 
 ```r
@@ -94,12 +92,12 @@ test_that("GET /users/8 is a 404", {
 })
 ```
 
-You can't use `httr2::req_perform()` or `curl::curl_fetch_memory()` here, because they block R.
-The handler never runs, and the test never ends.
+Don't use `httr2::req_perform()` or `curl::curl_fetch_memory()` here.
+They block R, so the handler is never called and the test never ends.
 
 ## Use another database
 
-Add an argument to `make_app()` for what you replace in tests, and pass it to `add_state()`:
+Add an argument to `make_app()` for the database, and pass it to `add_state()`:
 
 ```r
 make_app <- function(db) {
@@ -120,5 +118,5 @@ test_that("a new database has no tables", {
 
 ## Test in the browser
 
-For pages, start the app in another process with `callr::r_bg()`, and open its URL with [`chromote`](https://rstudio.github.io/chromote/).
-There you can use a client that blocks R, because the app runs in another R process.
+Start the app in another process with `callr::r_bg()`, and open its URL with [`chromote`](https://rstudio.github.io/chromote/).
+You can use a client that blocks R here.

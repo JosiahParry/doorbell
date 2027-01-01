@@ -16,13 +16,13 @@ unmask_httpuv(pkg)
 The names of the replaced functions, invisibly.
 }
 \description{
-\code{mask_httpuv()} replaces the 'httpuv' functions that \code{pkg} imports with
-doorbell's versions, so its servers run on doorbell. \code{unmask_httpuv()} puts
-the originals back. Neither affects a server that you already started.
+Use \code{mask_httpuv()} to replace the 'httpuv' functions that \code{pkg} imports, and
+run its servers on doorbell. Use \code{unmask_httpuv()} to put the originals back.
+Servers that you already started aren't affected.
 }
 \details{
-This changes the namespace of a loaded package for the rest of the session.
-\code{mask_httpuv("httpuv")} changes 'httpuv' itself, which also redirects
+The namespace of the package is changed for the rest of the session. Use
+\code{mask_httpuv("httpuv")} to change 'httpuv' itself, and with it
 \code{httpuv::startServer()} calls in every package.
 }
 \examples{

@@ -11,8 +11,7 @@ A router.
 }
 \description{
 Add routes with \code{\link[=route]{route()}}, then start the app with \code{\link[=serve]{serve()}}.
-'Rust' matches each request to a route, and calls R only for routes with a
-function handler.
+R is used only for routes with a function handler.
 }
 \examples{
 router() |>

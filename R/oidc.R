@@ -1,20 +1,21 @@
 #' Sign people in with OpenID Connect
 #'
-#' `add_oidc()` signs people in with an identity provider, such as Keycloak,
-#' Google, or Okta. It adds three routes:
+#' Use `add_oidc()` to sign people in with an identity provider, such as Keycloak,
+#' Google, or Okta. You get three routes:
 #'
-#' * `GET /sign-in` sends the visitor to the provider.
-#' * `GET /callback` is where the provider sends the visitor back.
-#' * `POST /sign-out` ends the session here and at the provider.
+#' * `GET /sign-in`: go to the provider.
+#' * `GET /callback`: come back from the provider.
+#' * `POST /sign-out`: end the session here and at the provider.
 #'
 #' `req$session$user` is then a list of claims about the person, such as `sub`,
 #' `name`, `email`, and `picture`, or `NULL` for a visitor who hasn't signed in.
 #' `sub` is the provider's id for the person, and never changes.
 #'
-#' `add_oidc()` uses the authorization code flow with PKCE, and checks the
-#' provider's signature on every ID token. Requests to the provider don't block R.
 #' Install the `httr2` and `jose` packages, and call [add_sessions()] on the same
 #' router.
+#'
+#' The authorization code flow with PKCE is used, and the signature on every ID
+#' token is checked. R isn't blocked during requests to the provider.
 #'
 #' The claims and the ID token are stored in the session cookie. Ask for fewer
 #' `scopes` if they are too large.
@@ -24,12 +25,12 @@
 #' `{app_url}{after_sign_out}` as a URL to return to after signing out.
 #'
 #' @inheritParams route
-#' @param issuer String. The provider's URL. doorbell reads the provider's
-#'   settings from `{issuer}/.well-known/openid-configuration` right away.
-#' @param client_id String. The id that the provider gave your app.
+#' @param issuer String. The provider's URL. The settings are read from
+#'   `{issuer}/.well-known/openid-configuration` right away.
+#' @param client_id String. The id of your app at the provider.
 #' @param app_url String. The URL of your app, as visitors see it.
-#' @param client_secret String. The secret that the provider gave your app, if
-#'   any. Read it from an environment variable.
+#' @param client_secret String. The secret of your app at the provider, if any.
+#'   Read it from an environment variable.
 #' @param scopes Character vector. What to ask the provider for.
 #' @param after_sign_in,after_sign_out String. The path to go to next.
 #' @return The router.

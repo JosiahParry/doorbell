@@ -15,16 +15,16 @@ add_state(router, ...)
 The router, with the values added.
 }
 \description{
-Use \code{add_state()} for values that the whole app shares, such as a database
-connection or a key. You get them as a named list in the \code{state} argument of
-handlers and layers.
+Use \code{add_state()} for values that you need in the whole app, such as a database
+connection or a key. Read them from the \code{state} argument of handlers and layers, a
+named list.
 }
 \details{
 The values are the same for every request. Read what differs between visitors,
 such as the user, from the \link{request}.
 
-Handlers in routers you add with \code{\link[=nest_router]{nest_router()}} get the values too. If such a
-router has its own value with the same name, they get that one.
+You can also read the values in routers you add with \code{\link[=nest_router]{nest_router()}}. If such a
+router has its own value with the same name, you get that one there.
 }
 \examples{
 router() |>

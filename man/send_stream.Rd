@@ -14,20 +14,20 @@ handle_events(handler)
 
 \item{stream}{A \code{\link[=stream_response]{stream_response()}} or \code{\link[=stream_events]{stream_events()}}.}
 
-\item{handler}{Function. Its first argument receives the stream.}
+\item{handler}{Function. Its first argument is the stream.}
 }
 \value{
-\code{send_stream()} returns \code{TRUE}, invisibly. \code{handle_events()} returns
-a 'plumber2' handler.
+\code{TRUE}, invisibly, for \code{send_stream()}, and a 'plumber2' handler for
+\code{handle_events()}.
 }
 \description{
-\code{send_stream()} sends a stream in response to a 'fiery' or 'plumber2' request.
-doorbell ignores the response that the framework sends afterward.
+Use \code{send_stream()} to send a stream in response to a 'fiery' or 'plumber2'
+request. The response that you return afterward is ignored.
 }
 \details{
-\code{handle_events()} turns \verb{function(stream, ...)} into a 'plumber2' handler
-that streams events. The function can also have any argument of a 'plumber2'
-handler. In an annotated file, the \verb{@sse} tag does the same:
+Use \code{handle_events()} to turn \verb{function(stream, ...)} into a 'plumber2' handler
+that streams events. You can also use any argument of a 'plumber2' handler in the
+function. In an annotated file, use the \verb{@sse} tag instead:
 
 \if{html}{\out{<div class="sourceCode">}}\preformatted{#* @get /hello
 #* @sse

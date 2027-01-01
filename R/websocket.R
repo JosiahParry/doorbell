@@ -1,7 +1,7 @@
 #' WebSocket connections
 #'
-#' The `ws` argument in [route_websocket()] and in the `onWSOpen` function of an
-#' 'httpuv' app. It replaces the 'httpuv' class of the same name.
+#' Use the `ws` argument in [route_websocket()], or in the `onWSOpen` function of an
+#' 'httpuv' app, to send and receive messages.
 #'
 #' @examples
 #' router() |>
@@ -14,7 +14,7 @@
 WebSocket <- R6Class(
   "WebSocket",
   public = list(
-    #' @description Create a WebSocket. doorbell calls this for you.
+    #' @description Create a WebSocket. You don't have to call this.
     #' @param handle The connection handle.
     #' @param req The request that opened the connection.
     initialize = function(handle, req) {
@@ -22,8 +22,8 @@ WebSocket <- R6Class(
       self$request <- req
     },
     #' @description Register a function to run for every message.
-    #' @param func Function. Receives `binary`, which is `TRUE` for a raw
-    #'   vector, and `message`.
+    #' @param func Function of `binary`, which is `TRUE` for a raw vector, and
+    #'   `message`.
     onMessage = function(func) {
       self$messageCallbacks <- c(self$messageCallbacks, func)
     },
@@ -45,7 +45,7 @@ WebSocket <- R6Class(
       }
       invisible()
     },
-    #' @description Count the bytes that the client hasn't taken yet.
+    #' @description Count the bytes that the client hasn't read yet.
     buffered = function() {
       if (is.null(self$handle)) 0 else self$handle$buffered()
     },

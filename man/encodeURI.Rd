@@ -22,9 +22,9 @@ decodeURIComponent(value)
 A UTF-8 character vector.
 }
 \description{
-These match the JavaScript functions with the same names. \code{encodeURI()}
-doesn't encode the characters that separate the parts of a URL, such as \code{/},
-\verb{?}, \code{&}, and \verb{#}, and \code{decodeURI()} doesn't decode them.
+Use these like the JavaScript functions with the same names. The characters that
+separate the parts of a URL, such as \code{/}, \verb{?}, \code{&}, and \verb{#}, aren't encoded by
+\code{encodeURI()} or decoded by \code{decodeURI()}.
 }
 \examples{
 encodeURI("/caf\u00e9?x=a b")

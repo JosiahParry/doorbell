@@ -1,13 +1,13 @@
-#' Answer 'plumber2' routes from 'Rust'
+#' Send 'plumber2' responses without R
 #'
-#' With these, 'Rust' can send a response without running 'plumber2'. Call
+#' Use these to send a response without running 'plumber2'. Call
 #' [mask_plumber2()] first, and add them before you start the API.
 #'
-#' * `api_cache()` caches successful `GET` responses in memory, with the rules
-#'   in [route()]. In an annotated file, `#* @cache 60` does the same for the
-#'   route below it.
-#' * `api_respond()` always sends the same response.
-#' * `api_channel()` subscribes clients to an [event_channel()].
+#' * `api_cache()`: cache successful `GET` responses in memory, with the rules
+#'   in [route()]. In an annotated file, write `#* @cache 60` above the route
+#'   instead.
+#' * `api_respond()`: always send the same response.
+#' * `api_channel()`: subscribe clients to an [event_channel()].
 #'
 #' @param api A 'plumber2' API.
 #' @param method String. An HTTP method.

@@ -8,26 +8,26 @@
 \description{
 \if{html}{\figure{logo.svg}{options: style='float: right' alt='logo' width='120'}}
 
-Serves Hypertext Transfer Protocol (HTTP) requests and WebSocket connections from 'R'. Threads written in 'Rust' match routes, serve files, compress and cache responses, and deliver server-sent events, so 'R' runs only application code. A pipeable router builds new applications, and replacements for the functions in 'httpuv' run existing 'shiny', 'plumber2', 'fiery' and 'ambiorix' applications without changing them.
+Serve Hypertext Transfer Protocol (HTTP) requests and WebSocket connections from 'R'. Build an application with a pipeable router, or run an existing 'shiny', 'plumber2', 'fiery' or 'ambiorix' application without changing it. Routes, files, compression, caching, and server-sent events are handled in 'Rust' threads, so that 'R' is used only for application code.
 }
 \section{Options}{
 
 Set these before you start a server.
 \itemize{
 \item \code{doorbell.max_body_bytes}: the largest request body or WebSocket message to
-accept, in bytes. doorbell rejects a larger body with status 413. \code{0} and
-the default, \code{Inf}, mean no limit.
+accept, in bytes. A larger body is rejected with status 413. \code{0} and the
+default, \code{Inf}, mean no limit.
 \item \code{doorbell.gzip}: compress responses? Default: \code{TRUE}.
 \item \code{doorbell.cache_max_bytes}: memory for each cached route, in bytes.
 Default: 64 MB.
 }
 
-doorbell reads these environment variables when you start the first server:
+Set these environment variables before you start the first server:
 \itemize{
-\item \code{DOORBELL_THREADS}: how many threads serve connections. Default: one per
+\item \code{DOORBELL_THREADS}: the number of threads for connections. Default: one per
 core, up to 4.
-\item \code{DOORBELL_SPIN_US}: how many microseconds R polls for the next request
-before it sleeps. Use \code{0} for the least CPU. Default: 200.
+\item \code{DOORBELL_SPIN_US}: how many microseconds to poll for the next request before
+R sleeps. Use \code{0} for the least CPU. Default: 200.
 }
 }
 

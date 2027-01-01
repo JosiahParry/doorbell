@@ -19,31 +19,31 @@ startDaemonizedServer(host, port, app, quiet = FALSE)
 
 \item{app}{List or environment. The application.}
 
-\item{quiet}{Not used. doorbell always reports a failure as an error.}
+\item{quiet}{Not used. A failure is always an error.}
 
 \item{name}{String. Path of the Unix domain socket, or name of the Windows
 named pipe, such as \code{"\\\\\\\\.\\\\pipe\\\\myapp"}.}
 
-\item{mask}{Integer. The umask for creating the socket, or \code{NULL}. Windows
-ignores it.}
+\item{mask}{Integer. The umask for creating the socket, or \code{NULL}. Ignored on
+Windows.}
 }
 \value{
 A \link{WebServer} or \link{PipeServer}.
 }
 \description{
-\code{startServer()} and \code{startPipeServer()} replace the 'httpuv' functions with
-the same names. For a new app, use \code{\link[=router]{router()}} and \code{\link[=serve]{serve()}}.
+Use \code{startServer()} and \code{startPipeServer()} in place of the 'httpuv' functions
+with the same names. For a new app, use \code{\link[=router]{router()}} and \code{\link[=serve]{serve()}}.
 }
 \details{
 \code{app} is a list or environment with any of these elements:
 \itemize{
-\item \code{call(req)} returns \code{list(status, headers, body)}, or a promise of one.
-\code{body} is a string, a raw vector, \code{NULL}, or \code{list(file = path)}. Add
+\item \code{call(req)}: a function. Return \code{list(status, headers, body)}, or a promise of
+one. \code{body} is a string, a raw vector, \code{NULL}, or \code{list(file = path)}. Add
 \code{owned = TRUE} to delete the file after sending it.
-\item \code{onHeaders(req)} runs before the body of the request arrives. It returns
-\code{NULL} to call \code{call}, or a response.
-\item \code{onWSOpen(ws)} receives a \link{WebSocket}.
-\item \code{staticPaths} and \code{staticPathOptions} (see \code{\link[=staticPath]{staticPath()}}).
+\item \code{onHeaders(req)}: a function to call before the body of the request is read.
+Return \code{NULL} to go on to \code{call}, or a response.
+\item \code{onWSOpen(ws)}: a function of a \link{WebSocket}.
+\item \code{staticPaths} and \code{staticPathOptions}: see \code{\link[=staticPath]{staticPath()}}.
 }
 
 \code{req} is a \href{https://github.com/jeffreyhorner/Rook}{Rook} environment.

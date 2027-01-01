@@ -33,8 +33,8 @@ headers, or \code{"*"} for any.}
 The router, with the rules added.
 }
 \description{
-Adds cross-origin resource sharing (CORS) headers to every response, and
-responds to \code{OPTIONS} requests without calling R.
+Use \code{allow_cors()} to add cross-origin resource sharing (CORS) headers to every
+response, and to respond to \code{OPTIONS} requests without R.
 }
 \examples{
 router() |>

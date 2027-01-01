@@ -1,35 +1,34 @@
 #' Stream a response
 #'
-#' `stream_response()` sends the status and headers, then calls `setup(stream)`
-#' to send the body in chunks. Use it for large exports, newline-delimited
-#' JSON or Arrow data.
+#' Use `stream_response()` to send the body in chunks, for large exports,
+#' newline-delimited JSON or Arrow data. `setup(stream)` is called after the status
+#' and headers are sent.
 #'
-#' * `stream$send_chunks(next_chunk)` calls `next_chunk()` and sends what it
-#'   returns, until that is `NULL` or empty. Then it ends the response.
-#' * `stream$send(data)` sends one chunk.
-#' * `stream$close()` ends the response.
-#' * `stream$on_close(callback)` runs a function after you or the client
-#'   close the stream.
+#' * `stream$send_chunks(next_chunk)`: call `next_chunk()` and send its value, until
+#'   that is `NULL` or empty. Then end the response.
+#' * `stream$send(data)`: send one chunk.
+#' * `stream$close()`: end the response.
+#' * `stream$on_close(callback)`: call a function after you or the client close the
+#'   stream.
 #'
 #' A chunk is a raw or character vector, which is sent as it is, or any other
 #' object, which is sent as a line of JSON.
 #'
-#' Use `send_chunks()` for files and rows. If 2 MB wait for a slow client, it
-#' pauses, and R can handle other requests. It stops when the client leaves.
+#' Use `send_chunks()` for files and rows. It is paused while 2 MB wait for a slow
+#' client, so that R is free for other requests, and stopped when the client leaves.
 #'
 #' Use `send()` if you wait for something else between chunks, such as a language
 #' model. Write `setup` with `coro::async()` and call `await(stream$send(data))`,
-#' which also pauses for a slow client. If the client leaves, `setup` stops, and
-#' its `on.exit()` code runs. The stream closes when `setup` is done. R needs about
-#' 0.2 ms for each `await()`.
+#' which is also paused for a slow client. Return from `setup` to close the stream.
+#' If the client leaves, `setup` is stopped, and its `on.exit()` code is run. Each
+#' `await()` costs about 0.2 ms.
 #'
-#' Without `await()`, `send()` returns at once, and all unsent data stays in memory.
-#' In a plain function, call `stream$close()` after the last `send()`, or the
-#' request never ends.
+#' Without `await()`, all unsent data is kept in memory. In a plain function, call
+#' `stream$close()` after the last `send()`, or the request never ends.
 #'
-#' doorbell doesn't compress or cache streams.
+#' Streams aren't compressed or cached.
 #'
-#' @param setup Function. Receives the stream.
+#' @param setup Function of the stream.
 #' @inheritParams response
 #' @return A stream, for a [route()] handler to return.
 #' @seealso [stream_events()] for server-sent events, [send_stream()] for other
@@ -84,22 +83,21 @@ stream_response <- function(
 
 #' Stream server-sent events
 #'
-#' `stream_events()` sends events to one client. A browser reads them with
+#' Use `stream_events()` to send events to one client. Read them in a browser with
 #' `new EventSource(url)`.
 #'
-#' * `stream$send(data, event = NULL, id = NULL, retry = NULL)` sends an event.
+#' * `stream$send(data, event = NULL, id = NULL, retry = NULL)`: send an event.
 #'   Text is sent as it is, tags as HTML, and other objects as JSON, as in
 #'   [as_response()].
-#' * `stream$comment(text)` sends a line that clients ignore.
-#' * `stream$close()` and `stream$on_close(callback)` do the same as in
-#'   [stream_response()].
+#' * `stream$comment(text)`: send a line that clients ignore.
+#' * `stream$close()` and `stream$on_close(callback)`: see [stream_response()].
 #'
 #' Write `setup` with `coro::async()` and call `await(stream$send(data))`, as in
-#' [stream_response()]. It stops when the client leaves.
+#' [stream_response()]. It is stopped when the client leaves.
 #'
-#' doorbell sends a comment every 15 seconds without an event, so that proxies
-#' don't close the connection. When a browser reconnects, the last `id` it got is
-#' in `req$header("last-event-id")`.
+#' A comment is sent after every 15 seconds without an event, so that proxies don't
+#' close the connection. After a browser reconnects, read the last `id` it got from
+#' `req$header("last-event-id")`.
 #'
 #' @inheritParams stream_response
 #' @return A stream, for a [route()] handler to return.
@@ -125,17 +123,16 @@ stream_events <- function(setup) {
 
 #' Broadcast events to many clients
 #'
-#' Use an event channel as a [route()] handler. 'Rust' subscribes each client
-#' and delivers each event, so publishing costs R the same for one client or
-#' ten thousand.
+#' Use an event channel as a [route()] handler. Publish an event once to send it to
+#' every client, at the same cost in R for one client or ten thousand.
 #'
-#' * `channel$publish(data, event = NULL, id = NULL)` sends an event to every
-#'   client and returns how many there are. It converts `data` as
-#'   [stream_events()] does.
-#' * `channel$subscribers()` counts the clients.
+#' * `channel$publish(data, event = NULL, id = NULL)`: send an event to every client.
+#'   The value is the number of clients. `data` is converted as in
+#'   [stream_events()].
+#' * `channel$subscribers()`: count the clients.
 #'
 #' @param capacity Integer. How many events a slow client may fall behind.
-#'   If it is further behind, doorbell skips the oldest and sends the number of
+#'   Clients that are further behind miss the oldest events, and get the number of
 #'   missed events in a comment.
 #' @return An event channel.
 #' @examples
@@ -155,12 +152,12 @@ SseChannel$publish <- function(data, event = NULL, id = NULL) {
 
 #' Stream from another framework
 #'
-#' `send_stream()` sends a stream in response to a 'fiery' or 'plumber2' request.
-#' doorbell ignores the response that the framework sends afterward.
+#' Use `send_stream()` to send a stream in response to a 'fiery' or 'plumber2'
+#' request. The response that you return afterward is ignored.
 #'
-#' `handle_events()` turns `function(stream, ...)` into a 'plumber2' handler
-#' that streams events. The function can also have any argument of a 'plumber2'
-#' handler. In an annotated file, the `@sse` tag does the same:
+#' Use `handle_events()` to turn `function(stream, ...)` into a 'plumber2' handler
+#' that streams events. You can also use any argument of a 'plumber2' handler in the
+#' function. In an annotated file, use the `@sse` tag instead:
 #'
 #' ```
 #' #* @get /hello
@@ -173,9 +170,9 @@ SseChannel$publish <- function(data, event = NULL, id = NULL) {
 #'
 #' @param request The framework's request object.
 #' @param stream A [stream_response()] or [stream_events()].
-#' @param handler Function. Its first argument receives the stream.
-#' @return `send_stream()` returns `TRUE`, invisibly. `handle_events()` returns
-#'   a 'plumber2' handler.
+#' @param handler Function. Its first argument is the stream.
+#' @return `TRUE`, invisibly, for `send_stream()`, and a 'plumber2' handler for
+#'   `handle_events()`.
 #' @seealso [mask_plumber2()]
 #' @examplesIf rlang::is_installed("plumber2")
 #' library(plumber2)

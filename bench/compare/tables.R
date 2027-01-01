@@ -1,4 +1,4 @@
-# Put the medians in results.csv into bench/README.md, between its markers:
+# Put the medians in results.csv into both READMEs, between their markers:
 #   cd bench/compare && Rscript tables.R
 results <- read.csv("results.csv", colClasses = c(commit = "character"))
 frameworks <- unique(results$framework[results$round == 1])
@@ -25,23 +25,42 @@ get_values <- function(framework, case, metric) {
   results$value[rows]
 }
 
-markdown <- function(rows, names, cell) {
+markdown <- function(
+  rows,
+  names,
+  cell,
+  columns = frameworks,
+  corner = "Request"
+) {
+  headers <- sub("mask_httpuv", "doorbell::mask_httpuv()", columns)
   body <- vapply(
     seq_along(rows),
     function(i) {
-      cells <- vapply(frameworks, \(f) cell(f, rows[[i]]), "")
+      cells <- vapply(columns, \(f) cell(f, rows[[i]]), "")
       paste0("| ", paste(c(names[[i]], cells), collapse = " | "), " |")
     },
     ""
   )
   c(
-    paste0("| ", paste(c("", frameworks), collapse = " | "), " |"),
-    paste0("| :-- |", strrep(" --: |", length(frameworks))),
+    paste0("| ", paste(c(corner, headers), collapse = " | "), " |"),
+    paste0("| :-- |", strrep(" --: |", length(columns))),
     body
   )
 }
 
+# Replace what is between the markers of a page.
+write_results <- function(file, lines) {
+  page <- readLines(file)
+  start <- grep("<!-- results -->", page, fixed = TRUE)
+  end <- grep("<!-- /results -->", page, fixed = TRUE)
+  writeLines(
+    c(page[seq_len(start)], "", lines, "", page[end:length(page)]),
+    file
+  )
+}
+
 versions <- unique(results[c("framework", "version")])
+versions <- versions[versions$framework != "mask_httpuv", ]
 failed <- results[results$metric == "failures" & results$value > 0, ]
 failed <- unique(failed[c("framework", "case")])
 one <- results[1, ]
@@ -91,7 +110,8 @@ lines <- c(
     c("Startup, ms", "Memory at start, MB", "Memory after load, MB"),
     function(framework, metric) {
       number(median(get_values(framework, "server", metric)))
-    }
+    },
+    corner = ""
   ),
   if (nrow(failed) > 0) {
     c(
@@ -105,11 +125,18 @@ lines <- c(
   }
 )
 
-readme <- "../README.md"
-page <- readLines(readme)
-start <- grep("<!-- results -->", page, fixed = TRUE)
-end <- grep("<!-- /results -->", page, fixed = TRUE)
-writeLines(
-  c(page[seq_len(start)], "", lines, "", page[end:length(page)]),
-  readme
+write_results("../README.md", lines)
+
+# The README of the package has fewer columns and rows.
+rows <- labels[setdiff(names(labels), c("session", "beside_slow"))]
+write_results(
+  "../../README.md",
+  markdown(
+    names(rows),
+    rows,
+    \(framework, case) {
+      number(median(get_values(framework, case, "requests_per_second")))
+    },
+    c("httpuv", "doorbell", "mask_httpuv", "nanonext", "plumber2")
+  )
 )

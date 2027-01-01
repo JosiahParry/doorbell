@@ -1,50 +1,51 @@
 # Benchmarks
 
-Compare the same small app in doorbell, plumber, plumber2, fiery, ambiorix, and httpuv.
-httpuv is the baseline, because the other four R packages run on it.
+Compare the same small app in doorbell, nanonext, plumber, plumber2, fiery, ambiorix, and httpuv.
+httpuv is the baseline, because plumber, plumber2, fiery, and ambiorix run on it.
+The `doorbell::mask_httpuv()` column is the httpuv app, run on doorbell without changes.
 
 ## Results
 
 <!-- results -->
 
-5 rounds on 2026-12-26, on an Apple M4 Pro with R 4.6.1, doorbell at commit `b283ce0`.
-Versions: doorbell 0.1.0, httpuv 1.6.17, plumber 1.3.3, plumber2 0.2.0, fiery 1.5.0, ambiorix 3.0.0.
+5 rounds on 2027-01-01, on an Apple M4 Pro with R 4.6.1, doorbell at commit `8f02732`.
+Versions: doorbell 0.1.0, httpuv 1.6.17, nanonext 1.10.2, plumber 1.3.3, plumber2 0.2.0, fiery 1.5.0, ambiorix 3.0.0.
 
 Requests per second, where more is better:
 
-|  | doorbell | httpuv | plumber | plumber2 | fiery | ambiorix |
-| :-- | --: | --: | --: | --: | --: | --: |
-| Text | 115,520 ±1% | 21,353 ±1% | 2,683 ±0% | 2,849 ±0% | 3,766 ±0% | 4,922 ±1% |
-| JSON, small list | 37,356 ±1% | 20,485 ±1% | 2,063 ±2% | 2,350 ±0% | 1,554 ±1% | 4,642 ±0% |
-| JSON, `mtcars` | 24,402 ±1% | 16,443 ±1% | 1,095 ±1% | 999 ±0% | 959 ±0% | 4,501 ±0% |
-| Path and query parameters | 32,284 ±1% | 17,626 ±1% | 2,116 ±0% | 2,211 ±1% | 1,560 ±0% | 3,911 ±0% |
-| POST a JSON body | 24,168 ±1% | 5,071 ±2% | 1,374 ±2% | 1,225 ±1% | 1,009 ±0% | 2,362 ±1% |
-| Static file, 10 KB | 142,320 ±0% | 35,283 ±1% | 1,654 ±1% | 35,540 ±0% | 35,376 ±1% | 35,270 ±1% |
-| Page with a session | 7,006 ±1% |  | 1,700 ±2% | 1,805 ±0% | 2,062 ±1% |  |
-| Text, 1 connection | 15,307 ±1% | 9,886 ±0% | 2,056 ±1% | 2,276 ±1% | 2,690 ±1% | 3,625 ±5% |
-| Text beside slow requests | 111,800 ±0% | 20,955 ±1% | 2,502 ±1% | 2,632 ±0% | 3,604 ±1% | 4,879 ±0% |
+| Request | doorbell | doorbell::mask_httpuv() | httpuv | nanonext | plumber | plumber2 | fiery | ambiorix |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| Text | 118,250 ±0% | 54,172 ±1% | 20,981 ±1% | 25,954 ±1% | 2,789 ±2% | 2,893 ±1% | 3,838 ±1% | 5,088 ±1% |
+| JSON, small list | 87,303 ±1% | 47,369 ±1% | 20,148 ±1% | 24,540 ±1% | 2,148 ±1% | 2,412 ±1% | 1,595 ±1% | 4,773 ±1% |
+| JSON, `mtcars` | 31,194 ±0% | 29,850 ±1% | 16,151 ±1% | 24,794 ±2% | 1,160 ±2% | 1,029 ±2% | 995 ±3% | 4,622 ±1% |
+| Path and query parameters | 58,925 ±1% | 33,342 ±2% | 17,384 ±1% | 24,015 ±1% | 2,161 ±1% | 2,278 ±1% | 1,614 ±2% | 4,032 ±1% |
+| POST a JSON body | 34,322 ±0% | 34,887 ±0% | 5,002 ±2% | 21,557 ±2% | 1,430 ±1% | 1,263 ±1% | 1,055 ±2% | 2,344 ±1% |
+| Static file, 10 KB | 141,620 ±1% | 141,800 ±1% | 35,174 ±1% | 80,626 ±2% | 1,696 ±1% | 35,216 ±1% | 35,105 ±0% | 34,972 ±1% |
+| Page with a session | 8,803 ±1% |  |  |  | 1,818 ±1% | 1,799 ±2% | 2,048 ±1% |  |
+| Text, 1 connection | 16,673 ±1% | 13,888 ±0% | 9,901 ±0% | 17,512 ±1% | 2,115 ±0% | 2,317 ±1% | 2,703 ±2% | 4,021 ±2% |
+| Text beside slow requests | 116,600 ±1% | 51,589 ±1% | 20,707 ±1% | 25,924 ±1% | 2,568 ±0% | 2,748 ±2% | 3,752 ±2% | 4,988 ±0% |
 
 Latency in milliseconds, median / 99th percentile:
 
-|  | doorbell | httpuv | plumber | plumber2 | fiery | ambiorix |
-| :-- | --: | --: | --: | --: | --: | --: |
-| Text | 0.25 / 0.57 | 1.45 / 2.11 | 11.5 / 16.5 | 11.5 / 13.4 | 8.04 / 11.9 | 6.30 / 7.70 |
-| JSON, small list | 0.77 / 2.83 | 1.52 / 2.36 | 15.4 / 19.3 | 13.1 / 17.1 | 20.7 / 23.5 | 6.55 / 9.53 |
-| JSON, `mtcars` | 1.25 / 3.40 | 1.89 / 2.96 | 27.2 / 50.5 | 31.8 / 36.0 | 33.1 / 36.3 | 6.90 / 8.42 |
-| Path and query parameters | 0.93 / 2.62 | 1.74 / 2.82 | 15.1 / 18.2 | 13.9 / 18.9 | 20.6 / 23.3 | 7.91 / 9.74 |
-| POST a JSON body | 1.24 / 2.90 | 5.91 / 9.10 | 23.4 / 29.5 | 25.2 / 56.3 | 30.1 / 55.9 | 13.1 / 16.9 |
-| Static file, 10 KB | 0.22 / 0.28 | 0.88 / 1.22 | 19.2 / 25.0 | 0.89 / 1.14 | 0.90 / 1.15 | 0.89 / 1.21 |
-| Page with a session | 4.31 / 6.35 |  | 18.2 / 42.8 | 17.9 / 22.5 | 15.7 / 18.8 |  |
-| Text, 1 connection | 0.06 / 0.08 | 0.10 / 0.12 | 0.46 / 1.41 | 0.41 / 1.85 | 0.34 / 1.62 | 0.25 / 0.38 |
-| Text beside slow requests | 0.25 / 0.63 | 1.45 / 2.63 | 12.4 / 17.0 | 11.3 / 44.9 | 8.14 / 14.6 | 6.30 / 8.74 |
+| Request | doorbell | doorbell::mask_httpuv() | httpuv | nanonext | plumber | plumber2 | fiery | ambiorix |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| Text | 0.25 / 0.57 | 0.56 / 1.91 | 1.47 / 2.14 | 1.24 / 1.71 | 11.0 / 15.8 | 11.2 / 12.9 | 7.90 / 11.6 | 6.09 / 7.48 |
+| JSON, small list | 0.34 / 0.63 | 0.65 / 2.04 | 1.55 / 2.39 | 1.30 / 1.72 | 14.8 / 17.9 | 12.9 / 16.7 | 20.0 / 24.0 | 6.35 / 9.18 |
+| JSON, `mtcars` | 0.98 / 2.58 | 1.05 / 2.46 | 1.92 / 3.05 | 1.27 / 1.63 | 25.9 / 48.6 | 30.9 / 34.6 | 31.9 / 35.0 | 6.71 / 8.25 |
+| Path and query parameters | 0.51 / 1.96 | 0.90 / 2.28 | 1.76 / 2.82 | 1.32 / 1.71 | 14.7 / 19.9 | 13.5 / 18.0 | 19.9 / 22.1 | 7.68 / 9.41 |
+| POST a JSON body | 0.87 / 2.23 | 0.88 / 2.19 | 5.92 / 11.9 | 1.48 / 1.94 | 22.6 / 27.5 | 24.5 / 54.5 | 28.4 / 54.1 | 13.1 / 17.8 |
+| Static file, 10 KB | 0.22 / 0.28 | 0.22 / 0.28 | 0.89 / 1.18 | 0.36 / 0.96 | 18.3 / 40.2 | 0.90 / 1.14 | 0.90 / 1.13 | 0.90 / 1.18 |
+| Page with a session | 3.34 / 5.31 |  |  |  | 17.4 / 22.8 | 17.7 / 22.9 | 16.0 / 19.4 |  |
+| Text, 1 connection | 0.06 / 0.08 | 0.07 / 0.10 | 0.10 / 0.11 | 0.06 / 0.07 | 0.44 / 1.40 | 0.39 / 1.80 | 0.33 / 1.59 | 0.24 / 0.34 |
+| Text beside slow requests | 0.25 / 0.61 | 0.58 / 2.00 | 1.48 / 2.71 | 1.24 / 1.78 | 12.0 / 17.2 | 10.4 / 42.2 | 8.02 / 12.4 | 6.12 / 8.78 |
 
 The R process:
 
-|  | doorbell | httpuv | plumber | plumber2 | fiery | ambiorix |
-| :-- | --: | --: | --: | --: | --: | --: |
-| Startup, ms | 726 | 295 | 371 | 500 | 405 | 349 |
-| Memory at start, MB | 138 | 90 | 120 | 160 | 130 | 101 |
-| Memory after load, MB | 289 | 133 | 150 | 191 | 158 | 139 |
+|  | doorbell | doorbell::mask_httpuv() | httpuv | nanonext | plumber | plumber2 | fiery | ambiorix |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| Startup, ms | 957 | 698 | 281 | 255 | 360 | 483 | 386 | 335 |
+| Memory at start, MB | 144 | 131 | 90 | 86 | 120 | 160 | 130 | 101 |
+| Memory after load, MB | 187 | 163 | 133 | 96 | 153 | 190 | 158 | 139 |
 
 Some requests failed: httpuv in static_file, plumber2 in static_file, fiery in static_file, ambiorix in static_file.
 
@@ -55,10 +56,11 @@ The raw numbers are in [compare/results.csv](compare/results.csv).
 
 ### Where doorbell is not ahead
 
-- Memory after the load is highest with doorbell, which also answered the most requests.
-  It is stable after about one million requests, so this is not a leak.
-- For JSON from a function, the slowest 1% of requests are a little faster with httpuv.
+- For text over one connection, nanonext answers about 5% more requests.
+- For `mtcars`, parameters, and a JSON body, the slowest 1% of requests are faster with nanonext.
   The median is lower with doorbell.
+- Memory after the load is about twice as high with doorbell as with nanonext, and about the same as with plumber2.
+  It is stable after about one million requests, so this is not a leak.
 - Startup is slowest with doorbell.
   About 0.4 seconds and 17 MB are from `pkgload::load_all()`, which you don't need for an installed package.
 - For a session or a data frame, the lead over httpuv is smaller than for text, because most of the time is spent in R code and the JSON writer.
@@ -66,13 +68,13 @@ The raw numbers are in [compare/results.csv](compare/results.csv).
 ## Run it again
 
 You need Rust, [`oha`](https://github.com/hatoo/oha), and these R packages:
-`ambiorix`, `curl`, `fiery`, `httpuv`, `mirai`, `pkgload`, `plumber`, `plumber2`, `processx`, `ps`, `reqres`, `routr`, and `yyjsonr`.
+`ambiorix`, `curl`, `fiery`, `httpuv`, `mirai`, `nanonext`, `pkgload`, `plumber`, `plumber2`, `processx`, `promises`, `ps`, `reqres`, `routr`, and `yyjsonr`.
 
 ```sh
 Rscript bench/compare/run.R
 ```
 
-You get five rounds of about 65 seconds each, for the last commit, in `compare/results.csv` and on this page.
+You get five rounds of about 90 seconds each, for the last commit, in `compare/results.csv`, on this page, and in the README of the package.
 Close other programs first, because they change the numbers.
 Port 8380 must be free.
 
@@ -95,8 +97,9 @@ Rscript bench/compare/run.R 1
 - The slow requests are sent over four more connections, and wait 0.25 seconds in a second R process.
 - The session cookie is handled on every route in plumber, because `pr_cookie()` only works on the outer router.
   Without it, plain text is about 13% faster.
-- There are no sessions in httpuv and ambiorix, so that row is empty for them.
+- There are no sessions in httpuv, nanonext, and ambiorix, so that row is empty for them.
 - There is no router or JSON writer in httpuv, so its app compares paths and calls yyjsonr.
+- There are no path parameters or JSON writer in nanonext, so its app reads the path and calls yyjsonr.
 
 ## Limits
 

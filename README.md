@@ -208,11 +208,19 @@ Use `mask_plumber2()`, `mask_fiery()`, or `mask_ambiorix()` for the others.
 
 Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 
-| Request | httpuv | Same app on doorbell | doorbell router |
-| :-- | --: | --: | --: |
-| Text from an R function | 26,900 | 47,200 | 111,300 |
-| Upload 10 KB | 5,200 | 21,600 | 66,200 |
-| Static file | 27,500 | 141,500 | 141,100 |
+<!-- results -->
+
+| Request | httpuv | doorbell | doorbell::mask_httpuv() | nanonext | plumber2 |
+| :-- | --: | --: | --: | --: | --: |
+| Text | 20,981 | 118,250 | 54,172 | 25,954 | 2,893 |
+| JSON, small list | 20,148 | 87,303 | 47,369 | 24,540 | 2,412 |
+| JSON, `mtcars` | 16,151 | 31,194 | 29,850 | 24,794 | 1,029 |
+| Path and query parameters | 17,384 | 58,925 | 33,342 | 24,015 | 2,278 |
+| POST a JSON body | 5,002 | 34,322 | 34,887 | 21,557 | 1,263 |
+| Static file, 10 KB | 35,174 | 141,620 | 141,800 | 80,626 | 35,216 |
+| Text, 1 connection | 9,901 | 16,673 | 13,888 | 17,512 | 2,317 |
+
+<!-- /results -->
 
 See the [full comparison](https://github.com/JosiahParry/doorbell/blob/main/bench/README.md) for plumber, plumber2, fiery, and ambiorix, and for the cases where doorbell is slower.
 

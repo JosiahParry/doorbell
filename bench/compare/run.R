@@ -1,8 +1,8 @@
 # Compare doorbell with other R web frameworks:
 #   Rscript bench/compare/run.R [rounds] [seconds]
 #
-# Each round starts every server once and lasts about 65 seconds. The script
-# writes results.csv, and tables.R puts the medians in bench/README.md.
+# Each round starts every server once and lasts about 90 seconds. The script
+# writes results.csv, and tables.R puts the medians in both READMEs.
 args <- as.numeric(commandArgs(trailingOnly = TRUE))
 rounds <- if (length(args) >= 1) args[[1]] else 5
 seconds <- if (length(args) >= 2) args[[2]] else 1
@@ -16,7 +16,9 @@ setwd(here)
 
 frameworks <- c(
   "doorbell",
+  "mask_httpuv",
   "httpuv",
+  "nanonext",
   "plumber",
   "plumber2",
   "fiery",
@@ -56,7 +58,7 @@ cases <- list(
   ),
   beside_slow = list(path = "/text", body = "Hello world!", slow = TRUE)
 )
-no_sessions <- c("httpuv", "ambiorix")
+no_sessions <- c("mask_httpuv", "httpuv", "nanonext", "ambiorix")
 
 fetch <- function(case, cookie = "") {
   handle <- curl::new_handle(timeout = 10)
@@ -100,8 +102,10 @@ source_dir <- processx::run(
 Sys.setenv(DOORBELL_SOURCE = trimws(source_dir))
 
 commit <- system2("git", c("rev-parse", "--short", "HEAD"), stdout = TRUE)
-versions <- vapply(frameworks, \(x) as.character(packageVersion(x)), "")
-versions[["doorbell"]] <- read.dcf(
+packages <- sub("mask_httpuv", "doorbell", frameworks)
+versions <- vapply(packages, \(x) as.character(packageVersion(x)), "")
+names(versions) <- frameworks
+versions[c("doorbell", "mask_httpuv")] <- read.dcf(
   file.path(Sys.getenv("DOORBELL_SOURCE"), "DESCRIPTION"),
   "Version"
 )[[1]]

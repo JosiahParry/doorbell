@@ -225,7 +225,8 @@ Each part is decoded only when you read it.
 </p>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code>req$params</code>: the path parameters, as a named list of strings
+<li> <p><code>req$params</code>: the path parameters, as a named list. They are strings, unless
+the path has a type, as in <code>{id:int}</code>. See <code><a href="route.html">route()</a></code>.
 </p>
 </li>
 <li> <p><code>req$query</code>: the decoded query string, as a named list. For a repeated key,

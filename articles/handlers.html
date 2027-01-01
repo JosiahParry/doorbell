@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomy of a handler | doorbell</title>
+<link rel="alternate" type="text/markdown" href="handlers.md">
+<link rel="icon" href="../favicon.svg">
+<link rel="stylesheet" href="../basecoat.css">
+<link rel="stylesheet" href="../theme.css">
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" data-root="../"></script>
+<script src="../basecoat.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="site-container">
+    <a class="site-brand" href="../index.html">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>doorbell</title>
+  <style>
+    .s0 { fill: #000000; }
+    .s1 { fill: none; stroke: #000000; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) {
+      .s0 { fill: #ffffff; }
+      .s1 { stroke: #ffffff; }
+    }
+  </style>
+  <g transform="translate(9 10)">
+    <path class="s0" fill-rule="evenodd" d="M48 40A8 8 0 0 1 56 48V128A8 8 0 0 1 40 128V48A8 8 0 0 1 48 40Z M51 54A3 3 0 1 0 45 54A3 3 0 1 0 51 54Z M51 122A3 3 0 1 0 45 122A3 3 0 1 0 51 122Z"/>
+    <path class="s1" stroke-width="10" d="M56 64H170"/>
+    <circle class="s0" cx="176" cy="64" r="7"/>
+    <path class="s1" stroke-width="7" d="M56 112C100 112 120 92 120 78C120 65 101 65 101 77C101 85 111 87 113 80"/>
+    <circle class="s1" stroke-width="4" cx="150" cy="77" r="6"/>
+    <path class="s0" fill-rule="evenodd" d="M150 84C128 84 124 104 122 124C120 146 112 156 102 164V168H198V164C188 156 180 146 178 124C176 104 172 84 150 84Z M125 134H175V137H125Z M124 141H176V144H124Z"/>
+    <rect class="s0" x="98" y="164" width="104" height="10" rx="5"/>
+    <circle class="s0" cx="150" cy="186" r="9"/>
+  </g>
+</svg>
+      doorbell
+    </a>
+    <span class="badge" data-variant="secondary">0.1.0</span>
+    <nav class="site-nav">
+      <a href="../articles/index.html" class="btn" data-variant="secondary" data-size="sm" aria-current="page">Guides</a>
+      <a href="../reference/index.html" class="btn" data-variant="ghost" data-size="sm">Reference</a>
+      <a href="../examples/index.html" class="btn" data-variant="ghost" data-size="sm">Examples</a>
+      <a href="../news.html" class="btn" data-variant="ghost" data-size="sm">News</a>
+    </nav>
+    <button type="button" id="search-button" class="btn action-button" data-variant="outline" data-size="sm">
+      Search
+      <kbd class="kbd">/</kbd>
+    </button>
+    <a href="https://github.com/JosiahParry/doorbell" class="btn" data-variant="ghost" data-size="sm">GitHub</a>
+    <button type="button" data-slot="theme-switcher" aria-label="Toggle dark mode" data-tooltip="Toggle dark mode" data-side="bottom" data-align="end" onclick="window.basecoat.theme.toggle()" class="btn size-8" data-variant="outline" data-size="icon">
+      <span class="hidden dark:block"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg></span>
+      <span class="block dark:hidden"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"/></svg></span>
+    </button>
+  </div>
+</header>
+<div class="site-container site-shell" data-sidebar>
+  <nav class="site-sidebar">
+    <p class="rail-title">Write an app</p>
+    <ul>
+      <li>
+        <a href="handlers.html" aria-current="page">Anatomy of a handler</a>
+      </li>
+      <li>
+        <a href="static-files.html">Static files</a>
+      </li>
+    </ul>
+  </nav>
+  <main class="site-main"><h1>Anatomy of a handler</h1>
+  <p class="lead">How to create and use route handlers</p>
+  <p>Doorbell is an HTTP router where each route needs a <strong>handler</strong>.</p>
+<p>Handlers define how to <em>handle</em> the response and produce a <strong>response</strong>.</p>
+<h2 id="fixed-responses">Fixed responses</h2>
+<p>The simplest type of route is a "fixed response" route.
+These are routes where the value of it never changes.
+These are <strong>the fastest</strong> type of route because no computation never needs to be called and the responses are stored <strong>in-memory</strong> and served from Rust without ever having to call R.</p>
+<p>To create a fixed response, the handle must be an <strong>object</strong>.</p>
+<p>This router defines:</p>
+<ul>
+<li>
+<code>/ping</code>: a health status endpoint</li>
+<li>
+<code>/penguins</code>: fixed JSON response</li>
+<li>
+<code>/</code>: a basic HTML landing page
+s</li>
+</ul>
+<pre class="{r}"><code>router() |&gt;
+  route_get("/ping", list(status = 200L)) |&gt;
+  route_get("/penguins", penguins) |&gt;
+  route_get("/", htmltools::h1("Hello, world!")) |&gt;
+  serve()</code></pre>
+<p>All of these routes are served without ever touching R so we can get a huge performance boost by leaving R free to do computation on the routes that need it.</p>
+<h2 id="path-parameters">Path parameters</h2>
+<p>Some routes may need to vary based on a specified route.
+For example you may have seen paths like <code>/user/josiah</code> or <code>/user/ricochet</code>.
+The <code>/user/</code> is fixed but the second part is a <strong>path parameter</strong>.</p>
+<p>Path parameters are acceessed via <code>req$params</code>.</p>
+<p>Define a path parameter using <code>{param_name}</code> or <code>{*param_name}</code>.</p>
+<div class="table-scroll"><table class="table">
+<thead><tr>
+<th>Path</th>
+<th>Value</th>
+<th><code>req$params</code></th>
+</tr></thead>
+<tbody>
+<tr>
+<td><code>/files/{path}</code></td>
+<td>
+<code>/files/a.txt</code>.</td>
+<td>
+<code>"a.txt"</code>.</td>
+</tr>
+<tr>
+<td><code>/files/{*path}</code></td>
+<td><code>/files/2026/a.txt</code></td>
+<td><code>"2026/a.txt"</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Parameters are returned as character scalars by default.
+However, they can be strongly typed as well by adding <code>:type</code>.</p>
+<p>Support types are:</p>
+<ul>
+<li>
+<code>:int</code>: an integer scalar</li>
+<li>
+<code>:dbl</code>: a double scalar</li>
+<li>
+<code>:chr</code>: a character scalar</li>
+</ul>
+<p>Note that <code>{*path}</code> cannot be typed.</p>
+<h2 id="query-parameters">Query parameters</h2>
+<p>In addition to path parameters, a route may also have query parameters.
+Query parameters cannot be strongly typed.</p>
+<p>Query parameters are available via <code>req$query</code></p>
+<p>For example we can return a specified species from the <code>penguins</code> dataset</p>
+<pre class="{r}"><code>router() |&gt;
+  route_get("/penguins", \(req) {
+    subset(penguins, species == req$query$species)
+  }) |&gt;
+  serve()</code></pre>
+<pre class="shell"><code>curl http://127.0.0.1:8080/penguins?species=Adelie | jq</code></pre>
+<h2 id="request-bodies">Request bodies</h2>
+<p>HTTP requests with content in their bodies are accessed via <code>req$body</code> and are intelligently parsed whenever possible.</p>
+<div class="table-scroll"><table class="table">
+<thead><tr>
+<th>Content Type</th>
+<th><code>req$body</code></th>
+</tr></thead>
+<tbody>
+<tr>
+<td>JSON</td>
+<td>Parsed into an S3 object via yyjsonr</td>
+</tr>
+<tr>
+<td>Form</td>
+<td>returns a named list</td>
+</tr>
+<tr>
+<td>Text</td>
+<td>character scalar</td>
+</tr>
+<tr>
+<td>Everything else</td>
+<td>raw vector</td>
+</tr>
+<tr>
+<td>Empty body</td>
+<td><code>NULL</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Note that you can register custom (de)serializers via <code><a href="../reference/register_content_type.html">register_content_type()</a></code> for types not provided out of the box.</p>
+<pre class="{r}"><code>greet_person &lt;- function(req) {
+  sprintf("Hello, %s!", req$body$name)
+}
+
+router() |&gt;
+  route_post("/greet", greet_person) |&gt;
+  serve()</code></pre>
+<pre class="shell"><code>curl localhost:8080/greet -H 'content-type: application/json' -d '{"name":"Josiah"}'</code></pre>
+<h2 id="async-handlers">Async handlers</h2>
+<h2 id="responses">Responses</h2>
+  <p class="next">
+    Next: 
+    <a href="static-files.html">Static files</a>
+  </p>
+</main>
+  <nav class="site-toc" aria-label="On this page">
+    <p class="rail-title">On this page</p>
+    <ul>
+      <li>
+        <a href="#fixed-responses">Fixed responses</a>
+      </li>
+      <li>
+        <a href="#path-parameters">Path parameters</a>
+      </li>
+      <li>
+        <a href="#query-parameters">Query parameters</a>
+      </li>
+      <li>
+        <a href="#request-bodies">Request bodies</a>
+      </li>
+      <li>
+        <a href="#async-handlers">Async handlers</a>
+      </li>
+      <li>
+        <a href="#responses">Responses</a>
+      </li>
+    </ul>
+  </nav>
+</div>
+<dialog id="search" aria-label="Search">
+  <input type="search" class="input" placeholder="Search the documentation" aria-label="Search the documentation"/>
+  <ul></ul>
+</dialog>
+</body>
+</html>

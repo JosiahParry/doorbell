@@ -48,6 +48,16 @@ The router, with the route added.
 
 Write `{name}` for one path segment and `⁠{*name}⁠` for the rest of the path,
 as in `"/users/{id}"` and `"/files/{*path}"`.
+
+A parameter is a string. To convert it, add a type:
+
+- `{id:int}`: an integer. Use a string for an ID with leading zeros.
+
+- `{depth:dbl}`: a number
+
+- `{name:chr}`: a string, the same as `{name}`
+
+If the text isn't a value of that type, the path doesn't match the route.
 Clients get a 404 response for an unknown path, and a 405 for a known path with
 another method. `GET` routes are also for `HEAD` requests.
 

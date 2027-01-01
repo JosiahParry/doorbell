@@ -296,6 +296,21 @@ describe it, write a comment above it.</p>
 <h2 id="paths">Paths</h2>
 <p>Write <a href="https://github.com/christopherkenny/name">name</a> for one path segment and <code style="white-space: pre;">⁠{*name}⁠</code> for the rest of the path,
 as in <code>"/users/{id}"</code> and <code>"/files/{*path}"</code>.
+</p>
+<p>A parameter is a string. To convert it, add a type:
+</p>
+<ul>
+<li> <p><code>{id:int}</code>: an integer. Use a string for an ID with leading zeros.
+</p>
+</li>
+<li> <p><code>{depth:dbl}</code>: a number
+</p>
+</li>
+<li> <p><code>{name:chr}</code>: a string, the same as <a href="https://github.com/christopherkenny/name">name</a>
+</p>
+</li>
+</ul>
+<p>If the text isn't a value of that type, the path doesn't match the route.
 Clients get a 404 response for an unknown path, and a 405 for a known path with
 another method. <code>GET</code> routes are also for <code>HEAD</code> requests.
 </p>

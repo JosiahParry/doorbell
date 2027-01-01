@@ -5,7 +5,8 @@ Each part is decoded only when you read it.
 
 ## Details
 
-- `req$params`: the path parameters, as a named list of strings
+- `req$params`: the path parameters, as a named list. They are strings, unless
+  the path has a type, as in `{id:int}`. See [`route()`](route.md).
 
 - `req$query`: the decoded query string, as a named list. For a repeated key,
   the value is a longer vector.

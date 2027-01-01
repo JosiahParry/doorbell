@@ -1,40 +1,133 @@
 # doorbell <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 A fast async web server for R.
-Build a full-stack application with WebSockets, server-sent events, streaming, caching, and more.
 
-Or run your Shiny, plumber2, fiery, or ambiorix app on doorbell without changing it.
+Ding, dong! Doorbell is an ergonomic, performant, and async HTTP and request handling library built for the modern web-stack.
+Out of the box, doorbell supports:
+
+- WebSockets
+- Server-sent events
+- Streaming
+- Caching
+- Configurable middleware
+- Automatic MCP tool registration
+
+While `{doorbell}` has its own API, it can be used as a drop-in replacement for **httpuv** meaning you can run your Shiny, plumber(2), fiery or ambiorix app using doorbell as the backend without an changes.
+
+Additionally, `{doorbell}` extends `{plumber2}` by adding 
+
+- `api_cache()`: cache responses
+- `api_channel()`: server-sent events
+- `api_respond()`: hard coded responses without calling R
 
 ## Installation
 
-You need [Rust](https://rustup.rs) 1.85 or later.
+To install from source, you will need Rust v1.85 or greater: 
 
 ```r
 pak::pak("JosiahParry/doorbell")
 ```
 
-## Write an app
+Binaries will be built and published on r-universe soon.
 
-```r
+## Basic usage
+
+Doorbell's developer experience is inspired largely by [`{plumber}`'s]() programmatic API and [Axum's]() router and layers.
+Fundamentally doorbell creates a HTTP **router** where
+
+- Each **route** is defined by a **path** where the path is it's URL
+- Each path's behavior is defined by the route's **handler**
+- The object returned from the handler becomes the **response**
+
+The below creates two routes: 
+
+- `/`: which returns `"Hello, world"` 
+- `/penguins`: returns JSON of the `penguins` object
+```{r}
 library(doorbell)
 
-find_penguins <- function(req) {
-  penguins[penguins$species == req$params$species, ]
-}
-
 router() |>
-  route_get("/", "Hello") |>
-  route_get("/penguins/{species}", find_penguins) |>
-  route_post("/mean", \(req) list(mean = mean(req$body$body_mass))) |>
+  route_get("/", \() "Hello, world!") |>
+  route_get("/penguins", \() penguins) |> 
   serve(port = 8080)
 ```
 
-```sh
-curl localhost:8080/mean -H 'content-type: application/json' -d '{"body_mass":[3750,3800,3250]}'
-#> {"mean":3600.0}
+
+## Handlers
+
+A handler is a function that takes an incoming **request** and does _something_ with it and returns a response. 
+Handlers can take two optional arguments: `req` and `state`.
+
+A path can be fixed—e.g. `/penguins`—or include parameters. 
+Parameters are used to vary responses based on what comes in.
+
+::: callout-tip
+Responses are automatically converted to json, html, or plain text based on the object type.
+Custom responses can be supported via `response()`.
+:::
+
+### Path parameters
+
+This example creates a **path parameter** called `species`. 
+Our handler extracts it from the `req$params` list and uses it in a `subet()` call.
+
+
+```{r}
+get_species <- function(req) {
+  # extract the parameter value
+  provided_species <- tolower(req$params$species)
+  
+  # subset
+  subset(penguins, tolower(species) == provided_species)
+}
+
+router() |> 
+  route_get("/penguins/{species}", get_species) |> 
+  serve()
 ```
 
-Return a list or data frame to send JSON, and a string to send text.
+You can call this API using `curl`:
+
+```sh
+curl localhost:8080/penguins/adelie | jq
+```
+
+### Query parameters
+
+Additional **query parameters** can be fetched from the `req`.
+For example to support searching based on `island` or `sex` we can do the following: 
+
+
+```{r}
+get_species <- function(req) {
+  # extract the parameter value
+  provided_species <- tolower(req$params$species)
+
+  
+  # subset
+  res <- subset(penguins, tolower(species) == provided_species)
+
+  # check for sex query
+  if (!is.null(req$query$sex)) {
+    res <- subset(res, sex == tolower(req$query$sex))
+  }
+
+  # check for island query
+  if (!is.null(req$query$island)) {
+    res <- subset(res, tolower(island) == tolower(req$query$island))
+  }
+  res
+}
+
+router() |>
+  route_get("/penguins/{species}", get_species) |> 
+  serve()
+```
+
+We can now support requests with multiple parameters like so
+```shell
+curl localhost:8080/penguins/adelie?island=torgersen&sex=female | jq
+```
 
 ## Wait without blocking
 
@@ -65,7 +158,7 @@ server <- router() |>
 sightings$publish(list(species = "Gentoo", body_mass = 5000))
 ```
 
-Use [streams](https://josiahparry.github.io/doorbell/articles/streams.html) for one client, and [WebSockets](https://josiahparry.github.io/doorbell/articles/websockets.html) for messages in both directions.
+Use [streams](https://josiahparry.github.io/doorbell/reference/stream_response.html) for one client, and [WebSockets](https://josiahparry.github.io/doorbell/reference/route_websocket.html) for messages in both directions.
 
 ## Protect routes
 
@@ -84,7 +177,7 @@ router() |>
   route_get("/penguins", \() penguins)
 ```
 
-To sign people in, use [sessions or OpenID Connect](https://josiahparry.github.io/doorbell/articles/sessions.html).
+To sign people in, use [sessions](https://josiahparry.github.io/doorbell/reference/add_sessions.html) or [OpenID Connect](https://josiahparry.github.io/doorbell/reference/add_oidc.html).
 
 ## Document routes and offer them to AI models
 
@@ -115,11 +208,19 @@ Use `mask_plumber2()`, `mask_fiery()`, or `mask_ambiorix()` for the others.
 
 Requests per second on an Apple M4 Pro, with 32 connections and one R process:
 
-| Request | httpuv | Same app on doorbell | doorbell router |
-| :-- | --: | --: | --: |
-| Text from an R function | 26,900 | 47,200 | 111,300 |
-| Upload 10 KB | 5,200 | 21,600 | 66,200 |
-| Static file | 27,500 | 141,500 | 141,100 |
+<!-- results -->
+
+| Request | httpuv | doorbell | doorbell::mask_httpuv() | nanonext | plumber2 |
+| :-- | --: | --: | --: | --: | --: |
+| Text | 20,981 | 118,250 | 54,172 | 25,954 | 2,893 |
+| JSON, small list | 20,148 | 87,303 | 47,369 | 24,540 | 2,412 |
+| JSON, `mtcars` | 16,151 | 31,194 | 29,850 | 24,794 | 1,029 |
+| Path and query parameters | 17,384 | 58,925 | 33,342 | 24,015 | 2,278 |
+| POST a JSON body | 5,002 | 34,322 | 34,887 | 21,557 | 1,263 |
+| Static file, 10 KB | 35,174 | 141,620 | 141,800 | 80,626 | 35,216 |
+| Text, 1 connection | 9,901 | 16,673 | 13,888 | 17,512 | 2,317 |
+
+<!-- /results -->
 
 See the [full comparison](https://github.com/JosiahParry/doorbell/blob/main/bench/README.md) for plumber, plumber2, fiery, and ambiorix, and for the cases where doorbell is slower.
 
@@ -129,21 +230,8 @@ Read the [guides](https://josiahparry.github.io/doorbell/articles/index.html), o
 
 ## Guides
 
-- [Get started](https://josiahparry.github.io/doorbell/articles/get-started.md): Write an app, run it, and send it requests.
-- [Routing and requests](https://josiahparry.github.io/doorbell/articles/routing.md): Match paths and read what the client sent.
-- [Responses and errors](https://josiahparry.github.io/doorbell/articles/responses.md): Set the status, the headers, and the format, and send your own error responses.
-- [Layers and state](https://josiahparry.github.io/doorbell/articles/layers-and-state.md): Check requests before a handler runs, and pass a database connection to handlers.
-- [Sessions and sign-in](https://josiahparry.github.io/doorbell/articles/sessions.md): Remember visitors in an encrypted cookie, with your own accounts or an identity provider.
-- [Static files](https://josiahparry.github.io/doorbell/articles/static-files.md): Serve a website, images, and downloads without using R.
-- [API documentation](https://josiahparry.github.io/doorbell/articles/api-documentation.md): Publish a page and an OpenAPI document that describe your routes.
-- [Streams and event channels](https://josiahparry.github.io/doorbell/articles/streams.md): Send events to browsers as they happen, and send or receive large files in parts.
-- [WebSockets](https://josiahparry.github.io/doorbell/articles/websockets.md): Keep a connection open and send messages both ways.
-- [Async work](https://josiahparry.github.io/doorbell/articles/async.md): Respond to other requests while you fit a model, query a database, or call another API.
-- [Caching and speed](https://josiahparry.github.io/doorbell/articles/caching.md): Send saved responses, and measure before you change more.
-- [Test an app](https://josiahparry.github.io/doorbell/articles/testing.md): Test handlers as functions, then test the whole app with real requests.
-- [Deploy an app](https://josiahparry.github.io/doorbell/articles/deploy.md): Run an app on ricochet, from a _server.yml file, in Docker, or behind a proxy.
-- [Run other frameworks](https://josiahparry.github.io/doorbell/articles/other-frameworks.md): Run a Shiny, plumber2, fiery, or ambiorix app on doorbell without changing it.
-- [Coming from plumber](https://josiahparry.github.io/doorbell/articles/from-plumber.md): The same API in plumber, plumber2, and doorbell, and what works differently.
+- [Anatomy of a handler](https://josiahparry.github.io/doorbell/articles/handlers.md): How to create and use route handlers
+- [Static files](https://josiahparry.github.io/doorbell/articles/static-files.md): Serve a website, images, and downloads
 
 ## Reference
 

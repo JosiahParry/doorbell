@@ -64,7 +64,7 @@
       <p class="lead">Build a full-stack application with WebSockets, server-sent events, streaming, caching, and more.
 </p>
       <p>
-        <a class="btn" href="articles/get-started.html">Get started</a>
+        <a class="btn" href="articles/handlers.html">Get started</a>
         <a class="btn" data-variant="outline" href="examples/index.html">See examples</a>
       </p>
     </div>
@@ -77,50 +77,141 @@
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">mtcars</span>, cache <span class="op">=</span> <span class="fl">60</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/users/{id}"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-      <figure class="speed"><figcaption>Text from an R function, requests per second</figcaption><div>
+      <figure class="speed"><figcaption>Text, requests per second</figcaption><div>
           <span>httpuv</span>
-          <b style="width: 13%"></b>
-          <span>26,900</span>
+          <b style="width: 10%"></b>
+          <span>20,981</span>
         </div>
         <div>
-          <span>Same app on doorbell</span>
-          <b style="width: 23%"></b>
-          <span>47,200</span>
-        </div>
-        <div>
-          <span>doorbell router</span>
+          <span>doorbell</span>
           <b style="width: 55%"></b>
-          <span>111,300</span>
+          <span>118,250</span>
+        </div>
+        <div>
+          <span>doorbell::mask_httpuv()</span>
+          <b style="width: 25%"></b>
+          <span>54,172</span>
+        </div>
+        <div>
+          <span>nanonext</span>
+          <b style="width: 12%"></b>
+          <span>25,954</span>
+        </div>
+        <div>
+          <span>plumber2</span>
+          <b style="width: 1%"></b>
+          <span>2,893</span>
         </div>
       </figure>
 </div>
   </div>
   
-<p>Or run your Shiny, plumber2, fiery, or ambiorix app on doorbell without changing it.</p>
+<p>Ding, dong! Doorbell is an ergonomic, performant, and async HTTP and request handling library built for the modern web-stack.
+Out of the box, doorbell supports:</p>
+<ul>
+<li>WebSockets</li>
+<li>Server-sent events</li>
+<li>Streaming</li>
+<li>Caching</li>
+<li>Configurable middleware</li>
+<li>Automatic MCP tool registration</li>
+</ul>
+<p>While <a href="https://josiahparry.github.io/doorbell/">doorbell</a> has its own API, it can be used as a drop-in replacement for <strong>httpuv</strong> meaning you can run your Shiny, plumber(2), fiery or ambiorix app using doorbell as the backend without an changes.</p>
+<p>Additionally, <a href="https://josiahparry.github.io/doorbell/">doorbell</a> extends <a href="https://plumber2.posit.co/">plumber2</a> by adding</p>
+<ul>
+<li>
+<code><a href="reference/api_cache.html">api_cache()</a></code>: cache responses</li>
+<li>
+<code><a href="reference/api_cache.html">api_channel()</a></code>: server-sent events</li>
+<li>
+<code><a href="reference/api_cache.html">api_respond()</a></code>: hard coded responses without calling R</li>
+</ul>
 <h2 id="installation">Installation</h2>
-<p>You need <a href="https://rustup.rs">Rust</a> 1.85 or later.</p>
+<p>To install from source, you will need Rust v1.85 or greater:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">pak</span><span class="fu">::</span><span class="fu"><a href="https://pak.r-lib.org/reference/pak.html">pak</a></span><span class="op">(</span><span class="st">"JosiahParry/doorbell"</span><span class="op">)</span></span></code></pre></div>
-<h2 id="write-an-app">Write an app</h2>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
-<span></span>
-<span><span class="va">find_penguins</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
-<span>  <span class="va">penguins</span><span class="op">[</span><span class="va">penguins</span><span class="op">$</span><span class="va">species</span> <span class="op">==</span> <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">species</span>, <span class="op">]</span></span>
-<span><span class="op">}</span></span>
-<span></span>
-<span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"Hello"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/penguins/{species}"</span>, <span class="va">find_penguins</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/mean"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">body_mass</span><span class="op">)</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><span class="ex">curl</span> localhost:8080/mean <span class="at">-H</span> <span class="st">'content-type: application/json'</span> <span class="at">-d</span> <span class="st">'{"body_mass":[3750,3800,3250]}'</span></span>
-<span id="cb3-2"><span class="co">#&gt; {"mean":3600.0}</span></span></code></pre></div>
-<p>Return a list or data frame to send JSON, and a string to send text.</p>
+<p>Binaries will be built and published on r-universe soon.</p>
+<h2 id="basic-usage">Basic usage</h2>
+<p>Doorbell's developer experience is inspired largely by <a href=""><code>{plumber}</code>'s</a> programmatic API and <a href="">Axum's</a> router and layers.
+Fundamentally doorbell creates a HTTP <strong>router</strong> where</p>
+<ul>
+<li>Each <strong>route</strong> is defined by a <strong>path</strong> where the path is it's URL</li>
+<li>Each path's behavior is defined by the route's <strong>handler</strong>
+</li>
+<li>The object returned from the handler becomes the <strong>response</strong>
+</li>
+</ul>
+<p>The below creates two routes:</p>
+<ul>
+<li>
+<code>/</code>: which returns <code>"Hello, world"</code>
+</li>
+<li>
+<code>/penguins</code>: returns JSON of the <code>penguins</code> object</li>
+</ul>
+<pre class="{r}"><code><a href="https://josiahparry.github.io/doorbell/">library(doorbell)
+
+router() |&gt;
+  route_get("/", \() "Hello, world!") |&gt;
+  route_get("/penguins", \() penguins) |&gt; 
+  serve(port = 8080)</a></code></pre>
+<h2 id="handlers">Handlers</h2>
+<p>A handler is a function that takes an incoming <strong>request</strong> and does <em>something</em> with it and returns a response.
+Handlers can take two optional arguments: <code>req</code> and <code>state</code>.</p>
+<p>A path can be fixed—e.g. <code>/penguins</code>—or include parameters.
+Parameters are used to vary responses based on what comes in.</p>
+<p>::: callout-tip
+Responses are automatically converted to json, html, or plain text based on the object type.
+Custom responses can be supported via <code><a href="reference/response.html">response()</a></code>.
+:::</p>
+<h3 id="path-parameters">Path parameters</h3>
+<p>This example creates a <strong>path parameter</strong> called <code>species</code>.
+Our handler extracts it from the <code>req$params</code> list and uses it in a <code>subet()</code> call.</p>
+<pre class="{r}"><code>get_species &lt;- function(req) {
+  # extract the parameter value
+  provided_species &lt;- tolower(req$params$species)
+  
+  # subset
+  subset(penguins, tolower(species) == provided_species)
+}
+
+router() |&gt; 
+  route_get("/penguins/{species}", get_species) |&gt; 
+  serve()</code></pre>
+<p>You can call this API using <code>curl</code>:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><span class="ex">curl</span> localhost:8080/penguins/adelie <span class="kw">|</span> <span class="ex">jq</span></span></code></pre></div>
+<h3 id="query-parameters">Query parameters</h3>
+<p>Additional <strong>query parameters</strong> can be fetched from the <code>req</code>.
+For example to support searching based on <code>island</code> or <code>sex</code> we can do the following:</p>
+<pre class="{r}"><code>get_species &lt;- function(req) {
+  # extract the parameter value
+  provided_species &lt;- tolower(req$params$species)
+
+  
+  # subset
+  res &lt;- subset(penguins, tolower(species) == provided_species)
+
+  # check for sex query
+  if (!is.null(req$query$sex)) {
+    res &lt;- subset(res, sex == tolower(req$query$sex))
+  }
+
+  # check for island query
+  if (!is.null(req$query$island)) {
+    res &lt;- subset(res, tolower(island) == tolower(req$query$island))
+  }
+  res
+}
+
+router() |&gt;
+  route_get("/penguins/{species}", get_species) |&gt; 
+  serve()</code></pre>
+<p>We can now support requests with multiple parameters like so</p>
+<pre class="shell"><code>curl localhost:8080/penguins/adelie?island=torgersen&amp;sex=female | jq</code></pre>
 <h2 id="wait-without-blocking">Wait without blocking</h2>
 <p>Write a handler with <code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code>, or return a promise.
 Here, you can send other responses while you fit a model in another process:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fit_model</span> <span class="op">&lt;-</span> <span class="fu">coro</span><span class="fu">::</span><span class="fu"><a href="https://coro.r-lib.org/reference/async.html">async</a></span><span class="op">(</span><span class="kw">function</span><span class="op">(</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">await</span><span class="op">(</span><span class="fu">mirai</span><span class="fu">::</span><span class="fu"><a href="https://mirai.r-lib.org/reference/mirai.html">mirai</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">body_mass</span> <span class="op">~</span> <span class="va">flipper_len</span>, <span class="va">penguins</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/list.html">as.list</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html">coef</a></span><span class="op">(</span><span class="va">fit</span><span class="op">)</span><span class="op">)</span></span>
@@ -130,7 +221,7 @@ Here, you can send other responses while you fit a model in another process:</p>
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/model"</span>, <span class="va">fit_model</span><span class="op">)</span></span></code></pre></div>
 <h2 id="send-live-updates">Send live updates</h2>
 <p>Publish an event once to send it to every connected browser:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sightings</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/event_channel.html">event_channel</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -138,10 +229,10 @@ Here, you can send other responses while you fit a model in another process:</p>
 <span>  <span class="fu"><a href="reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span>, block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sightings</span><span class="op">$</span><span class="fu">publish</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>species <span class="op">=</span> <span class="st">"Gentoo"</span>, body_mass <span class="op">=</span> <span class="fl">5000</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>Use <a href="articles/streams.html">streams</a> for one client, and <a href="articles/websockets.html">WebSockets</a> for messages in both directions.</p>
+<p>Use <a href="reference/stream_response.html">streams</a> for one client, and <a href="reference/route_websocket.html">WebSockets</a> for messages in both directions.</p>
 <h2 id="protect-routes">Protect routes</h2>
 <p>Add a layer to check requests to every route below it:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">check_token</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="fu"><a href="https://rdrr.io/r/base/identical.html">identical</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span>, <span class="st">"Bearer secret"</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
 <span>    <span class="fu"><a href="reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">401L</span><span class="op">)</span></span>
@@ -152,9 +243,9 @@ Here, you can send other responses while you fit a model in another process:</p>
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/health"</span>, <span class="st">"ok"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/add_layer.html">add_layer</a></span><span class="op">(</span><span class="va">check_token</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/penguins"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">penguins</span><span class="op">)</span></span></code></pre></div>
-<p>To sign people in, use <a href="articles/sessions.html">sessions or OpenID Connect</a>.</p>
+<p>To sign people in, use <a href="reference/add_sessions.html">sessions</a> or <a href="reference/add_oidc.html">OpenID Connect</a>.</p>
 <h2 id="document-routes-and-offer-them-to-ai-models">Document routes and offer them to AI models</h2>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="co">#' Find penguins of one species</span></span>
 <span>  <span class="co">#'</span></span>
@@ -166,41 +257,84 @@ Here, you can send other responses while you fit a model in another process:</p>
 <span>  <span class="fu"><a href="reference/add_mcp.html">add_mcp</a></span><span class="op">(</span><span class="st">"Penguins"</span><span class="op">)</span></span></code></pre></div>
 <p>Read about the route at <code>/docs</code>, or call it as a tool from an MCP client at <code>/mcp</code>.</p>
 <h2 id="run-an-app-you-already-have">Run an app you already have</h2>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">doorbell</span><span class="fu">::</span><span class="fu"><a href="reference/mask_fiery.html">mask_shiny</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">shiny</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/shiny/man/runApp.html">runApp</a></span><span class="op">(</span><span class="st">"my-app"</span><span class="op">)</span></span></code></pre></div>
 <p>Use <code><a href="reference/mask_fiery.html">mask_plumber2()</a></code>, <code><a href="reference/mask_fiery.html">mask_fiery()</a></code>, or <code><a href="reference/mask_fiery.html">mask_ambiorix()</a></code> for the others.</p>
 <h2 id="speed">Speed</h2>
 <p>Requests per second on an Apple M4 Pro, with 32 connections and one R process:</p>
+<!-- results -->
+
 <div class="table-scroll"><table class="table">
 <thead><tr>
 <th style="text-align: left;">Request</th>
 <th style="text-align: right;">httpuv</th>
-<th style="text-align: right;">Same app on doorbell</th>
-<th style="text-align: right;">doorbell router</th>
+<th style="text-align: right;">doorbell</th>
+<th style="text-align: right;">doorbell::mask_httpuv()</th>
+<th style="text-align: right;">nanonext</th>
+<th style="text-align: right;">plumber2</th>
 </tr></thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Text from an R function</td>
-<td style="text-align: right;">26,900</td>
-<td style="text-align: right;">47,200</td>
-<td style="text-align: right;">111,300</td>
+<td style="text-align: left;">Text</td>
+<td style="text-align: right;">20,981</td>
+<td style="text-align: right;">118,250</td>
+<td style="text-align: right;">54,172</td>
+<td style="text-align: right;">25,954</td>
+<td style="text-align: right;">2,893</td>
 </tr>
 <tr>
-<td style="text-align: left;">Upload 10 KB</td>
-<td style="text-align: right;">5,200</td>
-<td style="text-align: right;">21,600</td>
-<td style="text-align: right;">66,200</td>
+<td style="text-align: left;">JSON, small list</td>
+<td style="text-align: right;">20,148</td>
+<td style="text-align: right;">87,303</td>
+<td style="text-align: right;">47,369</td>
+<td style="text-align: right;">24,540</td>
+<td style="text-align: right;">2,412</td>
 </tr>
 <tr>
-<td style="text-align: left;">Static file</td>
-<td style="text-align: right;">27,500</td>
-<td style="text-align: right;">141,500</td>
-<td style="text-align: right;">141,100</td>
+<td style="text-align: left;">JSON, <code>mtcars</code>
+</td>
+<td style="text-align: right;">16,151</td>
+<td style="text-align: right;">31,194</td>
+<td style="text-align: right;">29,850</td>
+<td style="text-align: right;">24,794</td>
+<td style="text-align: right;">1,029</td>
+</tr>
+<tr>
+<td style="text-align: left;">Path and query parameters</td>
+<td style="text-align: right;">17,384</td>
+<td style="text-align: right;">58,925</td>
+<td style="text-align: right;">33,342</td>
+<td style="text-align: right;">24,015</td>
+<td style="text-align: right;">2,278</td>
+</tr>
+<tr>
+<td style="text-align: left;">POST a JSON body</td>
+<td style="text-align: right;">5,002</td>
+<td style="text-align: right;">34,322</td>
+<td style="text-align: right;">34,887</td>
+<td style="text-align: right;">21,557</td>
+<td style="text-align: right;">1,263</td>
+</tr>
+<tr>
+<td style="text-align: left;">Static file, 10 KB</td>
+<td style="text-align: right;">35,174</td>
+<td style="text-align: right;">141,620</td>
+<td style="text-align: right;">141,800</td>
+<td style="text-align: right;">80,626</td>
+<td style="text-align: right;">35,216</td>
+</tr>
+<tr>
+<td style="text-align: left;">Text, 1 connection</td>
+<td style="text-align: right;">9,901</td>
+<td style="text-align: right;">16,673</td>
+<td style="text-align: right;">13,888</td>
+<td style="text-align: right;">17,512</td>
+<td style="text-align: right;">2,317</td>
 </tr>
 </tbody>
 </table></div>
-<p>See the <a href="https://github.com/JosiahParry/doorbell/blob/main/bench/README.md">full comparison</a> for plumber, plumber2, fiery, and ambiorix, and for the cases where doorbell is slower.</p>
+<!-- /results --><p>See the <a href="https://github.com/JosiahParry/doorbell/blob/main/bench/README.md">full comparison</a> for plumber, plumber2, fiery, and ambiorix, and for the cases where doorbell is slower.</p>
 <h2 id="learn-more">Learn more</h2>
 <p>Read the <a href="articles/index.html">guides</a>, or start from one of the <a href="https://github.com/JosiahParry/doorbell/tree/main/inst/examples">example apps</a>.</p>
 </main>
@@ -211,7 +345,10 @@ Here, you can send other responses while you fit a model in another process:</p>
         <a href="#installation">Installation</a>
       </li>
       <li>
-        <a href="#write-an-app">Write an app</a>
+        <a href="#basic-usage">Basic usage</a>
+      </li>
+      <li>
+        <a href="#handlers">Handlers</a>
       </li>
       <li>
         <a href="#wait-without-blocking">Wait without blocking</a>

@@ -1,23 +1,43 @@
 # Static files
 
-Serve a website, images, and downloads without using R.
+Serve a website, images, and downloads
 
-```r
+Doorbell can serve static files and content directly without using R.
+This frees up R to do computation when it is needed.
+
+## Directories & assets
+
+The `route_static()` function serves an **entire directory** at 
+
+```{r}
 library(doorbell)
 
+# create folder to serve from
 dir.create("www", showWarnings = FALSE)
-writeLines("<h1>Hello</h1>", "www/index.html")
+
+# basic index.html file
+txt <- r"{
+<link rel="stylesheet" href="/style.css">
+  <h1>Hello</h1>
+}"
+
+# save to file
+writeLines(txt, "www/index.html")
+
+# write css
 writeLines("h1 { color: tomato; }", "www/style.css")
 
+# serve static directory
 app <- router() |>
   route_static("/", "www") |>
   route_get("/api/cars", \() head(mtcars, 1))
 
-serve(app, port = 8080)
+serve(app)
 ```
 
 ```sh
 curl localhost:8080/
+#> <link rel="stylesheet" href="/style.css">
 #> <h1>Hello</h1>
 curl localhost:8080/style.css
 #> h1 { color: tomato; }
@@ -30,27 +50,26 @@ If there is no file for a path, your routes are used.
 Every file in the folder is public, including hidden ones such as `.Renviron`.
 Never serve the folder that your app is in.
 
+## C
+
 ## Tell browsers how long to keep files
 
-Set a `Cache-Control` header, or people can get an old copy of a file for a while:
+Browsers keep a copy of each file for a day (86400 seconds) by default.
+Use `max_age` to change how long, in seconds:
 
 ```r
 router() |>
-  route_static(
-    "/assets",
-    "www",
-    headers = list("Cache-Control" = "public, max-age=86400")
-  ) |>
+  route_static("/assets", "www", max_age = 3600) |>
   serve(port = 8080)
 ```
 
 ```sh
 curl -sI localhost:8080/assets/style.css | grep -i cache-control
-#> cache-control: public, max-age=86400
+#> cache-control: public, max-age=3600
 ```
 
 Use a long time only for files that you rename when you change them.
-Use `no-cache` to have the browser check for a new version each time.
+Use `max_age = 0` to have the browser check for a new version each time.
 
 ## Private files
 
@@ -73,7 +92,7 @@ router() |>
   route_get("/reports/{name}", send_report, layers = list(signed_in_only))
 ```
 
-`signed_in_only()` is the layer from [Sessions and sign-in](sessions.md).
+`signed_in_only()` is a layer that you write, such as one that checks a [session](../reference/add_sessions.md).
 
 ## Apps with a router in the browser
 
@@ -88,6 +107,7 @@ router() |>
 
 ```sh
 curl localhost:8080/settings/profile
+#> <link rel="stylesheet" href="/style.css">
 #> <h1>Hello</h1>
 ```
 

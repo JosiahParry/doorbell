@@ -32,6 +32,38 @@ test_that("add_openapi() documents what the router knows", {
   expect_named(x$paths$`/news`$get$responses$`200`$content, "text/event-stream")
 })
 
+test_that("add_openapi() knows the type of a path parameter", {
+  s <- local_app(
+    router() |>
+      route_get("/a/{i:int}/{d:dbl}/{c:chr}/{x}", \(req) NULL) |>
+      #' @param i # The number
+      #' @param d 2L
+      route_get("/b/{i:int}/{d:dbl}", \(req) "b") |>
+      add_openapi("Types")
+  )
+  paths <- read_openapi(s)$paths
+  expect_named(paths, c("/a/{i}/{d}/{c}/{x}", "/b/{i}/{d}"))
+  types <- \(x) vapply(x$get$parameters, \(p) p$schema$type, "")
+  expect_identical(
+    types(paths[[1]]),
+    c("integer", "number", "string", "string")
+  )
+  expect_identical(types(paths[[2]]), c("integer", "number"))
+  expect_identical(paths[[2]]$get$parameters[[1]]$description, "The number")
+})
+
+test_that("an example must fit the type in the path", {
+  expect_snapshot(
+    error = TRUE,
+    local_app(
+      router() |>
+        #' @param id "a1"
+        route_get("/c/{id:int}", \(req) "c") |>
+        add_openapi("Types")
+    )
+  )
+})
+
 test_that("some routes stay out", {
   s <- local_app(
     router() |>

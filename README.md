@@ -1,40 +1,133 @@
 # doorbell <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 A fast async web server for R.
-Build a full-stack application with WebSockets, server-sent events, streaming, caching, and more.
 
-Or run your Shiny, plumber2, fiery, or ambiorix app on doorbell without changing it.
+Ding, dong! Doorbell is an ergonomic, performant, and async HTTP and request handling library built for the modern web-stack.
+Out of the box, doorbell supports:
+
+- WebSockets
+- Server-sent events
+- Streaming
+- Caching
+- Configurable middleware
+- Automatic MCP tool registration
+
+While `{doorbell}` has its own API, it can be used as a drop-in replacement for **httpuv** meaning you can run your Shiny, plumber(2), fiery or ambiorix app using doorbell as the backend without an changes.
+
+Additionally, `{doorbell}` extends `{plumber2}` by adding 
+
+- `api_cache()`: cache responses
+- `api_channel()`: server-sent events
+- `api_respond()`: hard coded responses without calling R
 
 ## Installation
 
-You need [Rust](https://rustup.rs) 1.85 or later.
+To install from source, you will need Rust v1.85 or greater: 
 
 ```r
 pak::pak("JosiahParry/doorbell")
 ```
 
-## Write an app
+Binaries will be built and published on r-universe soon.
 
-```r
+## Basic usage
+
+Doorbell's developer experience is inspired largely by [`{plumber}`'s]() programmatic API and [Axum's]() router and layers.
+Fundamentally doorbell creates a HTTP **router** where
+
+- Each **route** is defined by a **path** where the path is it's URL
+- Each path's behavior is defined by the route's **handler**
+- The object returned from the handler becomes the **response**
+
+The below creates two routes: 
+
+- `/`: which returns `"Hello, world"` 
+- `/penguins`: returns JSON of the `penguins` object
+```{r}
 library(doorbell)
 
-find_penguins <- function(req) {
-  penguins[penguins$species == req$params$species, ]
-}
-
 router() |>
-  route_get("/", "Hello") |>
-  route_get("/penguins/{species}", find_penguins) |>
-  route_post("/mean", \(req) list(mean = mean(req$body$body_mass))) |>
+  route_get("/", \() "Hello, world!") |>
+  route_get("/penguins", \() penguins) |> 
   serve(port = 8080)
 ```
 
-```sh
-curl localhost:8080/mean -H 'content-type: application/json' -d '{"body_mass":[3750,3800,3250]}'
-#> {"mean":3600.0}
+
+## Handlers
+
+A handler is a function that takes an incoming **request** and does _something_ with it and returns a response. 
+Handlers can take two optional arguments: `req` and `state`.
+
+A path can be fixed—e.g. `/penguins`—or include parameters. 
+Parameters are used to vary responses based on what comes in.
+
+::: callout-tip
+Responses are automatically converted to json, html, or plain text based on the object type.
+Custom responses can be supported via `response()`.
+:::
+
+### Path parameters
+
+This example creates a **path parameter** called `species`. 
+Our handler extracts it from the `req$params` list and uses it in a `subet()` call.
+
+
+```{r}
+get_species <- function(req) {
+  # extract the parameter value
+  provided_species <- tolower(req$params$species)
+  
+  # subset
+  subset(penguins, tolower(species) == provided_species)
+}
+
+router() |> 
+  route_get("/penguins/{species}", get_species) |> 
+  serve()
 ```
 
-Return a list or data frame to send JSON, and a string to send text.
+You can call this API using `curl`:
+
+```sh
+curl localhost:8080/penguins/adelie | jq
+```
+
+### Query parameters
+
+Additional **query parameters** can be fetched from the `req`.
+For example to support searching based on `island` or `sex` we can do the following: 
+
+
+```{r}
+get_species <- function(req) {
+  # extract the parameter value
+  provided_species <- tolower(req$params$species)
+
+  
+  # subset
+  res <- subset(penguins, tolower(species) == provided_species)
+
+  # check for sex query
+  if (!is.null(req$query$sex)) {
+    res <- subset(res, sex == tolower(req$query$sex))
+  }
+
+  # check for island query
+  if (!is.null(req$query$island)) {
+    res <- subset(res, tolower(island) == tolower(req$query$island))
+  }
+  res
+}
+
+router() |>
+  route_get("/penguins/{species}", get_species) |> 
+  serve()
+```
+
+We can now support requests with multiple parameters like so
+```shell
+curl localhost:8080/penguins/adelie?island=torgersen&sex=female | jq
+```
 
 ## Wait without blocking
 

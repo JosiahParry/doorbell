@@ -42,6 +42,21 @@ test_that("route_websocket() passes named arguments and echoes", {
   expect_identical(ask(s, "/only")$status, 426L)
 })
 
+test_that("route_websocket() converts a parameter with a type", {
+  s <- local_app(
+    router() |>
+      route_websocket("/rooms/{id:int}", \(ws, req) {
+        ws$send(typeof(req$params$id))
+      })
+  )
+  x <- connect(s, "/rooms/1")
+  expect_true(run_until(\() length(x$got$messages) == 1))
+  expect_identical(x$got$messages, "integer")
+  x$client$close()
+  expect_identical(ask(s, "/rooms/1")$status, 426L)
+  expect_identical(ask(s, "/rooms/a")$status, 404L)
+})
+
 test_that("stopping the last server still runs onClose", {
   closed <- 0
   s <- local_app(

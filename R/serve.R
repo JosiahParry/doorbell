@@ -255,11 +255,12 @@ RouterServer <- R6Class(
                   as.character(x)
                 }
               })
+              types <- path_types(r$path)
               params <- set_names(
-                text[path_params(r$path)],
-                path_params(r$path)
+                text[names(types)],
+                names(types)
               )
-              path <- r$path
+              path <- untyped_path(r$path)
               for (name in names(params)) {
                 value <- params[[name]]
                 if (!is_string(value) || !nzchar(value)) {
@@ -267,6 +268,21 @@ RouterServer <- R6Class(
                     sprintf("The argument `%s` must be one value.", name),
                     status = 400L
                   ))
+                }
+                type <- types[[name]]
+                if (!is.na(type)) {
+                  typed <- read_param(enc2utf8(value), type)
+                  if (is.null(typed)) {
+                    return(response(
+                      sprintf(
+                        "The argument `%s` must be a %s.",
+                        name,
+                        if (type == "int") "whole number" else "number"
+                      ),
+                      status = 400L
+                    ))
+                  }
+                  params[[name]] <- typed
                 }
                 path <- sub(
                   sprintf("{%s}", name),

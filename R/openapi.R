@@ -125,6 +125,11 @@ describe_body <- function(x) {
 # yyjsonr writes `list()` as an array.
 empty_object <- set_names(list(), character())
 
+# The schema of a path parameter with the type `int`, `dbl`, `chr` or `NA`.
+param_schema <- function(type) {
+  list(type = switch(type, int = "integer", dbl = "number", "string"))
+}
+
 # The JSON Schema of the JSON that doorbell writes for `x`.
 json_schema <- function(x) {
   if (is.null(x)) {
@@ -388,6 +393,25 @@ add_described_routes <- function(router, read = TRUE) {
             }
           )
         }
+        if (name == "param") {
+          param_type <- path_types(r$path)[[key]]
+          fits <- is.na(param_type) ||
+            is.null(example) ||
+            switch(
+              param_type,
+              int = is.numeric(example) &&
+                length(example) == 1 &&
+                example %in% trunc(example),
+              dbl = is.numeric(example) && length(example) == 1,
+              chr = is_string(example)
+            )
+          if (!fits) {
+            cli::cli_abort(c(
+              "The example in {.val {written}} above {.val {label}} doesn't fit the path.",
+              i = "The type of {.val {key}} is {.val {param_type}}."
+            ))
+          }
+        }
         if (name %in% c("param", "query")) {
           docs$parameters <- c(
             docs$parameters,
@@ -395,7 +419,13 @@ add_described_routes <- function(router, read = TRUE) {
               list(name = key, `in` = if (name == "param") "path" else "query"),
               if (name == "param") list(required = TRUE),
               note,
-              list(schema = json_schema(example)),
+              list(
+                schema = if (name == "param" && !is.na(param_type)) {
+                  param_schema(param_type)
+                } else {
+                  json_schema(example)
+                }
+              ),
               if (!is.null(example)) list(example = example)
             ))
           )
@@ -459,7 +489,7 @@ add_described_routes <- function(router, read = TRUE) {
           name = name,
           `in` = "path",
           required = TRUE,
-          schema = list(type = "string")
+          schema = param_schema(path_types(r$path)[[name]])
         )
       }),
       operation$parameters
@@ -586,7 +616,7 @@ add_described_routes <- function(router, read = TRUE) {
     if (sum(handlers == r$name) == 1) {
       operation <- merge_values(list(operationId = r$name), operation)
     }
-    path <- gsub("{*", "{", r$path, fixed = TRUE)
+    path <- gsub("{*", "{", untyped_path(r$path), fixed = TRUE)
     paths[[path]][[tolower(r$method)]] <- operation
   }
   if (length(unread) > 0) {

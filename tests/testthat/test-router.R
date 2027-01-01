@@ -50,6 +50,94 @@ test_that("path parameters are decoded and passed to handlers", {
   expect_identical(rawToChar(get(s, "/files/x/y/z.txt")$content), "x/y/z.txt")
 })
 
+test_that("a path parameter with a type is converted", {
+  got <- NULL
+  keep <- function(req) {
+    got <<- req$params
+    "ok"
+  }
+  s <- local_app(
+    router() |>
+      route_get("/int/{x:int}", keep) |>
+      route_get("/dbl/{x:dbl}", keep) |>
+      route_get("/chr/{x:chr}", keep) |>
+      route_get("/rest/{*x:chr}", keep) |>
+      route_get("/two/{a:int}/{b}", keep)
+  )
+  read <- function(path) {
+    got <<- NULL
+    status <- ask(s, path)$status
+    if (status == 200L) got else status
+  }
+  expect_identical(read("/int/12"), list(x = 12L))
+  expect_identical(read("/int/-3"), list(x = -3L))
+  expect_identical(read("/int/007"), list(x = 7L))
+  expect_identical(read("/int/%31"), list(x = 1L))
+  expect_identical(read("/int/2147483647"), list(x = 2147483647L))
+  expect_identical(read("/int/-2147483647"), list(x = -2147483647L))
+  for (x in c("abc", "1.5", "+1", "1e3", "%201", "2147483648", "-2147483648")) {
+    expect_identical(read(paste0("/int/", x)), 404L)
+  }
+  expect_identical(read("/dbl/12"), list(x = 12))
+  expect_identical(read("/dbl/-1.5"), list(x = -1.5))
+  expect_identical(read("/dbl/1e3"), list(x = 1000))
+  for (x in c("abc", "NaN", "Inf", "-inf", "1e999", "+1")) {
+    expect_identical(read(paste0("/dbl/", x)), 404L)
+  }
+  expect_identical(read("/chr/12"), list(x = "12"))
+  expect_identical(read("/rest/1/2"), list(x = "1/2"))
+  expect_identical(read("/two/1/2"), list(a = 1L, b = "2"))
+  expect_identical(read("/two/x/2"), 404L)
+})
+
+test_that("a value of the wrong type doesn't match the route", {
+  calls <- 0L
+  users <- router() |> route_get("/{id:int}", \(req) list(id = req$params$id))
+  s <- local_app(
+    router() |>
+      nest_router("/users", users) |>
+      route_get("/fixed/{id:int}", "fixed") |>
+      route_get("/both/{id:int}", "get") |>
+      route_post("/both/{name}", "post") |>
+      route_get(
+        "/cached/{id:int}",
+        \(req) {
+          calls <<- calls + 1L
+          req$params$id
+        },
+        cache = 60
+      ) |>
+      route_fallback(\(req) response("none", status = 404L))
+  )
+  expect_identical(ask(s, "/users/1")$body, "{\"id\":1}")
+  expect_identical(ask(s, "/users/1", "HEAD")$status, 200L)
+  expect_identical(ask(s, "/users/a", "HEAD")$status, 404L)
+  expect_identical(ask(s, "/users/a")$body, "none")
+  expect_identical(ask(s, "/users/1", "POST")$status, 405L)
+  expect_identical(ask(s, "/users/a", "POST")$status, 404L)
+  expect_identical(ask(s, "/fixed/1")$body, "fixed")
+  expect_identical(ask(s, "/fixed/a")$status, 404L)
+  expect_identical(ask(s, "/both/a", "POST")$body, "post")
+  expect_identical(ask(s, "/both/a")$headers$allow, "POST")
+  expect_identical(ask(s, "/cached/1")$body, "1")
+  expect_identical(ask(s, "/cached/1")$body, "1")
+  expect_identical(ask(s, "/cached/a")$status, 404L)
+  expect_identical(calls, 1L)
+})
+
+test_that("a wrong type in a path is an error", {
+  expect_snapshot(error = TRUE, {
+    route_get(router(), "/users/{active:lgl}", "x")
+    route_websocket(router(), "/rooms/{id:}", \(ws) NULL)
+    route_get(router(), "/files/{*path:int}", "x")
+    route_get(router(), "/{id:int}/{id}", "x")
+    router() |>
+      route_get("/a/{x:int}", "1") |>
+      route_get("/a/{y}", "2") |>
+      serve(port = 0, block = FALSE)
+  })
+})
+
 test_that("404 and 405 are answered without R", {
   calls <- 0L
   s <- start_router(

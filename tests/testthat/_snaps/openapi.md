@@ -1,3 +1,13 @@
+# an example must fit the type in the path
+
+    Code
+      local_app(add_openapi(route_get(router(), "/c/{id:int}", function(req) "c"),
+      "Types"))
+    Condition
+      Error in `add_described_routes()`:
+      ! The example in "@param id \"a1\"" above "GET /c/{id:int}" doesn't fit the path.
+      i The type of "id" is "int".
+
 # nest_router() groups routes and refuses add_openapi()
 
     Code

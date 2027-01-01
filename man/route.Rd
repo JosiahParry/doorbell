@@ -55,6 +55,15 @@ Use \code{route_get()}, \code{route_post()}, \code{route_put()}, \code{route_pat
 \section{Paths}{
 Write \code{{name}} for one path segment and \verb{\{*name\}} for the rest of the path,
 as in \code{"/users/{id}"} and \code{"/files/{*path}"}.
+
+A parameter is a string. To convert it, add a type:
+\itemize{
+\item \code{{id:int}}: an integer. Use a string for an ID with leading zeros.
+\item \code{{depth:dbl}}: a number
+\item \code{{name:chr}}: a string, the same as \code{{name}}
+}
+
+If the text isn't a value of that type, the path doesn't match the route.
 Clients get a 404 response for an unknown path, and a 405 for a known path with
 another method. \code{GET} routes are also for \code{HEAD} requests.
 }

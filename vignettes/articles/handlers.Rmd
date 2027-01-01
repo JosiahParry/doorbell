@@ -1,0 +1,53 @@
+---
+title: Anatomy of a handler
+description: How to create and use route handlers
+---
+
+Doorbell is an HTTP router where each route needs a **handler**.
+
+Handlers define how to _handle_ the response and produce a **response**.
+
+## Fixed responses
+
+The simplest type of route is a "fixed response" route.
+These are routes where the value of it never changes.
+These are **the fastest** type of route because no computation never needs to be called and the responses are stored **in-memory** and served from Rust without ever having to call R.
+
+To create a fixed response, the handle must be an **object**.
+
+This router defines:
+
+- `/ping`: a health status endpoint 
+- `/penguins`: fixed JSON response
+- `/`: a basic HTML landing page
+s
+```{r}
+router() |>
+  route_get("/ping", list(status = 200L)) |>
+  route_get("/penguins", penguins) |>
+  route_get("/", htmltools::h1("Hello, world!")) |>
+  serve()
+```
+
+All of these routes are served without ever touching R so we can get a huge performance boost by leaving R free to do computation on the routes that need it.
+
+## Path parameters
+
+Some routes may need to vary based on a specified route. 
+For example you may have seen paths like `/user/josiah` or `/user/ricochet`.
+The `/user/` is fixed but the second part is a **path parameter**.
+
+Define a path parameter using `{param_name}` or `{*param_name}`.
+
+| Path             | Value               | `req$params`   |
+| ---------------- | --------------------| -------------- |
+| `/files/{path}`  | `/files/a.txt`.     | `"a.txt"`.     |
+| `/files/{*path}` | `/files/2026/a.txt` | `"2026/a.txt"` |
+
+## Query parameters
+
+## Request bodies
+
+## Async handlers
+
+## Responses

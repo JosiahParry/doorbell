@@ -1,3 +1,34 @@
+# a wrong type in a path is an error
+
+    Code
+      route_get(router(), "/users/{active:lgl}", "x")
+    Condition
+      Error in `route_get()`:
+      ! Unknown type "lgl" in "/users/{active:lgl}".
+      i Use "int", "dbl", or "chr".
+    Code
+      route_websocket(router(), "/rooms/{id:}", function(ws) NULL)
+    Condition
+      Error in `route_websocket()`:
+      ! Unknown type "" in "/rooms/{id:}".
+      i Use "int", "dbl", or "chr".
+    Code
+      route_get(router(), "/files/{*path:int}", "x")
+    Condition
+      Error in `route_get()`:
+      ! The rest of the path is always text, so it can't have a type in "/files/{*path:int}".
+    Code
+      route_get(router(), "/{id:int}/{id}", "x")
+    Condition
+      Error in `route_get()`:
+      ! Path parameter "id" is used twice in "/{id:int}/{id}".
+    Code
+      serve(route_get(route_get(router(), "/a/{x:int}", "1"), "/a/{y}", "2"), port = 0,
+      block = FALSE)
+    Condition
+      Error in `serve()`:
+      ! Route `/a/{y}`: it matches the same requests as `/a/{x}`
+
 # nest_router() joins paths and prints
 
     Code

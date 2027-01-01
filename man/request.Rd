@@ -9,7 +9,8 @@ Each part is decoded only when you read it.
 }
 \details{
 \itemize{
-\item \code{req$params}: the path parameters, as a named list of strings
+\item \code{req$params}: the path parameters, as a named list. They are strings, unless
+the path has a type, as in \code{{id:int}}. See \code{\link[=route]{route()}}.
 \item \code{req$query}: the decoded query string, as a named list. For a repeated key,
 the value is a longer vector.
 \item \code{req$body}: the decoded body. See below.

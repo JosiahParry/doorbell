@@ -1,6 +1,5 @@
 ---
 title: Routing and requests
-description: Match paths and read what the client sent.
 ---
 
 ```r
@@ -55,7 +54,22 @@ router() |>
 
 ## Parameters and queries
 
-Every value in `req$params` and `req$query` is a string.
+A path parameter is a string, unless you add a type to it:
+
+```r
+router() |>
+  route_get("/users/{id:int}", \(req) list(id = req$params$id)) |>
+  route_get("/above/{depth:dbl}", \(req) list(depth = req$params$depth))
+```
+
+Use `int` for an integer, `dbl` for a number, and `chr` for a string.
+If the text isn't a value of that type, as in `/users/abc`, the client gets a 404 response.
+`int` turns `007` into `7`, so keep ZIP codes and similar IDs as strings.
+
+You can't have both `/users/{id:int}` and `/users/{name}` for the same method.
+The rest of a path, as in `{*path}`, is always a string.
+
+Every value in `req$query` is a string.
 Convert it and check the result:
 
 ```r

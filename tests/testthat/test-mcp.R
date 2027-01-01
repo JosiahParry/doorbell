@@ -107,6 +107,27 @@ test_that("a tool gets the same request as its route", {
   expect_match(r$text, "\"n\":\"100000\"", fixed = TRUE)
 })
 
+test_that("a tool converts a path parameter with a type", {
+  show <- function(req) {
+    list(type = typeof(req$params$id), path = req$path())
+  }
+  s <- local_app(
+    router() |>
+      #' @tool
+      route_get("/typed/{id:int}", show) |>
+      add_mcp("Types")
+  )
+  schema <- send_mcp(s, "tools/list")$tools[[1]]$inputSchema
+  expect_identical(schema$properties$id$type, "integer")
+  expect_identical(
+    call_tool(s, "show", list(id = 12L))$text,
+    "{\"type\":\"integer\",\"path\":\"/typed/12\"}"
+  )
+  r <- call_tool(s, "show", list(id = 1.5))
+  expect_true(r$isError)
+  expect_identical(r$text, "The argument `id` must be a whole number.")
+})
+
 test_that("a tool runs the layers of its route and of its routers", {
   check <- function(name) {
     force(name)

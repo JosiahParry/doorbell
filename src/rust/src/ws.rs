@@ -35,6 +35,7 @@ use crate::{
     queue::{send, Event, WsPayload},
     request::{DropGuard, RequestInner},
     response::{empty, status_response, Body},
+    router::Params,
     server::ServerShared,
 };
 
@@ -89,7 +90,7 @@ pub fn is_upgrade(headers: &HeaderMap) -> bool {
 pub struct WsTarget {
     /// R handler number, or 0 for an httpuv-style app.
     pub route: i32,
-    pub params: Vec<(String, String)>,
+    pub params: Params,
     pub guard: Option<DropGuard>,
 }
 

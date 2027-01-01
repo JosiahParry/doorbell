@@ -53,7 +53,7 @@ Write a handler with the arguments `req`, `state`, both, or neither.
 
 | Read | Contents |
 | --- | --- |
-| `req$params` | the `{name}` parts of the path, as strings |
+| `req$params` | the `{name}` parts of the path, as strings. `{id:int}` is an integer and `{x:dbl}` a number, and other text gets a 404 |
 | `req$query` | the query string, as strings. A vector if the key is repeated |
 | `req$body` | decoded JSON or form, a string for text, otherwise raw. `NULL` if empty |
 | `req$session` | what `set_session()` stored |

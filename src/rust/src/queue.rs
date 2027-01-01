@@ -14,7 +14,7 @@ use tokio::{
     sync::{mpsc, Notify},
 };
 
-use crate::{request::RequestInner, runtime::runtime, ws::WsConn};
+use crate::{request::RequestInner, router::Params, runtime::runtime, ws::WsConn};
 
 pub enum Event {
     /// Headers arrived and the app wants to see them before the body.
@@ -38,7 +38,7 @@ pub enum Event {
         server: i32,
         route: i32,
         req: Arc<RequestInner>,
-        params: Vec<(String, String)>,
+        params: Params,
     },
     /// The client left after `Headers` but before sending the whole body.
     Dropped {
@@ -51,7 +51,7 @@ pub enum Event {
         conn: Arc<WsConn>,
         req: Arc<RequestInner>,
         route: i32,
-        params: Vec<(String, String)>,
+        params: Params,
     },
     WsMessage {
         server: i32,

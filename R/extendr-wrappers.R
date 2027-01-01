@@ -24,6 +24,11 @@ parse_multipart <- function(body, content_type) .Call(wrap__parse_multipart, bod
 #' @noRd
 parse_form_body <- function(body) .Call(wrap__parse_form_body, body)
 
+#' Convert an argument of a tool like a path parameter. `NULL` if it isn't a
+#' value of the type.
+#' @noRd
+read_param <- function(text, type) .Call(wrap__read_param, text, type)
+
 #' @noRd
 seal_cookie <- function(name, value, secret) .Call(wrap__seal_cookie, name, value, secret)
 

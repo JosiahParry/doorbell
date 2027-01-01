@@ -41,8 +41,63 @@ pub enum Target {
     },
 }
 
+/// The type in `{id:int}`.
+#[derive(Clone, Copy)]
+enum ParamType {
+    Int,
+    Dbl,
+    Chr,
+}
+
+impl ParamType {
+    fn parse(name: &str) -> Option<Self> {
+        match name {
+            "int" => Some(Self::Int),
+            "dbl" => Some(Self::Dbl),
+            "chr" => Some(Self::Chr),
+            _ => None,
+        }
+    }
+
+    /// `None` if the text isn't a value of this type.
+    fn read(self, text: Cow<'_, str>) -> Option<Param> {
+        match self {
+            Self::Chr => Some(Param::Chr(text.into_owned())),
+            _ if text.starts_with('+') => None,
+            // R uses the smallest integer for `NA`.
+            Self::Int => text.parse().ok().filter(|x| *x != i32::MIN).map(Param::Int),
+            Self::Dbl => text
+                .parse()
+                .ok()
+                .filter(|x: &f64| x.is_finite())
+                .map(Param::Dbl),
+        }
+    }
+}
+
+/// The value of a path parameter.
+#[derive(Clone)]
+pub enum Param {
+    Int(i32),
+    Dbl(f64),
+    Chr(String),
+}
+
+impl From<Param> for Robj {
+    fn from(x: Param) -> Self {
+        match x {
+            Param::Int(x) => x.into(),
+            Param::Dbl(x) => x.into(),
+            Param::Chr(x) => x.into(),
+        }
+    }
+}
+
+/// Path parameters by name, in the order of the path.
+pub type Params = Vec<(String, Param)>;
+
 pub enum Match {
-    Found(Target, Vec<(String, String)>),
+    Found(Target, Params),
     MethodNotAllowed(Vec<Method>),
     NotFound,
 }
@@ -57,11 +112,34 @@ pub struct Socket {
     pub origins: Vec<String>,
 }
 
+#[derive(Clone)]
+struct Typed<T> {
+    value: T,
+    types: Vec<ParamType>,
+}
+
+impl<T> Typed<T> {
+    /// The route for `path`, if every parameter has a value of its type.
+    fn find<'a>(routes: &'a matchit::Router<Self>, path: &str) -> Option<(&'a T, Params)> {
+        let found = routes.at(path).ok()?;
+        let params = found
+            .params
+            .iter()
+            .zip(&found.value.types)
+            .map(|((name, text), ty)| {
+                let text = percent_decode_str(text).decode_utf8_lossy();
+                Some((name.to_string(), ty.read(text)?))
+            })
+            .collect::<Option<Params>>()?;
+        Some((&found.value.value, params))
+    }
+}
+
 #[derive(Clone, Default)]
 pub struct RouteTable {
-    by_method: HashMap<Method, matchit::Router<Target>>,
+    by_method: HashMap<Method, matchit::Router<Typed<Target>>>,
     /// WebSocket routes, by path.
-    pub sockets: matchit::Router<Socket>,
+    sockets: matchit::Router<Typed<Socket>>,
     /// R handler for requests no route matched.
     fallback: Option<Target>,
 }
@@ -70,25 +148,38 @@ impl RouteTable {
     fn insert(&mut self, method: &str, path: &str, target: Target) -> crate::error::Result<()> {
         let method = Method::from_bytes(method.to_ascii_uppercase().as_bytes())
             .map_err(|_| Error::Server(format!("Invalid method `{method}`")))?;
+        let (encoded, types) = encode_route(path)?;
+        let route = Typed {
+            value: target,
+            types,
+        };
         self.by_method
             .entry(method)
             .or_default()
-            .insert(encode_route(path), target)
-            .map_err(|e| bad_route(path, e))
+            .insert(encoded.clone(), route)
+            .map_err(|e| bad_route(path, &encoded, e))
+    }
+
+    pub fn socket(&self, path: &str) -> Option<(&Socket, Params)> {
+        Typed::find(&self.sockets, &normalize_escapes(path))
     }
 
     pub fn lookup(&self, method: &Method, path: &str) -> Match {
         let path = &*normalize_escapes(path);
-        let at = |method| self.by_method.get(method).and_then(|r| r.at(path).ok());
+        let at = |method| {
+            self.by_method
+                .get(method)
+                .and_then(|r| Typed::find(r, path))
+        };
         let found =
             at(method).or_else(|| (method == Method::HEAD).then(|| at(&Method::GET)).flatten());
-        if let Some(m) = found {
-            return Match::Found(m.value.clone(), decode_params(&m.params));
+        if let Some((target, params)) = found {
+            return Match::Found(target.clone(), params);
         }
         let mut allowed: Vec<Method> = self
             .by_method
             .iter()
-            .filter(|(_, r)| r.at(path).is_ok())
+            .filter(|(_, r)| Typed::find(r, path).is_some())
             .map(|(m, _)| m.clone())
             .collect();
         if !allowed.is_empty() {
@@ -105,9 +196,9 @@ impl RouteTable {
     }
 }
 
-fn bad_route(path: &str, error: InsertError) -> Error {
+fn bad_route(path: &str, encoded: &str, error: InsertError) -> Error {
     let why = match error {
-        InsertError::Conflict { with } if with == encode_route(path) => {
+        InsertError::Conflict { with } if with == encoded => {
             "another route has the same method and path".into()
         }
         InsertError::Conflict { with } => {
@@ -151,28 +242,41 @@ fn encode_path(path: &str) -> String {
     segments.join("/")
 }
 
-/// A route's path in the form requests have, with its `{parameters}` kept.
-fn encode_route(path: &str) -> String {
+/// A route's path in the form requests have, with its `{parameters}` kept, and
+/// the types of those.
+fn encode_route(path: &str) -> crate::error::Result<(String, Vec<ParamType>)> {
     let mut out = String::with_capacity(path.len());
+    let mut types = Vec::new();
     let mut rest = path;
     while let Some(open) = rest.find('{') {
         let end = rest[open..].find('}').map_or(rest.len(), |i| open + i + 1);
         out.push_str(&encode_path(&rest[..open]));
-        out.push_str(&rest[open..end]);
+        let param = &rest[open..end];
+        let typed = param.strip_suffix('}').and_then(|p| p.split_once(':'));
+        let ty = if let Some((name, ty)) = typed {
+            out.push_str(name);
+            out.push('}');
+            ParamType::parse(ty)
+                .ok_or_else(|| Error::Server(format!("Route `{path}`: unknown type `{ty}`")))?
+        } else {
+            out.push_str(param);
+            ParamType::Chr
+        };
+        types.push(ty);
         rest = &rest[end..];
     }
     out.push_str(&encode_path(rest));
-    out
+    Ok((out, types))
 }
 
-pub fn decode_params(params: &matchit::Params) -> Vec<(String, String)> {
-    params
-        .iter()
-        .map(|(k, v)| {
-            let v = percent_decode_str(v).decode_utf8_lossy();
-            (k.to_string(), v.into_owned())
-        })
-        .collect()
+/// Convert an argument of a tool like a path parameter. `NULL` if it isn't a
+/// value of the type.
+/// @noRd
+#[extendr]
+fn read_param(text: &str, r#type: &str) -> Robj {
+    ParamType::parse(r#type)
+        .and_then(|ty| ty.read(text.into()))
+        .map_or_else(|| Robj::from(()), Robj::from)
 }
 
 /// The cache accepts at most 1000 years, and `Inf` means "always".
@@ -261,11 +365,16 @@ impl HttpRouter {
     fn socket(&mut self, path: &str, id: i32, origins: Vec<String>, gated: bool) -> Result<()> {
         let any = origins.iter().any(|o| o == "*");
         let origins = if any { Vec::new() } else { origins };
+        let (encoded, types) = encode_route(path)?;
+        let route = Typed {
+            value: Socket { id, gated, origins },
+            types,
+        };
         Ok(self
             .table
             .sockets
-            .insert(encode_route(path), Socket { id, gated, origins })
-            .map_err(|e| bad_route(path, e))?)
+            .insert(encoded.clone(), route)
+            .map_err(|e| bad_route(path, &encoded, e))?)
     }
 
     /// R handler number `id` answers requests no route matched.
@@ -280,5 +389,6 @@ impl HttpRouter {
 
 extendr_module! {
     mod router;
+    fn read_param;
     impl HttpRouter;
 }

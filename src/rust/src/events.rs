@@ -8,6 +8,7 @@ use extendr_api::{prelude::*, Result};
 use crate::{
     queue::{Event, WsPayload},
     request::{HttpRequest, RequestInner},
+    router::{Param, Params},
     runtime::lock,
     ws::WsHandle,
 };
@@ -289,7 +290,7 @@ fn group(events: Vec<Robj>) -> Robj {
     }
 }
 
-fn params_list(params: Vec<(String, String)>) -> Result<List> {
-    let (names, values): (Vec<String>, Vec<String>) = params.into_iter().unzip();
+fn params_list(params: Params) -> Result<List> {
+    let (names, values): (Vec<String>, Vec<Param>) = params.into_iter().unzip();
     List::from_names_and_values(names, values)
 }

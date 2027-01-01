@@ -6,9 +6,22 @@
 # `ptr` is the request that 'Rust' made. Handlers get the `req` that
 # new_request() wraps around it.
 
-path_params <- function(path) {
+# The type of each parameter by name, or `NA` for one without a type.
+path_types <- function(path) {
   found <- regmatches(path, gregexpr("\\{\\*?[^{}]+\\}", path))[[1]]
-  gsub("^\\{\\*?|\\}$", "", found)
+  found <- gsub("^\\{\\*?|\\}$", "", found)
+  types <- rep(NA_character_, length(found))
+  is_typed <- grepl(":", found, fixed = TRUE)
+  types[is_typed] <- sub("^[^:]*:", "", found[is_typed])
+  names(types) <- sub(":.*", "", found)
+  types
+}
+
+path_params <- function(path) names(path_types(path))
+
+# `/users/{id:int}` becomes `/users/{id}`.
+untyped_path <- function(path) {
+  gsub("(\\{[^{}:]*):[^{}]*\\}", "\\1}", path)
 }
 
 check_path_params <- function(path, call = caller_env()) {
@@ -17,6 +30,23 @@ check_path_params <- function(path, call = caller_env()) {
   if (length(twice) > 0) {
     cli::cli_abort(
       "Path parameter {.val {twice}} is used twice in {.val {path}}.",
+      call = call
+    )
+  }
+  types <- path_types(path)
+  unknown <- setdiff(types, c(NA, "int", "dbl", "chr"))
+  if (length(unknown) > 0) {
+    cli::cli_abort(
+      c(
+        "Unknown type {.val {unknown}} in {.val {path}}.",
+        i = "Use {.val int}, {.val dbl}, or {.val chr}."
+      ),
+      call = call
+    )
+  }
+  if (grepl("\\{\\*[^{}:]*:(int|dbl)\\}", path)) {
+    cli::cli_abort(
+      "The rest of the path is always text, so it can't have a type in {.val {path}}.",
       call = call
     )
   }

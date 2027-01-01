@@ -47,7 +47,7 @@ use crate::{
     queue::{self, Event},
     request::{DropGuard, Reply, RequestInner},
     response::{empty, error_response, full, status_response, Body, ResponseSpec},
-    router::{decode_params, long_time, normalize_escapes, HttpRouter, Match, RouteTable, Target},
+    router::{long_time, HttpRouter, Match, Params, RouteTable, Target},
     runtime::{lock, runtime},
     sse,
     statics::{
@@ -106,11 +106,7 @@ async fn ask(ev: Event, req: &RequestInner) -> Option<Reply> {
 
 /// Let R handler `id` look at a request before its connection opens. Returns
 /// the response if R refuses.
-async fn ask_gate(
-    id: i32,
-    params: Vec<(String, String)>,
-    inner: &Arc<RequestInner>,
-) -> Option<Response<Body>> {
+async fn ask_gate(id: i32, params: Params, inner: &Arc<RequestInner>) -> Option<Response<Body>> {
     let ev = Event::Route {
         server: inner.server,
         route: id,
@@ -125,11 +121,7 @@ async fn ask_gate(
 }
 
 /// Run R handler `id` for a request and wait for its response.
-async fn ask_route(
-    id: i32,
-    params: Vec<(String, String)>,
-    inner: Arc<RequestInner>,
-) -> Option<ResponseSpec> {
+async fn ask_route(id: i32, params: Params, inner: Arc<RequestInner>) -> Option<ResponseSpec> {
     let ev = Event::Route {
         server: inner.server,
         route: id,
@@ -629,9 +621,7 @@ where
                                     return status_response(400);
                                 }
                                 let mut wants_socket = false;
-                                let path = normalize_escapes(parts.uri.path());
-                                if let Ok(m) = router.sockets.at(&path) {
-                                    let socket = m.value;
+                                if let Some((socket, params)) = router.socket(parts.uri.path()) {
                                     if ws::is_upgrade(&parts.headers) {
                                         // Browsers always send `Origin`, and other clients can send anything.
                                         let allowed = socket.origins.is_empty()
@@ -650,7 +640,6 @@ where
                                             ctx.local,
                                             ctx.peer,
                                         ));
-                                        let params = decode_params(&m.params);
                                         let mut guard = None;
                                         if socket.gated {
                                             if let Some(refusal) =

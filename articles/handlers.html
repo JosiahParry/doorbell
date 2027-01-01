@@ -85,14 +85,52 @@ These are <strong>the fastest</strong> type of route because no computation neve
 <li>
 <code>/penguins</code>: fixed JSON response</li>
 <li>
-<code>/</code>: a basic HTML landing page
-s</li>
+<code>/</code>: a basic HTML landing page</li>
 </ul>
-<pre class="{r}"><code>router() |&gt;
-  route_get("/ping", list(status = 200L)) |&gt;
-  route_get("/penguins", penguins) |&gt;
-  route_get("/", htmltools::h1("Hello, world!")) |&gt;
-  serve()</code></pre>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/ping"</span>, <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>status <span class="op">=</span> <span class="fl">200L</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/penguins"</span>, <span class="va">penguins</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="fu">htmltools</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/htmltools/reference/builder.html">h1</a></span><span class="op">(</span><span class="st">"Hello, world!"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<pre class="plain"><code>#&gt; Serving on &lt;http://127.0.0.1:8080&gt;</code></pre>
+<pre><code>#&gt; &lt;router&gt;
+#&gt;   GET    /ping  # fixed response
+#&gt;   GET    /penguins  # fixed response
+#&gt;   GET    /  # fixed response</code></pre>
+<p>With the app running in the background and using fixed responses we can actually call this API directly.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># health check</span></span>
+<span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"localhost:8080/ping"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform.html">req_perform</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_json</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<pre><code>#&gt; $status
+#&gt; [1] 200
+#&gt; </code></pre>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># get the penguins dataset</span></span>
+<span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"localhost:8080/penguins"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform.html">req_perform</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_json</a></span><span class="op">(</span>simplifyVector <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<pre><code>#&gt;   species    island bill_len bill_dep flipper_len body_mass    sex year
+#&gt; 1  Adelie Torgersen     39.1     18.7         181      3750   male 2007
+#&gt; 2  Adelie Torgersen     39.5     17.4         186      3800 female 2007
+#&gt; 3  Adelie Torgersen     40.3     18.0         195      3250 female 2007
+#&gt; 4  Adelie Torgersen       NA       NA          NA        NA   &lt;NA&gt; 2007
+#&gt; 5  Adelie Torgersen     36.7     19.3         193      3450 female 2007
+#&gt; 6  Adelie Torgersen     39.3     20.6         190      3650   male 2007</code></pre>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># read the html</span></span>
+<span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"localhost:8080"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform.html">req_perform</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_html</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<pre><code>#&gt; {html_document}
+#&gt; &lt;html&gt;
+#&gt; [1] &lt;body&gt;&lt;h1&gt;Hello, world!&lt;/h1&gt;&lt;/body&gt;</code></pre>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># stop the server</span></span>
+<span><span class="va">app</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p>All of these routes are served without ever touching R so we can get a huge performance boost by leaving R free to do computation on the routes that need it.</p>
 <h2 id="path-parameters">Path parameters</h2>
 <p>Some routes may need to vary based on a specified route.
@@ -133,17 +171,82 @@ However, they can be strongly typed as well by adding <code>:type</code>.</p>
 <code>:chr</code>: a character scalar</li>
 </ul>
 <p>Note that <code>{*path}</code> cannot be typed.</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/penguins/{island}"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/subset.html">subset</a></span><span class="op">(</span><span class="va">penguins</span>, <span class="va">island</span> <span class="op">==</span> <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">island</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/return-path/{*path}"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">path</span></span>
+<span>  <span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<pre class="plain"><code>#&gt; Serving on &lt;http://127.0.0.1:8080&gt;</code></pre>
+<pre><code>#&gt; &lt;router&gt;
+#&gt;   GET    /penguins/{island}
+#&gt;   GET    /return-path/{*path}</code></pre>
+<div class="callout callout-note">
+<p class="callout-title">Note</p>
+<p>These routes need R to create the response, so <code>req_perform()</code> would hang: R can't wait for a response and create it at the same time.
+Use <code>req_perform_promise()</code> to call them from the same session.</p>
+</div>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># penguins from one island</span></span>
+<span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"localhost:8080/penguins/Torgersen"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">req_perform_promise</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">promises</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/promises/reference/then.html">then</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">resp</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_json</a></span><span class="op">(</span><span class="va">resp</span>, simplifyVector <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># the rest of the path</span></span>
+<span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"localhost:8080/return-path/files/2026/a.txt"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">req_perform_promise</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">promises</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/promises/reference/then.html">then</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">resp</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_string</a></span><span class="op">(</span><span class="va">resp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code>#&gt;   species    island bill_len bill_dep flipper_len body_mass    sex year
+#&gt; 1  Adelie Torgersen     39.1     18.7         181      3750   male 2007
+#&gt; 2  Adelie Torgersen     39.5     17.4         186      3800 female 2007
+#&gt; 3  Adelie Torgersen     40.3     18.0         195      3250 female 2007
+#&gt; 4  Adelie Torgersen       NA       NA          NA        NA   &lt;NA&gt; 2007
+#&gt; 5  Adelie Torgersen     36.7     19.3         193      3450 female 2007
+#&gt; 6  Adelie Torgersen     39.3     20.6         190      3650   male 2007
+#&gt; [1] "files/2026/a.txt"</code></pre>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># stop the server after the responses arrive</span></span>
+<span><span class="va">app</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <h2 id="query-parameters">Query parameters</h2>
 <p>In addition to path parameters, a route may also have query parameters.
 Query parameters cannot be strongly typed.</p>
 <p>Query parameters are available via <code>req$query</code></p>
 <p>For example we can return a specified species from the <code>penguins</code> dataset</p>
-<pre class="{r}"><code>router() |&gt;
-  route_get("/penguins", \(req) {
-    subset(penguins, species == req$query$species)
-  }) |&gt;
-  serve()</code></pre>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/penguins"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="https://rdrr.io/r/base/subset.html">subset</a></span><span class="op">(</span><span class="va">penguins</span>, <span class="va">species</span> <span class="op">==</span> <span class="va">req</span><span class="op">$</span><span class="va">query</span><span class="op">$</span><span class="va">species</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<pre class="plain"><code>#&gt; Serving on &lt;http://127.0.0.1:8080&gt;</code></pre>
+<pre><code>#&gt; &lt;router&gt;
+#&gt;   GET    /penguins</code></pre>
 <pre class="shell"><code>curl http://127.0.0.1:8080/penguins?species=Adelie | jq</code></pre>
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"http://localhost:8080/penguins"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_url.html">req_url_query</a></span><span class="op">(</span>species <span class="op">=</span> <span class="st">"Adelie"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">req_perform_promise</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">promises</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/promises/reference/then.html">then</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">resp</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_json</a></span><span class="op">(</span><span class="va">resp</span>, simplifyVector <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="op">)</span></span>
+<span>  <span class="op">}</span><span class="op">)</span></span></code></pre></div>
+<pre><code>#&gt;   species    island bill_len bill_dep flipper_len body_mass    sex year
+#&gt; 1  Adelie Torgersen     39.1     18.7         181      3750   male 2007
+#&gt; 2  Adelie Torgersen     39.5     17.4         186      3800 female 2007
+#&gt; 3  Adelie Torgersen     40.3     18.0         195      3250 female 2007
+#&gt; 4  Adelie Torgersen       NA       NA          NA        NA   &lt;NA&gt; 2007
+#&gt; 5  Adelie Torgersen     36.7     19.3         193      3450 female 2007
+#&gt; 6  Adelie Torgersen     39.3     20.6         190      3650   male 2007</code></pre>
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">app</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <h2 id="request-bodies">Request bodies</h2>
 <p>HTTP requests with content in their bodies are accessed via <code>req$body</code> and are intelligently parsed whenever possible.</p>
 <div class="table-scroll"><table class="table">
@@ -175,15 +278,26 @@ Query parameters cannot be strongly typed.</p>
 </tbody>
 </table></div>
 <p>Note that you can register custom (de)serializers via <code><a href="../reference/register_content_type.html">register_content_type()</a></code> for types not provided out of the box.</p>
-<pre class="{r}"><code>greet_person &lt;- function(req) {
-  sprintf("Hello, %s!", req$body$name)
-}
-
-router() |&gt;
-  route_post("/greet", greet_person) |&gt;
-  serve()</code></pre>
+<div class="sourceCode" id="cb24"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">greet_person</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html">sprintf</a></span><span class="op">(</span><span class="st">"Hello, %s!"</span>, <span class="va">req</span><span class="op">$</span><span class="va">body</span><span class="op">$</span><span class="va">name</span><span class="op">)</span></span>
+<span><span class="op">}</span></span>
+<span></span>
+<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/greet"</span>, <span class="va">greet_person</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<pre class="plain"><code>#&gt; Serving on &lt;http://127.0.0.1:8080&gt;</code></pre>
+<pre><code>#&gt; &lt;router&gt;
+#&gt;   POST   /greet</code></pre>
 <pre class="shell"><code>curl localhost:8080/greet -H 'content-type: application/json' -d '{"name":"Josiah"}'</code></pre>
-<h2 id="async-handlers">Async handlers</h2>
+<div class="sourceCode" id="cb28"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/request.html">request</a></span><span class="op">(</span><span class="st">"localhost:8080/greet"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_body.html">req_body_json</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>name <span class="op">=</span> <span class="st">"Josiah"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">req_perform_promise</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu">promises</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/promises/reference/then.html">then</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">resp</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/print.html">print</a></span><span class="op">(</span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_string</a></span><span class="op">(</span><span class="va">resp</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<pre><code>#&gt; [1] "Hello, Josiah!"</code></pre>
+<div class="sourceCode" id="cb30"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">app</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <h2 id="responses">Responses</h2>
   <p class="next">
     Next: 
@@ -204,9 +318,6 @@ router() |&gt;
       </li>
       <li>
         <a href="#request-bodies">Request bodies</a>
-      </li>
-      <li>
-        <a href="#async-handlers">Async handlers</a>
       </li>
       <li>
         <a href="#responses">Responses</a>

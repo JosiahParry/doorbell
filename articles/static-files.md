@@ -7,9 +7,17 @@ This frees up R to do computation when it is needed.
 
 ## Directories & assets
 
-The `route_static()` function serves an **entire directory** at 
+Use the `route_static()` function serves an **entire directory** at a given path.
+Note that _every single file_ in the provided directory will be accessible.
 
-```{r}
+:::{.callout-warning}
+## Sensitive files
+
+Do not include sensitive files in any directory that is served from `route_static()`.
+Middleware and layers do not apply to static routes.
+:::
+
+```r
 library(doorbell)
 
 # create folder to serve from
@@ -35,6 +43,8 @@ app <- router() |>
 serve(app)
 ```
 
+
+
 ```sh
 curl localhost:8080/
 #> <link rel="stylesheet" href="/style.css">
@@ -43,19 +53,15 @@ curl localhost:8080/style.css
 #> h1 { color: tomato; }
 ```
 
-Files are served without R, so people can load them while R is busy.
-The file for `/` is `index.html`.
-If there is no file for a path, your routes are used.
 
-Every file in the folder is public, including hidden ones such as `.Renviron`.
-Never serve the folder that your app is in.
 
-## C
+## Caching
 
-## Tell browsers how long to keep files
+By default, browsers will cache requests for one full day.
+You can use the `max_age` argument to change how long files are cached by the browser.
+This is distinctly different than using the `cache` argument on a router in that the `max_age` is caching client-side and the `cache` argument is server-side.
 
-Browsers keep a copy of each file for a day (86400 seconds) by default.
-Use `max_age` to change how long, in seconds:
+For example, to refresh the cache every hour set  `max_age = 3600`.
 
 ```r
 router() |>
@@ -68,49 +74,62 @@ curl -sI localhost:8080/assets/style.css | grep -i cache-control
 #> cache-control: public, max-age=3600
 ```
 
-Use a long time only for files that you rename when you change them.
-Use `max_age = 0` to have the browser check for a new version each time.
-
 ## Private files
 
-You can't use layers with `route_static()`.
-For private files, use a route with `response_file()`, and look the file up in a list.
+One of the drawbacks of static directories is that `route_static()` cannot apply layers (middleware) to those routes.
+
+For private or sensitive files, use `response_file()` to create a custom response for a given file.
+
+:::{.callout-danger}
 Never build a file name from the request, because people can use `../` to read files outside the folder.
+:::
+
 
 ```r
-reports <- c(march = "reports/march.pdf", april = "reports/april.pdf")
+available_datasets <- c("penguins", "cars", "iris")
 
-send_report <- function(req) {
+# handler to send a dataset as a file
+send_dataset <- function(req) {
   name <- req$params$name
-  if (!name %in% names(reports)) {
-    abort_request(404L)
+
+  # check the filename
+  if (!name %in% available_datasets) {
+    abort_request(
+      404L,
+      list(
+        error = sprintf(
+          "expected one of `penguins`, `cars`, or `iris` found `%s`",
+          name
+        )
+      )
+    )
   }
-  response_file(reports[[name]], download = paste0(name, ".pdf"))
+
+  # create a temp file
+  tmp <- tempfile(name, fileext = ".csv")
+
+  # write the file
+  switch(
+    name,
+    "penguins" = write.csv(penguins, tmp),
+    "cars" = write.csv(mtcars, tmp),
+    "iris" = write.csv(iris, tmp),
+  )
+
+  response_file(
+    tmp,
+    download = paste0(name, ".csv")
+  )
 }
 
 router() |>
-  route_get("/reports/{name}", send_report, layers = list(signed_in_only))
+  route_get(
+    "/dataset/{name}",
+    send_dataset
+    # add a layer to for authentication
+    # layers = list(signed_in_only)
+  ) |>
+  serve()
 ```
 
-`signed_in_only()` is a layer that you write, such as one that checks a [session](../reference/add_sessions.md).
 
-## Apps with a router in the browser
-
-For a React app, use `route_fallback()` to send `index.html` for every other path:
-
-```r
-router() |>
-  route_static("/", "www") |>
-  route_fallback(\(req) response_file("www/index.html")) |>
-  serve(port = 8080)
-```
-
-```sh
-curl localhost:8080/settings/profile
-#> <link rel="stylesheet" href="/style.css">
-#> <h1>Hello</h1>
-```
-
-## Serve one folder
-
-Call `runStaticServer("www")` to serve a folder without an app.

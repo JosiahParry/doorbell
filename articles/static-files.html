@@ -74,82 +74,105 @@
   <p>Doorbell can serve static files and content directly without using R.
 This frees up R to do computation when it is needed.</p>
 <h2 id="directories--assets">Directories &amp; assets</h2>
-<p>The <code><a href="../reference/route_static.html">route_static()</a></code> function serves an <strong>entire directory</strong> at</p>
-<pre class="{r}"><code><a href="https://josiahparry.github.io/doorbell/">library(doorbell)
-
-# create folder to serve from
-dir.create("www", showWarnings = FALSE)
-
-# basic index.html file
-txt &lt;- r"{
-&lt;link rel="stylesheet" href="/style.css"&gt;
-  &lt;h1&gt;Hello&lt;/h1&gt;
-}"
-
-# save to file
-writeLines(txt, "www/index.html")
-
-# write css
-writeLines("h1 { color: tomato; }", "www/style.css")
-
-# serve static directory
-app &lt;- router() |&gt;
-  route_static("/", "www") |&gt;
-  route_get("/api/cars", \() head(mtcars, 1))
-
-serve(app)</a></code></pre>
+<p>Use the <code><a href="../reference/route_static.html">route_static()</a></code> function serves an <strong>entire directory</strong> at a given path.
+Note that <em>every single file</em> in the provided directory will be accessible.</p>
+<div id="sensitive-files" class="callout callout-warning">
+<p class="callout-title">Sensitive files</p>
+<p>Do not include sensitive files in any directory that is served from <code><a href="../reference/route_static.html">route_static()</a></code>.
+Middleware and layers do not apply to static routes.</p>
+</div>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># create folder to serve from</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/files2.html">dir.create</a></span><span class="op">(</span><span class="st">"www"</span>, showWarnings <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># basic index.html file</span></span>
+<span><span class="va">txt</span> <span class="op">&lt;-</span> <span class="st">r"{</span></span>
+<span><span class="st">&lt;link rel="stylesheet" href="/style.css"&gt;</span></span>
+<span><span class="st">  &lt;h1&gt;Hello&lt;/h1&gt;</span></span>
+<span><span class="st">}"</span></span>
+<span></span>
+<span><span class="co"># save to file</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="va">txt</span>, <span class="st">"www/index.html"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># write css</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/writeLines.html">writeLines</a></span><span class="op">(</span><span class="st">"h1 { color: tomato; }"</span>, <span class="st">"www/style.css"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># serve static directory</span></span>
+<span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route_static.html">route_static</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"www"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/api/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/utils/head.html">head</a></span><span class="op">(</span><span class="va">mtcars</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="ex">curl</span> localhost:8080/</span>
 <span id="cb2-2"><span class="co">#&gt; &lt;link rel="stylesheet" href="/style.css"&gt;</span></span>
 <span id="cb2-3"><span class="co">#&gt; &lt;h1&gt;Hello&lt;/h1&gt;</span></span>
 <span id="cb2-4"><span class="ex">curl</span> localhost:8080/style.css</span>
 <span id="cb2-5"><span class="co">#&gt; h1 { color: tomato; }</span></span></code></pre></div>
-<p>Files are served without R, so people can load them while R is busy.
-The file for <code>/</code> is <code>index.html</code>.
-If there is no file for a path, your routes are used.</p>
-<p>Every file in the folder is public, including hidden ones such as <code>.Renviron</code>.
-Never serve the folder that your app is in.</p>
-<h2 id="c">C</h2>
-<h2 id="tell-browsers-how-long-to-keep-files">Tell browsers how long to keep files</h2>
-<p>Browsers keep a copy of each file for a day (86400 seconds) by default.
-Use <code>max_age</code> to change how long, in seconds:</p>
+<h2 id="caching">Caching</h2>
+<p>By default, browsers will cache requests for one full day.
+You can use the <code>max_age</code> argument to change how long files are cached by the browser.
+This is distinctly different than using the <code>cache</code> argument on a router in that the <code>max_age</code> is caching client-side and the <code>cache</code> argument is server-side.</p>
+<p>For example, to refresh the cache every hour set <code>max_age = 3600</code>.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route_static.html">route_static</a></span><span class="op">(</span><span class="st">"/assets"</span>, <span class="st">"www"</span>, max_age <span class="op">=</span> <span class="fl">3600</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><span class="ex">curl</span> <span class="at">-sI</span> localhost:8080/assets/style.css <span class="kw">|</span> <span class="fu">grep</span> <span class="at">-i</span> cache-control</span>
 <span id="cb4-2"><span class="co">#&gt; cache-control: public, max-age=3600</span></span></code></pre></div>
-<p>Use a long time only for files that you rename when you change them.
-Use <code>max_age = 0</code> to have the browser check for a new version each time.</p>
 <h2 id="private-files">Private files</h2>
-<p>You can't use layers with <code><a href="../reference/route_static.html">route_static()</a></code>.
-For private files, use a route with <code><a href="../reference/response.html">response_file()</a></code>, and look the file up in a list.
-Never build a file name from the request, because people can use <code>../</code> to read files outside the folder.</p>
+<p>One of the drawbacks of static directories is that <code><a href="../reference/route_static.html">route_static()</a></code> cannot apply layers (middleware) to those routes.</p>
+<p>For private or sensitive files, use <code><a href="../reference/response.html">response_file()</a></code> to create a custom response for a given file.</p>
+<div class="callout callout-danger">
+<p class="callout-title">Danger</p>
+<p>Never build a file name from the request, because people can use <code>../</code> to read files outside the folder.</p>
+</div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">reports</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span>march <span class="op">=</span> <span class="st">"reports/march.pdf"</span>, april <span class="op">=</span> <span class="st">"reports/april.pdf"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">available_datasets</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html">c</a></span><span class="op">(</span><span class="st">"penguins"</span>, <span class="st">"cars"</span>, <span class="st">"iris"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">send_report</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
+<span><span class="co"># handler to send a dataset as a file</span></span>
+<span><span class="va">send_dataset</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">name</span> <span class="op">&lt;-</span> <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">name</span></span>
-<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html">names</a></span><span class="op">(</span><span class="va">reports</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
-<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span><span class="fl">404L</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># check the filename</span></span>
+<span>  <span class="kw">if</span> <span class="op">(</span><span class="op">!</span><span class="va">name</span> <span class="op"><a href="https://rdrr.io/r/base/match.html">%in%</a></span> <span class="va">available_datasets</span><span class="op">)</span> <span class="op">{</span></span>
+<span>    <span class="fu"><a href="../reference/abort_request.html">abort_request</a></span><span class="op">(</span></span>
+<span>      <span class="fl">404L</span>,</span>
+<span>      <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span></span>
+<span>        error <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sprintf.html">sprintf</a></span><span class="op">(</span></span>
+<span>          <span class="st">"expected one of `penguins`, `cars`, or `iris` found `%s`"</span>,</span>
+<span>          <span class="va">name</span></span>
+<span>        <span class="op">)</span></span>
+<span>      <span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
-<span>  <span class="fu"><a href="../reference/response.html">response_file</a></span><span class="op">(</span><span class="va">reports</span><span class="op">[[</span><span class="va">name</span><span class="op">]</span><span class="op">]</span>, download <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span><span class="va">name</span>, <span class="st">".pdf"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># create a temp file</span></span>
+<span>  <span class="va">tmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html">tempfile</a></span><span class="op">(</span><span class="va">name</span>, fileext <span class="op">=</span> <span class="st">".csv"</span><span class="op">)</span></span>
+<span></span>
+<span>  <span class="co"># write the file</span></span>
+<span>  <span class="kw"><a href="https://rdrr.io/r/base/switch.html">switch</a></span><span class="op">(</span></span>
+<span>    <span class="va">name</span>,</span>
+<span>    <span class="st">"penguins"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/write.table.html">write.csv</a></span><span class="op">(</span><span class="va">penguins</span>, <span class="va">tmp</span><span class="op">)</span>,</span>
+<span>    <span class="st">"cars"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/write.table.html">write.csv</a></span><span class="op">(</span><span class="va">mtcars</span>, <span class="va">tmp</span><span class="op">)</span>,</span>
+<span>    <span class="st">"iris"</span> <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/utils/write.table.html">write.csv</a></span><span class="op">(</span><span class="va">iris</span>, <span class="va">tmp</span><span class="op">)</span>,</span>
+<span>  <span class="op">)</span></span>
+<span></span>
+<span>  <span class="fu"><a href="../reference/response.html">response_file</a></span><span class="op">(</span></span>
+<span>    <span class="va">tmp</span>,</span>
+<span>    download <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste0</a></span><span class="op">(</span><span class="va">name</span>, <span class="st">".csv"</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/reports/{name}"</span>, <span class="va">send_report</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">signed_in_only</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p><code>signed_in_only()</code> is a layer that you write, such as one that checks a <a href="../reference/add_sessions.html">session</a>.</p>
-<h2 id="apps-with-a-router-in-the-browser">Apps with a router in the browser</h2>
-<p>For a React app, use <code><a href="../reference/route_fallback.html">route_fallback()</a></code> to send <code>index.html</code> for every other path:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route_static.html">route_static</a></span><span class="op">(</span><span class="st">"/"</span>, <span class="st">"www"</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route_fallback.html">route_fallback</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="../reference/response.html">response_file</a></span><span class="op">(</span><span class="st">"www/index.html"</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<div class="sourceCode" id="cb7"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb7-1"><span class="ex">curl</span> localhost:8080/settings/profile</span>
-<span id="cb7-2"><span class="co">#&gt; &lt;link rel="stylesheet" href="/style.css"&gt;</span></span>
-<span id="cb7-3"><span class="co">#&gt; &lt;h1&gt;Hello&lt;/h1&gt;</span></span></code></pre></div>
-<h2 id="serve-one-folder">Serve one folder</h2>
-<p>Call <code>runStaticServer("www")</code> to serve a folder without an app.</p>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
+<span>    <span class="st">"/dataset/{name}"</span>,</span>
+<span>    <span class="va">send_dataset</span></span>
+<span>    <span class="co"># add a layer to for authentication</span></span>
+<span>    <span class="co"># layers = list(signed_in_only)</span></span>
+<span>  <span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </main>
   <nav class="site-toc" aria-label="On this page">
     <p class="rail-title">On this page</p>
@@ -158,19 +181,10 @@ Never build a file name from the request, because people can use <code>../</code
         <a href="#directories--assets">Directories &amp; assets</a>
       </li>
       <li>
-        <a href="#c">C</a>
-      </li>
-      <li>
-        <a href="#tell-browsers-how-long-to-keep-files">Tell browsers how long to keep files</a>
+        <a href="#caching">Caching</a>
       </li>
       <li>
         <a href="#private-files">Private files</a>
-      </li>
-      <li>
-        <a href="#apps-with-a-router-in-the-browser">Apps with a router in the browser</a>
-      </li>
-      <li>
-        <a href="#serve-one-folder">Serve one folder</a>
       </li>
     </ul>
   </nav>

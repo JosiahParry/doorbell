@@ -160,10 +160,11 @@ router() |&gt;
 Handlers can take two optional arguments: <code>req</code> and <code>state</code>.</p>
 <p>A path can be fixed—e.g. <code>/penguins</code>—or include parameters.
 Parameters are used to vary responses based on what comes in.</p>
-<p>::: callout-tip
-Responses are automatically converted to json, html, or plain text based on the object type.
-Custom responses can be supported via <code><a href="reference/response.html">response()</a></code>.
-:::</p>
+<div class="callout callout-tip">
+<p class="callout-title">Tip</p>
+<p>Responses are automatically converted to json, html, or plain text based on the object type.
+Custom responses can be supported via <code><a href="reference/response.html">response()</a></code>.</p>
+</div>
 <h3 id="path-parameters">Path parameters</h3>
 <p>This example creates a <strong>path parameter</strong> called <code>species</code>.
 Our handler extracts it from the <code>req$params</code> list and uses it in a <code>subet()</code> call.</p>

@@ -514,7 +514,7 @@ hero <- tags$div(
     tags$p(
       tags$a(
         class = "btn",
-        href = "articles/get-started.html",
+        href = "articles/handlers.html",
         "Get started"
       ),
       tags$a(

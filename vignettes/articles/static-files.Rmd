@@ -93,7 +93,7 @@ router() |>
   route_get("/reports/{name}", send_report, layers = list(signed_in_only))
 ```
 
-`signed_in_only()` is the layer from [Sessions and sign-in](sessions.html).
+`signed_in_only()` is a layer that you write, such as one that checks a [session](../reference/add_sessions.html).
 
 ## Apps with a router in the browser
 

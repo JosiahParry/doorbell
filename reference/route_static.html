@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Serve a directory of files</h1>
-  <p>'Rust' reads and sends the files, so doorbell serves them while R is busy.
-If no file matches, doorbell tries the other routes.
+  <p>Files are served without R, so people can load them while R is busy. If there is no
+file for a path, your other routes are used.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -254,9 +254,8 @@ If no file matches, doorbell tries the other routes.
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>doorbell serves every file in <code>dir</code>, including hidden files such as
-<code>.Renviron</code> and the targets of symbolic links. Use a directory that contains
-only public files.
+<p>Every file in <code>dir</code> is public, including hidden files such as <code>.Renviron</code> and the
+targets of symbolic links. Use a directory that contains only public files.
 </p>
 <p>By default, people can get an old copy of a file for a while. To check for a new
 version each time, use <code>headers = list("Cache-Control" = "no-cache")</code>.

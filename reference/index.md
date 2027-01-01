@@ -6,17 +6,17 @@
 - [route](route.md): Add a route
 - [route_static](route_static.md): Serve a directory of files
 - [route_websocket](route_websocket.md): Accept WebSocket connections
-- [route_fallback](route_fallback.md): Answer requests that match no route
-- [add_layer](add_layer.md): Run a function before every route below
+- [route_fallback](route_fallback.md): Respond to requests that match no route
+- [add_layer](add_layer.md): Call a function before every route below
 - [nest_router](nest_router.md): Put a router under a path
 - [add_state](add_state.md): Share values with every handler
-- [set_error_handler](set_error_handler.md): Answer when a handler fails
+- [set_error_handler](set_error_handler.md): Respond when a handler fails
 - [register_content_type](register_content_type.md): Read and write other formats
 - [add_sessions](add_sessions.md): Remember a visitor
 - [add_oidc](add_oidc.md): Sign people in with OpenID Connect
 - [allow_cors](allow_cors.md): Allow requests from other sites
 - [serve](serve.md): Start a server
-- [launch_server](launch_server.md): Start the app that a ⁠_server.yml⁠ file describes
+- [launch_server](launch_server.md): Start an app from a ⁠_server.yml⁠ file
 
 ## Describe an API
 
@@ -46,7 +46,7 @@
 
 - [mask_fiery](mask_fiery.md): Run a web framework on doorbell
 - [mask_httpuv](mask_httpuv.md): Run a package that uses 'httpuv' on doorbell
-- [api_cache](api_cache.md): Answer 'plumber2' routes from 'Rust'
+- [api_cache](api_cache.md): Send 'plumber2' responses without R
 - [send_stream](send_stream.md): Stream from another framework
 
 ## Functions from httpuv

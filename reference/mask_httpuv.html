@@ -220,9 +220,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Run a package that uses 'httpuv' on doorbell</h1>
-  <p><code><a href="../reference/mask_httpuv.html">mask_httpuv()</a></code> replaces the 'httpuv' functions that <code>pkg</code> imports with
-doorbell's versions, so its servers run on doorbell. <code><a href="../reference/mask_httpuv.html">unmask_httpuv()</a></code> puts
-the originals back. Neither affects a server that you already started.
+  <p>Use <code><a href="../reference/mask_httpuv.html">mask_httpuv()</a></code> to replace the 'httpuv' functions that <code>pkg</code> imports, and
+run its servers on doorbell. Use <code><a href="../reference/mask_httpuv.html">unmask_httpuv()</a></code> to put the originals back.
+Servers that you already started aren't affected.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -237,8 +237,8 @@ the originals back. Neither affects a server that you already started.
 </td>
 </tr></table></div>
 <h2 id="details">Details</h2>
-<p>This changes the namespace of a loaded package for the rest of the session.
-<code>mask_httpuv("httpuv")</code> changes 'httpuv' itself, which also redirects
+<p>The namespace of the package is changed for the rest of the session. Use
+<code>mask_httpuv("httpuv")</code> to change 'httpuv' itself, and with it
 <code><a href="https://rstudio.github.io/httpuv/reference/startServer.html">httpuv::startServer()</a></code> calls in every package.
 </p>
 <h2 id="value">Value</h2>

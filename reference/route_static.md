@@ -1,7 +1,7 @@
 # Serve a directory of files
 
-'Rust' reads and sends the files, so doorbell serves them while R is busy.
-If no file matches, doorbell tries the other routes.
+Files are served without R, so people can load them while R is busy. If there is no
+file for a path, your other routes are used.
 
 ## Usage
 
@@ -20,9 +20,8 @@ route_static(router, path, dir, ...)
 
 ## Details
 
-doorbell serves every file in `dir`, including hidden files such as
-`.Renviron` and the targets of symbolic links. Use a directory that contains
-only public files.
+Every file in `dir` is public, including hidden files such as `.Renviron` and the
+targets of symbolic links. Use a directory that contains only public files.
 
 By default, people can get an old copy of a file for a while. To check for a new
 version each time, use `headers = list("Cache-Control" = "no-cache")`.

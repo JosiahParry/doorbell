@@ -18,7 +18,7 @@
 ## Keep it fast
 
 - [Async work](async.md): Respond to other requests while you fit a model, query a database, or call another API.
-- [Caching and speed](caching.md): Answer without R where you can, and measure before you change more.
+- [Caching and speed](caching.md): Send saved responses, and measure before you change more.
 
 ## Test and deploy
 

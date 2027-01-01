@@ -1,10 +1,10 @@
 # llm-fake-model.R
 
-A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.
+A stand-in for a language model, to try and test an app without a key or a bill. Use it like the OpenAI chat completions API, for a stream of words, one answer, or data for a JSON Schema.
 
 ```r
-# A stand-in for a language model, for trying and testing an app without a key
-# or a bill. It answers the OpenAI chat completions API: a stream of words, one
+# A stand-in for a language model, to try and test an app without a key or a
+# bill. Use it like the OpenAI chat completions API, for a stream of words, one
 # answer, or data for a JSON Schema.
 #
 #   Rscript -e 'source(system.file("examples/llm-fake-model.R", package = "doorbell"))'

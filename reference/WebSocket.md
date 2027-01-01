@@ -1,7 +1,7 @@
 # WebSocket connections
 
-The `ws` argument in [`route_websocket()`](route_websocket.md) and in the `onWSOpen` function of an
-'httpuv' app. It replaces the 'httpuv' class of the same name.
+Use the `ws` argument in [`route_websocket()`](route_websocket.md), or in the `onWSOpen` function of an
+'httpuv' app, to send and receive messages.
 
 ## Value
 
@@ -44,7 +44,7 @@ app.
 
 #### `WebSocket$new()`
 
-Create a WebSocket. doorbell calls this for you.
+Create a WebSocket. You don't have to call this.
 
 ##### Usage
 
@@ -71,8 +71,8 @@ Register a function to run for every message.
 ##### Arguments
 
 `func`  
-Function. Receives `binary`, which is `TRUE` for a raw
-vector, and `message`.
+Function of `binary`, which is `TRUE` for a raw vector, and
+`message`.
 
 ------------------------------------------------------------------------
 
@@ -108,7 +108,7 @@ A string, or a raw vector for a binary message.
 
 #### `WebSocket$buffered()`
 
-Count the bytes that the client hasn't taken yet.
+Count the bytes that the client hasn't read yet.
 
 ##### Usage
 

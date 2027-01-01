@@ -67,7 +67,7 @@
     </li>
     <li>
       <a href="predict.html">predict.R</a>
-      <p>Predictions from a model as a JSON API. R fits the model once, when the app starts, and checks every request before it predicts.</p>
+      <p>Predictions from a model as a JSON API. Fit the model once, when you start the app, and check every request before you predict.</p>
     </li>
     <li>
       <a href="duckdb.html">duckdb.R</a>
@@ -75,11 +75,11 @@
     </li>
     <li>
       <a href="proxy.html">proxy.R</a>
-      <p>Call another API without blocking R. Clients use only this API, and doorbell caches each answer for ten minutes.</p>
+      <p>Call another API without blocking R, and cache each answer for ten minutes.</p>
     </li>
     <li>
       <a href="webhook.html">webhook.R</a>
-      <p>Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer rejects a body with a wrong signature.</p>
+      <p>Receive a webhook. Each body is signed with a shared secret, as on GitHub. Use a layer to reject a body with a wrong signature.</p>
     </li>
   </ul>
 <h2 id="build-a-web-page">Build a web page</h2>
@@ -94,11 +94,11 @@
     </li>
     <li>
       <a href="plot.html">plot.R</a>
-      <p>A ggplot2 plot as PNG or SVG. R draws each plot once, and doorbell sends it from memory for the next five minutes.</p>
+      <p>A ggplot2 plot as PNG or SVG. Draw each plot once, and send it from memory for the next five minutes.</p>
     </li>
     <li>
       <a href="htmx.html">htmx.R</a>
-      <p>Search as you type and change one row, without writing JavaScript. htmx sends the requests, and you send back the piece of HTML that changes.</p>
+      <p>Search as you type and change one row, without writing JavaScript. Send back only the piece of HTML that changes.</p>
     </li>
     <li>
       <a href="errors.html">errors.R</a>
@@ -109,19 +109,19 @@
   <ul class="index-list">
 <li>
       <a href="dashboard.html">dashboard.R</a>
-      <p>A dashboard that updates itself. R measures once a second, and an event channel sends the numbers to every open page.</p>
+      <p>A live dashboard. Measure once a second, and send the numbers to every open page with an event channel.</p>
     </li>
     <li>
       <a href="chat.html">chat.R</a>
-      <p>A chat page. The browser sends messages with ordinary POST requests, and an event channel broadcasts each one to every open page.</p>
+      <p>A chat page. Send messages with ordinary POST requests, and broadcast each one to every open page with an event channel.</p>
     </li>
     <li>
       <a href="websocket.html">websocket.R</a>
-      <p>Rooms over WebSockets. A message goes to everyone in the same room.</p>
+      <p>Rooms over WebSockets. Send a message to everyone in the same room.</p>
     </li>
     <li>
       <a href="whiteboard.html">whiteboard.R</a>
-      <p>A shared whiteboard. Every line you draw goes over a WebSocket to R, which sends it to the other people on the board.</p>
+      <p>A shared whiteboard. Draw a line, and send it over a WebSocket to the other people on the board.</p>
     </li>
     <li>
       <a href="stream.html">stream.R</a>
@@ -136,7 +136,7 @@
     </li>
     <li>
       <a href="jobs.html">jobs.R</a>
-      <p>Start long jobs from a page, and watch their progress. Two R processes do the work in batches, and an event channel sends every change to every open page.</p>
+      <p>Start long jobs from a page, and watch their progress. Work in batches in two R processes, and send every change to every open page with an event channel.</p>
     </li>
   </ul>
 <h2 id="control-who-gets-in">Control who gets in</h2>
@@ -151,7 +151,7 @@
     </li>
     <li>
       <a href="api-keys.html">api-keys.R</a>
-      <p>API keys. You see a key once, and only its hash is stored, so nobody can read the keys from the database.</p>
+      <p>API keys. You see a key once. Only its hash is stored, so nobody can read the keys from the database.</p>
     </li>
     <li>
       <a href="rate-limit.html">rate-limit.R</a>
@@ -173,7 +173,7 @@
   <ul class="index-list">
 <li>
       <a href="llm-chat.html">llm-chat.R</a>
-      <p>A chat with a language model. The answer streams to the browser as the model writes it, each visitor has a conversation, and the key stays on the server.</p>
+      <p>A chat with a language model. Stream the answer to the browser, with a separate conversation for each visitor, and keep the key on the server.</p>
     </li>
     <li>
       <a href="llm-extract.html">llm-extract.R</a>
@@ -181,7 +181,7 @@
     </li>
     <li>
       <a href="llm-fake-model.html">llm-fake-model.R</a>
-      <p>A stand-in for a language model, for trying and testing an app without a key or a bill. It answers the OpenAI chat completions API: a stream of words, one answer, or data for a JSON Schema.</p>
+      <p>A stand-in for a language model, to try and test an app without a key or a bill. Use it like the OpenAI chat completions API, for a stream of words, one answer, or data for a JSON Schema.</p>
     </li>
     <li>
       <a href="mcp.html">mcp.R</a>
@@ -196,7 +196,7 @@
   <ul class="index-list">
 <li>
       <a href="shiny.html">shiny.R</a>
-      <p>An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.</p>
+      <p>An ordinary Shiny app on doorbell, with the page cached for a minute.</p>
     </li>
     <li>
       <a href="plumber2.html">plumber2.R</a>

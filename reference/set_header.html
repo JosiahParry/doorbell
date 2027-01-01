@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Add headers and cookies</h1>
-  <p><code><a href="../reference/set_header.html">set_header()</a></code> replaces a header. <code><a href="../reference/set_header.html">set_cookie()</a></code> adds a cookie, and
-<code><a href="../reference/set_header.html">delete_cookie()</a></code> deletes one.
+  <p>Use <code><a href="../reference/set_header.html">set_header()</a></code> to replace a header, <code><a href="../reference/set_header.html">set_cookie()</a></code> to add a cookie, and
+<code><a href="../reference/set_header.html">delete_cookie()</a></code> to delete one.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -258,15 +258,15 @@ a promise of one.</p>
 <tr>
 <td><code>value</code></td>
 <td>
-<p>String. Its value. doorbell percent-encodes cookie values, and
-<code>req$cookies()</code> decodes them.</p>
+<p>String. Its value. Cookie values are percent-encoded, and decoded in
+<code>req$cookies()</code>.</p>
 </td>
 </tr>
 <tr>
 <td><code>max_age</code></td>
 <td>
-<p>Number. How many seconds until the cookie expires, or <code>NULL</code> to
-delete it when someone closes the browser.</p>
+<p>Number. Seconds to keep the cookie, or <code>NULL</code> to keep it until
+the browser is closed.</p>
 </td>
 </tr>
 <tr>
@@ -274,7 +274,7 @@ delete it when someone closes the browser.</p>
 <code>path</code>, <code>domain</code>
 </td>
 <td>
-<p>String. Where the browser sends the cookie.</p>
+<p>String. Where the cookie is sent.</p>
 </td>
 </tr>
 <tr>

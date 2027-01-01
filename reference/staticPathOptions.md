@@ -21,12 +21,12 @@ staticPathOptions(
 |----|----|
 | `indexhtml` | Bool. Serve `index.html` for a directory? |
 | `fallthrough` | Bool. Send a request to R if there is no such file? If
-`FALSE`, doorbell sends a 404 response. |
+`FALSE`, clients get a 404 response. |
 | `html_charset` | String. Character set of HTML files, or `""` to leave it
 out. |
 | `headers` | Named list or character vector. Extra response headers. |
 | `validation` | String. A header to require in each request, written as
-`'"name" == "value"'`. doorbell rejects other requests with a 403 response. |
+`'"name" == "value"'`. Clients get a 403 response without it. |
 | `exclude` | Bool. Send every request to R? See [`excludeStaticPath()`](staticPath.md). |
 
 ## Value

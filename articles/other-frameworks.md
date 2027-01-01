@@ -19,9 +19,8 @@ server <- function(input, output) {
 runApp(shinyApp(ui, server), port = 8080)
 ```
 
-These frameworks use the httpuv package as their server.
-`mask_shiny()` replaces the httpuv functions in Shiny, and you don't change the app.
-Call it before you start the app.
+Call `mask_shiny()` before you start the app.
+You don't have to change the app.
 
 | Framework | Call |
 | --- | --- |
@@ -31,15 +30,13 @@ Call it before you start the app.
 | ambiorix | `mask_ambiorix()` |
 | another package that imports httpuv | `mask_httpuv("pkg")` |
 
-`unmask_httpuv()` puts the originals back.
+Call `unmask_httpuv()` to go back to httpuv.
 
 ## Shiny
 
-doorbell serves the scripts, styles, and WebSocket of a Shiny app.
-Your reactive code runs in R as before, so a slow `renderPlot()` is still slow.
+Your reactive code isn't faster on doorbell, so a slow `renderPlot()` is still slow.
 
-If `ui` is the same for every visitor, use `mask_shiny(cache_page = 60)` to cache the page for a minute.
-R then builds the page at most once a minute.
+If `ui` is the same for every visitor, use `mask_shiny(cache_page = 60)` to build the page at most once a minute.
 
 ## plumber2
 
@@ -61,8 +58,8 @@ curl localhost:8080/health
 #> ok
 ```
 
-Rust sends the responses for `api_respond()` and `api_channel()`, and the cached ones for `api_cache()`, without plumber2.
-In a file with annotations, write `#* @cache 60` or `#* @sse` above a route.
+Use `api_cache()`, `api_respond()`, and `api_channel()` to send responses without calling plumber2.
+In an annotated file, write `#* @cache 60` or `#* @sse` above a route.
 
 ## fiery
 
@@ -103,12 +100,12 @@ curl localhost:8080/
 #> Hello from ambiorix
 ```
 
-`mask_ambiorix()` changes httpuv for every package in the session.
+With `mask_ambiorix()`, you replace httpuv for every package in the session.
 
 ## When to move to doorbell
 
-If your app works, keep the framework, and add one line for the faster server.
-
+If your app works, keep the framework.
 For a new API or web app, use `router()`.
-You write less code, and more of the work is done in Rust.
-There is no mask function for plumber, so read [Coming from plumber](from-plumber.md) instead.
+
+There is no mask function for plumber.
+Read [Coming from plumber](from-plumber.md) instead.

@@ -1,8 +1,7 @@
 # Broadcast events to many clients
 
-Use an event channel as a [`route()`](route.md) handler. 'Rust' subscribes each client
-and delivers each event, so publishing costs R the same for one client or
-ten thousand.
+Use an event channel as a [`route()`](route.md) handler. Publish an event once to send it to
+every client, at the same cost in R for one client or ten thousand.
 
 ## Usage
 
@@ -15,16 +14,16 @@ event_channel(capacity = 256L)
 |  |  |
 |----|----|
 | `capacity` | Integer. How many events a slow client may fall behind.
-If it is further behind, doorbell skips the oldest and sends the number of
+Clients that are further behind miss the oldest events, and get the number of
 missed events in a comment. |
 
 ## Details
 
-- `channel$publish(data, event = NULL, id = NULL)` sends an event to every
-  client and returns how many there are. It converts `data` as
-  [`stream_events()`](stream_events.md) does.
+- `channel$publish(data, event = NULL, id = NULL)`: send an event to every client.
+  The value is the number of clients. `data` is converted as in
+  [`stream_events()`](stream_events.md).
 
-- `channel$subscribers()` counts the clients.
+- `channel$subscribers()`: count the clients.
 
 ## Value
 

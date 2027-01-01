@@ -243,18 +243,17 @@ call this.
 <tr>
 <td><code>wrap</code></td>
 <td>
-<p>Function with the arguments <code>handler</code> and <code>route</code>. It returns a
-function that receives a <a href="request.html">request</a> and passes it to <code>handler()</code>. <code>route</code> is a
-list:
+<p>Function with the arguments <code>handler</code> and <code>route</code>. Return a function
+of a <a href="request.html">request</a> that passes it to <code>handler()</code>. <code>route</code> is a list:
 </p>
 
 <ul>
 <li> <p><code>state</code> is the list of values from <code><a href="add_state.html">add_state()</a></code>.
 </p>
 </li>
-<li> <p><code>check(req, page)</code> runs the layers of the route for <code>req</code>, a later request
-of the page that <code>page</code> asked for. It returns <code>NULL</code>, a response that
-rejects the request, or a promise of one of them.
+<li> <p><code>check(req, page)</code> is a function to run the layers of the route for <code>req</code>, a
+later request of the page that <code>page</code> asked for. The value is <code>NULL</code>, a response
+to reject the request, or a promise of one of them.
 </p>
 </li>
 </ul>
@@ -262,12 +261,12 @@ rejects the request, or a promise of one of them.
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p><code>wrap()</code> replaces the handler of each <code>GET</code> route, except those with a <code>cache</code>.
-The new handler returns what the old one returned, or a response in its place.
-It runs on every request, so keep it short. Every server also serves the
-routes in <code>routes</code>.
+<p>Use <code>wrap()</code> to replace the handler of each <code>GET</code> route, except those with a
+<code>cache</code>. Return what the old handler returned, or a response in its place. The new
+handler is called for every request, so keep it short. The routes in <code>routes</code> are
+added to every server.
 </p>
-<p>Call it in <code>.onLoad()</code>. It applies to servers that start afterward.
+<p>Call it in <code>.onLoad()</code>. It applies to servers that you start afterward.
 </p>
 <h2 id="value">Value</h2>
 <p><code>NULL</code>, invisibly.

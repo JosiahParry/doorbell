@@ -31,7 +31,7 @@ app <- router() |>
 serve(app, port = 8080)
 ```
 
-Run this in the console of a browser:
+Run this in a browser console:
 
 ```js
 const ws = new WebSocket("ws://127.0.0.1:8080/rooms/tea");
@@ -42,21 +42,21 @@ ws.onopen = () => ws.send("The kettle is on");
 
 ## When to use one
 
-Use a WebSocket when the client and the server both send often, for example in a shared editor.
-If only the server sends, use an [event channel](streams.md), because you write less code and publish each message once for all clients.
+Use a WebSocket if the client and the server both send often, for example in a shared editor.
+If only the server sends, use an [event channel](streams.md).
 
 ## The connection
 
-doorbell calls the handler once for each connection.
-In the handler, you set what happens next:
+The handler is called once for each connection.
+Use these functions in it:
 
-- `ws$onMessage(function(binary, message))` runs for each message.
+- `ws$onMessage(function(binary, message))`: handle each message.
   `message` is a string, or a raw vector if `binary` is `TRUE`.
-- `ws$onClose(function())` runs when the client or the server closes the connection.
-- `ws$send(message)` sends a string or a raw vector.
-- `ws$close()` ends the connection.
+- `ws$onClose(function())`: clean up after the connection is closed.
+- `ws$send(message)`: send a string or a raw vector.
+- `ws$close()`: close the connection.
 
-Remove the connection from your list in `onClose()`, as `join_room()` does, or the list grows forever.
+Remove closed connections from your list in `onClose()`, as in `join_room()`.
 
 Send lists as JSON text:
 
@@ -68,7 +68,7 @@ send_json <- function(ws, value) {
 
 ## Who can connect
 
-A page on any site can open a WebSocket to your server, and the browser sends your cookies with it.
+People can open a WebSocket to your server from a page on any site, and their cookies are sent with it.
 If you read a cookie or a session in the handler, list the sites that can connect:
 
 ```r
@@ -84,10 +84,9 @@ router() |>
 
 `signed_in_only()` is the layer from [Sessions and sign-in](sessions.md).
 
-Layers run before the connection opens.
-Return a response from a layer to reject the connection.
+Return a response from a layer to reject a connection before it is opened.
 
 ## Slow clients
 
-`ws$send()` returns at once, and the message stays in memory until the client reads it.
-Before you send a lot, check `ws$buffered()`, the number of bytes that the client hasn't read yet.
+Messages are kept in memory until the client reads them.
+Before you send a lot, check `ws$buffered()`, the number of unread bytes.

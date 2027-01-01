@@ -1,7 +1,7 @@
-# Run a function before every route below
+# Call a function before every route below
 
-`add_layer()` runs `layer` before the handler of each route that you add after
-it. Routes above it stay as they are.
+Use `add_layer()` to call `layer` before the handler of each route that you add
+after it. Routes above it aren't affected.
 
 ## Usage
 
@@ -18,16 +18,16 @@ add_layer(router, layer)
 
 ## Details
 
-Layers run from top to bottom. The `layers` of a single [`route()`](route.md) run after them.
+Layers are called from top to bottom, and then the `layers` of a single [`route()`](route.md).
 
 A layer also applies to what you add below it with [`nest_router()`](nest_router.md),
 [`route_websocket()`](route_websocket.md), [`route_fallback()`](route_fallback.md), [`add_openapi()`](add_openapi.md), [`add_mcp()`](add_mcp.md) and
-[`add_oidc()`](add_oidc.md). So write `add_oidc()` above a layer that sends visitors to the
-sign-in page. A layer you add to a nested router stays in that router.
+[`add_oidc()`](add_oidc.md). So write `add_oidc()` above a layer that redirects visitors to the
+sign-in page. A layer that you add to a nested router applies only to that router.
 
-doorbell sends files and cached responses without calling R, so a layer can't
-protect them. Write [`route_static()`](route_static.md) and routes with a `cache` above
-`add_layer()`. Below it, they are an error.
+You can't protect files and cached responses with a layer, because they are sent
+without R. Write [`route_static()`](route_static.md) and routes with a `cache` above `add_layer()`.
+Below it, they are an error.
 
 ## Value
 

@@ -1,7 +1,7 @@
 # Requests
 
 Write a [`route()`](route.md) handler or layer with the argument `req` to read the request.
-doorbell decodes each part only when you read it.
+Each part is decoded only when you read it.
 
 ## Details
 
@@ -49,14 +49,14 @@ The type of `req$body` depends on the `Content-Type`:
 
 - text: a string
 
-- a type from [`register_content_type()`](register_content_type.md): what your function returns
+- a type from [`register_content_type()`](register_content_type.md): the value of your function
 
 - anything else: a raw vector
 
 To read a large body in chunks instead, use [`stream_request()`](stream_request.md).
 
-For an empty body, `req$body` is `NULL`. For a body that isn't valid for its
-`Content-Type`, and for JSON with more than 500 levels, doorbell sends a 400
+For an empty body, `req$body` is `NULL`. If you read a body that isn't valid for
+its `Content-Type`, or JSON with more than 500 levels, the client gets a 400
 response.
 
 ## Examples

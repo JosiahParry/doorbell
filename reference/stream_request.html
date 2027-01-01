@@ -220,9 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Read a request body in chunks</h1>
-  <p>With <code><a href="../reference/stream_request.html">stream_request()</a></code>, a <code><a href="route.html">route()</a></code> handler can read a large upload in
-chunks, so that the whole body is never in memory. R can send other responses
-between the chunks.
+  <p>Use <code><a href="../reference/stream_request.html">stream_request()</a></code> in a <code><a href="route.html">route()</a></code> to read a large upload in chunks, without
+having all of it in memory. R can send other responses between the chunks.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -231,13 +230,13 @@ between the chunks.
 <div class="table-scroll"><table role="presentation" class="table"><tr>
 <td><code>handler</code></td>
 <td>
-<p>Function. Receives the stream, and returns the response or a
+<p>Function with the argument <code>stream</code>. Return the response or a
 promise.</p>
 </td>
 </tr></table></div>
 <h2 id="details">Details</h2>
-<p>The handler can use the argument <code>stream</code>, and those of any <code><a href="route.html">route()</a></code> handler.
-<code>stream$next_chunk()</code> returns a promise at once. Its value is:
+<p>Write the handler with the argument <code>stream</code>, and those of any <code><a href="route.html">route()</a></code> handler.
+Call <code>stream$next_chunk()</code> to get a promise of:
 </p>
 <ul>
 <li>
@@ -248,38 +247,37 @@ promise.</p>
 </p>
 </li>
 </ul>
-<p>If the client leaves or the server stops before the end of the body, the
-promise fails, so an incomplete upload never looks complete.
-It also fails after you send the response.
+<p>The promise fails if the client leaves or you stop the server before the end of
+the body, and after you send the response.
 </p>
 <p>To wait for each chunk in a loop, write the handler with <code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code>, as in
-the example. The value of the handler is the response.
+the example. Return the response from it.
 </p>
 <ul>
 <li>
-<p> doorbell reads from the client only when you call <code>next_chunk()</code>. The upload
-slows down if your code is slow, so memory use stays low.
+<p> The next part of the upload is read only when you call <code>next_chunk()</code>, so memory
+use stays low in slow code.
 </p>
 </li>
 <li>
-<p> Layers run before the body arrives, so they can reject an upload early.
+<p> Use layers to reject an upload before the body is read.
 </p>
 </li>
 <li> <p><code>req$body</code> is <code>NULL</code> in the handler and in its layers.
 </p>
 </li>
 <li>
-<p> The fields and files of a form are all in one body, as the browser sends it.
-To get only the file, send it as the whole body, as in
-<code style="white-space: pre;">⁠fetch("/import", { method: "POST", body: file })⁠</code>.
+<p> The fields and files of a form are all in one body. To get only the file, send it
+as the whole body, as in <code style="white-space: pre;">⁠fetch("/import", { method: "POST", body: file })⁠</code>.
 </p>
 </li>
 <li>
-<p> For a body larger than the option <code>doorbell.max_body_bytes</code>, doorbell sends a
+<p> For a body larger than the option <code>doorbell.max_body_bytes</code>, the client gets a
 413 response.
 </p>
 </li>
-<li> <p><code>GET</code> and <code>HEAD</code> routes can't use <code><a href="../reference/stream_request.html">stream_request()</a></code>.
+<li>
+<p> You can't use <code><a href="../reference/stream_request.html">stream_request()</a></code> for <code>GET</code> and <code>HEAD</code> routes.
 </p>
 </li>
 </ul>

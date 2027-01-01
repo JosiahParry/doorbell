@@ -220,9 +220,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Process requests</h1>
-  <p><code><a href="../reference/service.html">service()</a></code> processes waiting requests and WebSocket messages, and runs
-<code><a href="https://rdrr.io/pkg/later/man/later.html">later::later()</a></code> callbacks. R does this by itself when the console is idle.
-Call <code><a href="../reference/service.html">service()</a></code> when R is busy running your code.
+  <p>Call <code><a href="../reference/service.html">service()</a></code> in long-running code to process waiting requests, WebSocket
+messages, and <code><a href="https://rdrr.io/pkg/later/man/later.html">later::later()</a></code> callbacks. You don't need it while the console is
+idle.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -233,16 +233,15 @@ Call <code><a href="../reference/service.html">service()</a></code> when R is bu
 <div class="table-scroll"><table role="presentation" class="table"><tr>
 <td><code>timeoutMs</code></td>
 <td>
-<p>Number. Milliseconds to wait for a request. <code>0</code> or <code>Inf</code>
-processes requests until you call <code><a href="../reference/service.html">interrupt()</a></code>, and <code>NA</code> doesn't wait.</p>
+<p>Number. Milliseconds to wait for a request. Use <code>0</code> or <code>Inf</code>
+to process requests until you call <code><a href="../reference/service.html">interrupt()</a></code>, and <code>NA</code> not to wait.</p>
 </td>
 </tr></table></div>
 <h2 id="details">Details</h2>
-<p><code><a href="../reference/service.html">interrupt()</a></code> makes <code>service(0)</code>, <code><a href="serve.html">serve()</a></code> or <code><a href="runServer.html">runServer()</a></code> return.
+<p>Call <code><a href="../reference/service.html">interrupt()</a></code> to return from <code>service(0)</code>, <code><a href="serve.html">serve()</a></code> or <code><a href="runServer.html">runServer()</a></code>.
 </p>
 <h2 id="value">Value</h2>
-<p><code><a href="../reference/service.html">service()</a></code> returns <code>TRUE</code>, invisibly. <code><a href="../reference/service.html">interrupt()</a></code> returns <code>NULL</code>,
-invisibly.
+<p><code>TRUE</code> for <code><a href="../reference/service.html">service()</a></code>, and <code>NULL</code> for <code><a href="../reference/service.html">interrupt()</a></code>, both invisibly.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">

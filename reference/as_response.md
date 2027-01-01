@@ -1,7 +1,7 @@
 # Convert a value to a response
 
-doorbell calls `as_response()` on the value a [`route()`](route.md) handler returns.
-Write a method to return your own classes from handlers.
+`as_response()` is called on the value you return from a [`route()`](route.md) handler. Write
+a method to return your own classes from handlers.
 
 ## Usage
 

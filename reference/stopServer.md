@@ -1,7 +1,7 @@
 # Stop and list servers
 
-`stopServer()` closes a server and its connections. `stopAllServers()` closes
-every server, and `listServers()` lists them.
+Use `stopServer()` to close a server and its connections, `stopAllServers()` to
+close every server, and `listServers()` to list them.
 
 ## Usage
 
@@ -23,8 +23,8 @@ listServers()
 
 ## Value
 
-`listServers()` returns a list of running servers. The others return
-`NULL`, invisibly.
+A list of running servers for `listServers()`, and `NULL`, invisibly, for
+the others.
 
 ## Examples
 

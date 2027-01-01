@@ -1,6 +1,6 @@
 # Stream server-sent events
 
-`stream_events()` sends events to one client. A browser reads them with
+Use `stream_events()` to send events to one client. Read them in a browser with
 `⁠new EventSource(url)⁠`.
 
 ## Usage
@@ -11,27 +11,26 @@ stream_events(setup)
 
 ## Arguments
 
-|         |                                |
-|---------|--------------------------------|
-| `setup` | Function. Receives the stream. |
+|         |                         |
+|---------|-------------------------|
+| `setup` | Function of the stream. |
 
 ## Details
 
-- `stream$send(data, event = NULL, id = NULL, retry = NULL)` sends an event.
+- `stream$send(data, event = NULL, id = NULL, retry = NULL)`: send an event.
   Text is sent as it is, tags as HTML, and other objects as JSON, as in
   [`as_response()`](as_response.md).
 
-- `stream$comment(text)` sends a line that clients ignore.
+- `stream$comment(text)`: send a line that clients ignore.
 
-- `stream$close()` and `stream$on_close(callback)` do the same as in
-  [`stream_response()`](stream_response.md).
+- `stream$close()` and `stream$on_close(callback)`: see [`stream_response()`](stream_response.md).
 
 Write `setup` with `coro::async()` and call `await(stream$send(data))`, as in
-[`stream_response()`](stream_response.md). It stops when the client leaves.
+[`stream_response()`](stream_response.md). It is stopped when the client leaves.
 
-doorbell sends a comment every 15 seconds without an event, so that proxies
-don't close the connection. When a browser reconnects, the last `id` it got is
-in `req$header("last-event-id")`.
+A comment is sent after every 15 seconds without an event, so that proxies don't
+close the connection. After a browser reconnects, read the last `id` it got from
+`req$header("last-event-id")`.
 
 ## Value
 

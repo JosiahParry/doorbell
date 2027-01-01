@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Run a web framework on doorbell</h1>
-  <p>Call one of these before you start an app, and doorbell serves the app
-instead of 'httpuv'. You don't have to change the app.
+  <p>Call one of these before you start an app, to serve it with doorbell instead of
+'httpuv'. You don't have to change the app.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -236,13 +236,13 @@ instead of 'httpuv'. You don't have to change the app.
 <div class="table-scroll"><table role="presentation" class="table"><tr>
 <td><code>cache_page</code></td>
 <td>
-<p>Number. Seconds to cache the page 'shiny' builds from <code>ui</code>,
-or <code>NULL</code>. Leave it <code>NULL</code> if <code>ui</code> is a function that reads the request.</p>
+<p>Number. Seconds to cache the page from <code>ui</code>, or <code>NULL</code>. Leave
+it <code>NULL</code> if <code>ui</code> is a function and you read the request in it.</p>
 </td>
 </tr></table></div>
 <h2 id="details">Details</h2>
-<p><code><a href="../reference/mask_fiery.html">mask_plumber2()</a></code> is also for 'fiery', which 'plumber2' runs on.
-<code><a href="../reference/mask_fiery.html">mask_ambiorix()</a></code> changes 'httpuv' for every package in the session.
+<p><code><a href="../reference/mask_fiery.html">mask_plumber2()</a></code> is also for 'fiery', which 'plumber2' runs on. With
+<code><a href="../reference/mask_fiery.html">mask_ambiorix()</a></code>, 'httpuv' is changed for every package in the session.
 </p>
 <h2 id="value">Value</h2>
 <p>The names of the replaced functions, invisibly.
@@ -250,16 +250,16 @@ or <code>NULL</code>. Leave it <code>NULL</code> if <code>ui</code> is a functio
 <h2 id="differences-from-httpuv">Differences from 'httpuv'</h2>
 <ul>
 <li>
-<p> doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
-backslash in the path.
+<p> Malformed requests that 'httpuv' accepts are rejected, such as a raw backslash
+in the path.
 </p>
 </li>
 <li>
-<p> Static files support range requests.
+<p> Range requests work for static files.
 </p>
 </li>
 <li>
-<p> The Rook environment has one more field, <code>doorbell.request</code>.
+<p> There is one more field in the Rook environment, <code>doorbell.request</code>.
 </p>
 </li>
 </ul>

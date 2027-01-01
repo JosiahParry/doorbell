@@ -221,8 +221,8 @@
   </nav>
   <main class="site-main"><h1>Read and write other formats</h1>
   <p>Use <code><a href="../reference/register_content_type.html">register_content_type()</a></code> to convert bodies with a <code>Content-Type</code> to R
-objects, R objects to bodies, or both. doorbell calls your functions before its
-own ones for JSON, forms, text, and HTML.
+objects, R objects to bodies, or both. Your functions have priority over the
+ones for JSON, forms, text, and HTML.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -249,24 +249,23 @@ own ones for JSON, forms, text, and HTML.
 <tr>
 <td><code>serialize</code></td>
 <td>
-<p>Function. Receives an R object, and returns text or a raw
-vector.</p>
+<p>Function of an R object. Return text or a raw vector.</p>
 </td>
 </tr>
 <tr>
 <td><code>deserialize</code></td>
 <td>
-<p>Function. Receives the body as a raw vector, and returns
-an R object.</p>
+<p>Function of the body, a raw vector. Return an R object.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p><code>deserialize</code> returns the <code>req$body</code> of a <a href="request.html">request</a>. If it fails, doorbell sends
-a 400 response.
+<p>The value of <code>deserialize</code> is the <code>req$body</code> of a <a href="request.html">request</a>. If it fails, the
+client gets a 400 response.
 </p>
-<p><code>serialize</code> returns the body of a <code><a href="response.html">response()</a></code> with that <code>content_type</code>.
-doorbell doesn't call it for text and raw vectors, which are a body already.
+<p>The value of <code>serialize</code> is the body of a <code><a href="response.html">response()</a></code> with that
+<code>content_type</code>. It isn't used for text and raw vectors, which are sent as they
+are.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the type added.

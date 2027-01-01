@@ -1,6 +1,6 @@
-# Answer requests that match no route
+# Respond to requests that match no route
 
-Without `route_fallback()`, 'Rust' sends a plain 404 response.
+Without `route_fallback()`, clients get a plain 404 response.
 
 ## Usage
 

@@ -221,9 +221,8 @@
   </nav>
   <main class="site-main"><h1>Remember a visitor</h1>
   <p>After <code><a href="../reference/add_sessions.html">add_sessions()</a></code>, <code>req$session</code> is what you stored about the visitor: a
-named list, empty for a new one.
-<code><a href="../reference/add_sessions.html">set_session()</a></code> adds or replaces values in it, and <code><a href="../reference/add_sessions.html">clear_session()</a></code> removes
-them all.
+named list, empty for a new one. Use <code><a href="../reference/add_sessions.html">set_session()</a></code> to add or replace values in
+it, and <code><a href="../reference/add_sessions.html">clear_session()</a></code> to remove them all.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -256,16 +255,14 @@ them all.
 <tr>
 <td><code>max_age</code></td>
 <td>
-<p>Number. How many seconds a session lasts after the last
-change to it.</p>
+<p>Number. Seconds to keep a session after the last change to it.</p>
 </td>
 </tr>
 <tr>
 <td><code>secure</code></td>
 <td>
-<p>Bool. Send the cookie over HTTPS only? <code>NULL</code> means yes for a
-request that arrived over HTTPS, which a proxy reports in
-<code>X-Forwarded-Proto</code>.</p>
+<p>Bool. Send the cookie over HTTPS only? Use <code>NULL</code> to do so for
+requests over HTTPS. Behind a proxy, that is the value of <code>X-Forwarded-Proto</code>.</p>
 </td>
 </tr>
 <tr>
@@ -278,31 +275,30 @@ a promise of one.</p>
 <tr>
 <td><code>...</code></td>
 <td>
-<p>Named values. <code>NULL</code> removes one.</p>
+<p>Named values. Use <code>NULL</code> to remove one.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>The browser stores the session in an encrypted cookie. Visitors can't read or
-change it, and it still works after you restart R. Read what you use about a
-user once, when they sign in, and store it with <code><a href="../reference/add_sessions.html">set_session()</a></code>.
+<p>The session is stored in an encrypted cookie. Visitors can't read or change it,
+and it is still valid after you restart R. Read what you use about a user once,
+when they sign in, and store it with <code><a href="../reference/add_sessions.html">set_session()</a></code>.
 </p>
 <p>You can't revoke a cookie. The values stay the same until you change them or the
-session ends, so choose a <code>max_age</code> you can live with.
+session expires, so choose a <code>max_age</code> you can accept.
 </p>
-<p>Values are stored as JSON, up to 4,000 bytes. Scripts in the page can't read the
-cookie, and browsers don't send it with a form from another site.
+<p>Values are stored as JSON, up to 4,000 bytes. You can't read the cookie in a
+script on the page, and it isn't sent with a form from another site.
 </p>
 <h2 id="value">Value</h2>
-<p><code><a href="../reference/add_sessions.html">add_sessions()</a></code> returns the router. <code><a href="../reference/add_sessions.html">set_session()</a></code> and
-<code><a href="../reference/add_sessions.html">clear_session()</a></code> return the response. <code><a href="../reference/add_sessions.html">create_session_key()</a></code> returns a
-string.
+<p>The router for <code><a href="../reference/add_sessions.html">add_sessions()</a></code>, the response for <code><a href="../reference/add_sessions.html">set_session()</a></code> and
+<code><a href="../reference/add_sessions.html">clear_session()</a></code>, and a string for <code><a href="../reference/add_sessions.html">create_session_key()</a></code>.
 </p>
 <h2 id="the-key">The key</h2>
-<p>Set the environment variable <code>DOORBELL_SESSION_KEY</code>, for example in
-<code>.Renviron</code>, and keep it secret. Create one with <code><a href="../reference/add_sessions.html">create_session_key()</a></code>. If you
-change the key, every session ends. Without a key, doorbell creates one each
-time R starts.
+<p>Create a key with <code><a href="../reference/add_sessions.html">create_session_key()</a></code>. Set it as the environment variable
+<code>DOORBELL_SESSION_KEY</code>, for example in <code>.Renviron</code>, and keep it secret. If you
+change the key, every session is over. Without a key, you get a new one each time
+you start R.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">

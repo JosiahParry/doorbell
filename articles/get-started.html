@@ -123,7 +123,7 @@
   <main class="site-main"><h1>Get started</h1>
   <p class="lead">Write an app, run it, and send it requests.</p>
   <p><a href="../index.html#installation">Install doorbell</a> first.
-You need R 4.4 or later for the guides, because the code uses <code>%||%</code>.</p>
+You need R 4.4 or later for the guides.</p>
 <p>Save this as <code>app.R</code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
@@ -143,43 +143,33 @@ You need R 4.4 or later for the guides, because the code uses <code>%||%</code>.
 <span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/sum"</span>, <span class="va">add_up</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<p>Run it with <code>Rscript app.R</code>, and leave it running.
+<p>Run it with <code>Rscript app.R</code>.
 In another terminal, send requests:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="ex">curl</span> localhost:8080/hello/ann</span>
 <span id="cb2-2"><span class="co">#&gt; Hello, ann</span></span>
 <span id="cb2-3"><span class="ex">curl</span> localhost:8080/sum <span class="at">-H</span> <span class="st">'content-type: application/json'</span> <span class="at">-d</span> <span class="st">'{"values": [1, 2, 3]}'</span></span>
 <span id="cb2-4"><span class="co">#&gt; {"total":6}</span></span></code></pre></div>
-<p>Press Ctrl+C to stop the server.</p>
+<p>Press Ctrl-C to stop the server.</p>
 <h2 id="read-the-app">Read the app</h2>
 <ul>
-<li>
-<code><a href="../reference/router.html">router()</a></code> starts an app.</li>
-<li>
-<code><a href="../reference/route.html">route_get()</a></code> and <code><a href="../reference/route.html">route_post()</a></code> add a path and the value to send for it.
-If the value is a function, doorbell calls it and sends the result.</li>
-<li>
-<code>req</code> is the request.
-Leave it out if you don't use it, as in <code>\() head(mtcars, 2)</code>.</li>
-<li>
-<code><a href="../reference/serve.html">serve()</a></code> starts the server.</li>
+<li>Create an app with <code><a href="../reference/router.html">router()</a></code>.</li>
+<li>Add a path and its response with <code><a href="../reference/route.html">route_get()</a></code> or <code><a href="../reference/route.html">route_post()</a></code>.
+Pass a function to compute the response for each request.</li>
+<li>Read the request from <code>req</code>, or leave the argument out.</li>
+<li>Start the server with <code><a href="../reference/serve.html">serve()</a></code>.</li>
 </ul>
-<p>doorbell sends strings as text, and lists and data frames as JSON.</p>
+<p>Return a string to send text, and a list or data frame to send JSON.</p>
 <h2 id="work-in-the-console">Work in the console</h2>
-<p><code><a href="../reference/serve.html">serve()</a></code> prints the routes and the address, and opens the app in your browser.
-It runs until you press Ctrl-C.
+<p>Call <code><a href="../reference/serve.html">serve()</a></code> to print the routes and open the app in your browser.
 After you change a handler, press Ctrl-C and call <code><a href="../reference/serve.html">serve()</a></code> again.</p>
 <p>To use the console while the server runs, set <code>block = FALSE</code>.
-The server then responds whenever R is idle.
-Keep the result, so that you can stop the server:</p>
+Handlers are called only while the console is idle.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">server</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span>, block <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span><span class="va">server</span><span class="op">$</span><span class="kw">stop</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
-<h2 id="how-doorbell-uses-r">How doorbell uses R</h2>
-<p>Rust threads accept connections, match routes, and decode requests.
-R runs only your functions, one at a time.
-doorbell sends fixed values such as <code>"The server works"</code>, files, and cached responses without R, even while R is busy.</p>
-<p>If one function runs for five seconds, no other function can run until it is done.
-See <a href="async.html">Async work</a> and <a href="caching.html">Caching and speed</a> for ways around that.</p>
+<h2 id="keep-handlers-fast">Keep handlers fast</h2>
+<p>R can run only one handler at a time.
+For slow work, see <a href="async.html">Async work</a> and <a href="caching.html">Caching and speed</a>.</p>
 <h2 id="where-to-go-next">Where to go next</h2>
 <ul>
 <li>
@@ -206,7 +196,7 @@ See <a href="async.html">Async work</a> and <a href="caching.html">Caching and s
         <a href="#work-in-the-console">Work in the console</a>
       </li>
       <li>
-        <a href="#how-doorbell-uses-r">How doorbell uses R</a>
+        <a href="#keep-handlers-fast">Keep handlers fast</a>
       </li>
       <li>
         <a href="#where-to-go-next">Where to go next</a>

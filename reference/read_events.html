@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Read server-sent events</h1>
-  <p><code><a href="../reference/read_events.html">read_events()</a></code> subscribes to an event stream and calls <code>on_event</code> for each
-event. It returns at once, and R stays free for other work.
+  <p>Use <code><a href="../reference/read_events.html">read_events()</a></code> to subscribe to an event stream, and call <code>on_event</code> for each
+event. R isn't blocked.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -238,7 +238,7 @@ be in the same R process. An event channel needs no URL and no server.</p>
 <tr>
 <td><code>on_event</code></td>
 <td>
-<p>Function. Receives each event.</p>
+<p>Function of an event.</p>
 </td>
 </tr>
 <tr>
@@ -251,42 +251,41 @@ be in the same R process. An event channel needs no URL and no server.</p>
 <tr>
 <td><code>around</code></td>
 <td>
-<p>Function, for packages that build on doorbell. doorbell calls
-<code>around(run)</code> when events arrive, and <code>run()</code> calls <code>on_event</code> for each of
+<p>Function of <code>run</code>, for packages that build on doorbell. It is called
+when there are new events. Call <code>run()</code> in it to call <code>on_event</code> for each of
 them. Use it to do something once for many events, such as drawing a page.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p><code>on_event</code> receives a list:
+<p>The argument of <code>on_event</code> is a list:
 </p>
 <ul>
 <li> <p><code>type</code>: the event's name, or <code>"message"</code> if it has none.
 </p>
 </li>
-<li> <p><code>data</code>: an R object if the server sent a JSON array or object, and
-otherwise text.
+<li> <p><code>data</code>: an R object for a JSON array or object, and otherwise text.
 </p>
 </li>
 <li> <p><code>id</code>: the event's id, or <code>NULL</code>.
 </p>
 </li>
 </ul>
-<p>Events arrive in order, one at a time. If <code>on_event</code> returns a promise, as a
-<code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code> function does, the next event waits for it. After an error,
-doorbell prints a message and continues with the next event.
+<p>You get events in order, one at a time. Return a promise from <code>on_event</code>, as from
+a <code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code> function, to get the next event after it is done. An error is
+printed as a message, and you still get the next event.
 </p>
-<p>If the connection ends, doorbell connects again after 1 second, or after the
-<code>retry</code> time from the server. It sends the last <code>id</code> in the <code>Last-Event-ID</code>
-header, so that the server can send what you missed. If doorbell can't connect,
-it waits longer after each attempt, up to 10 seconds. After a status such as
-204, 401 or 404, it prints a message and stops.
+<p>After a lost connection, doorbell connects again in 1 second, or in the <code>retry</code>
+time from the server. The last <code>id</code> is sent in the <code>Last-Event-ID</code> header, so that
+you can get the events you missed. The wait between failed attempts is longer each
+time, up to 10 seconds. After a status such as 204, 401 or 404, you get a message
+and the subscription is over.
 </p>
-<p>While R is busy, up to 2 MB of events wait in memory, and the rest wait on the
-server. Events from an <code><a href="event_channel.html">event_channel()</a></code> have no limit.
+<p>While R is busy, up to 2 MB of events are kept in memory, and the rest on the
+server. There is no limit for events from an <code><a href="event_channel.html">event_channel()</a></code>.
 </p>
 <h2 id="value">Value</h2>
-<p>A list with a function, <code><a href="https://rdrr.io/r/base/connections.html">close()</a></code>, which ends the subscription.
+<p>A list with a function, <code><a href="https://rdrr.io/r/base/connections.html">close()</a></code>, to end the subscription.
 </p>
 <h2 id="see-also">See Also</h2>
 <p><code><a href="stream_events.html">stream_events()</a></code> and <code><a href="event_channel.html">event_channel()</a></code> to send events.

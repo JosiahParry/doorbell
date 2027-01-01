@@ -1,8 +1,8 @@
 # Run a package that uses 'httpuv' on doorbell
 
-`mask_httpuv()` replaces the 'httpuv' functions that `pkg` imports with
-doorbell's versions, so its servers run on doorbell. `unmask_httpuv()` puts
-the originals back. Neither affects a server that you already started.
+Use `mask_httpuv()` to replace the 'httpuv' functions that `pkg` imports, and
+run its servers on doorbell. Use `unmask_httpuv()` to put the originals back.
+Servers that you already started aren't affected.
 
 ## Usage
 
@@ -20,8 +20,8 @@ unmask_httpuv(pkg)
 
 ## Details
 
-This changes the namespace of a loaded package for the rest of the session.
-`mask_httpuv("httpuv")` changes 'httpuv' itself, which also redirects
+The namespace of the package is changed for the rest of the session. Use
+`mask_httpuv("httpuv")` to change 'httpuv' itself, and with it
 `httpuv::startServer()` calls in every package.
 
 ## Value

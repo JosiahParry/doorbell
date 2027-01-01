@@ -1,10 +1,10 @@
 # webhook.R
 
-Receive a webhook. The sender signs each body with a secret that you share, in the way that GitHub does. A layer rejects a body with a wrong signature.
+Receive a webhook. Each body is signed with a shared secret, as on GitHub. Use a layer to reject a body with a wrong signature.
 
 ```r
-# Receive a webhook. The sender signs each body with a secret that you share,
-# in the way that GitHub does. A layer rejects a body with a wrong signature.
+# Receive a webhook. Each body is signed with a shared secret, as on GitHub. Use a
+# layer to reject a body with a wrong signature.
 #
 #   WEBHOOK_SECRET=tulip \
 #     Rscript -e 'source(system.file("examples/webhook.R", package = "doorbell"))'

@@ -15,12 +15,12 @@ register_pages(path, routes, wrap)
 
 ## Details
 
-`wrap()` replaces the handler of each `GET` route, except those with a `cache`.
-The new handler returns what the old one returned, or a response in its place.
-It runs on every request, so keep it short. Every server also serves the
-routes in `routes`.
+Use `wrap()` to replace the handler of each `GET` route, except those with a
+`cache`. Return what the old handler returned, or a response in its place. The new
+handler is called for every request, so keep it short. The routes in `routes` are
+added to every server.
 
-Call it in `.onLoad()`. It applies to servers that start afterward.
+Call it in `.onLoad()`. It applies to servers that you start afterward.
 
 ## Value
 

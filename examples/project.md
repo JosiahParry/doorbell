@@ -7,12 +7,12 @@ An app in several files, with tests and a file for deployment.
 ```r
 # An app in several files, with tests and a file for deployment.
 #
-#   app.R          connects to the database and starts the app
-#   R/app.R        puts the routers together
+#   app.R          connect to the database and start the app
+#   R/app.R        put the routers together
 #   R/books.R      the routes under /books
 #   R/members.R    the routes under /members
-#   tests/         tests that send requests to the app
-#   _server.yml    tells a hosting platform how to start the app
+#   tests/         send requests to the app
+#   _server.yml    start the app on a hosting platform
 #
 # Copy the folder and go to it:
 #

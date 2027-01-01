@@ -1,6 +1,7 @@
 # Start a server
 
-`serve()` prints the routes and the address, then serves until you press Ctrl-C.
+Call `serve()` to print the routes and the address, and serve the app until you
+press Ctrl-C.
 
 ## Usage
 
@@ -22,8 +23,8 @@ serve(
 | `host` | String. Address to listen on. Use `"127.0.0.1"` for connections from
 this computer only, and `"0.0.0.0"` for connections from any. |
 | `port` | Integer. Port to listen on, or `0` for any free port. |
-| `block` | Bool. Keep serving until you interrupt R? If `FALSE`, `serve()`
-returns at once, and the server responds to requests whenever R is idle. |
+| `block` | Bool. Keep serving until you interrupt R? If `FALSE`, you can use the
+console, and requests are handled whenever R is idle. |
 | `open` | Bool. Open the app in a browser? |
 
 ## Value
@@ -36,7 +37,7 @@ The server, invisibly. It has these methods:
 
 - `⁠$isRunning()⁠`: `TRUE` until you stop it
 
-- `⁠$stop()⁠`: stop the server and close its connections
+- `⁠$stop()⁠`: stop the server and close its connections.
 
 ## See Also
 

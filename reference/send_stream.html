@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Stream from another framework</h1>
-  <p><code><a href="../reference/send_stream.html">send_stream()</a></code> sends a stream in response to a 'fiery' or 'plumber2' request.
-doorbell ignores the response that the framework sends afterward.
+  <p>Use <code><a href="../reference/send_stream.html">send_stream()</a></code> to send a stream in response to a 'fiery' or 'plumber2'
+request. The response that you return afterward is ignored.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -245,14 +245,14 @@ doorbell ignores the response that the framework sends afterward.
 <tr>
 <td><code>handler</code></td>
 <td>
-<p>Function. Its first argument receives the stream.</p>
+<p>Function. Its first argument is the stream.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p><code><a href="../reference/send_stream.html">handle_events()</a></code> turns <code style="white-space: pre;">⁠function(stream, ...)⁠</code> into a 'plumber2' handler
-that streams events. The function can also have any argument of a 'plumber2'
-handler. In an annotated file, the <code style="white-space: pre;">⁠@sse⁠</code> tag does the same:
+<p>Use <code><a href="../reference/send_stream.html">handle_events()</a></code> to turn <code style="white-space: pre;">⁠function(stream, ...)⁠</code> into a 'plumber2' handler
+that streams events. You can also use any argument of a 'plumber2' handler in the
+function. In an annotated file, use the <code style="white-space: pre;">⁠@sse⁠</code> tag instead:
 </p>
 <div class="sourceCode"><pre>#* @get /hello
 #* @sse
@@ -262,8 +262,8 @@ function(stream) {
 }
 </pre></div>
 <h2 id="value">Value</h2>
-<p><code><a href="../reference/send_stream.html">send_stream()</a></code> returns <code>TRUE</code>, invisibly. <code><a href="../reference/send_stream.html">handle_events()</a></code> returns
-a 'plumber2' handler.
+<p><code>TRUE</code>, invisibly, for <code><a href="../reference/send_stream.html">send_stream()</a></code>, and a 'plumber2' handler for
+<code><a href="../reference/send_stream.html">handle_events()</a></code>.
 </p>
 <h2 id="see-also">See Also</h2>
 <p><code><a href="mask_fiery.html">mask_plumber2()</a></code>

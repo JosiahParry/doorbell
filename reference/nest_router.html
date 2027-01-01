@@ -220,7 +220,7 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Put a router under a path</h1>
-  <p><code><a href="../reference/nest_router.html">nest_router()</a></code> adds every route in <code>other</code> to <code>router</code>, with <code>path</code> in
+  <p>Use <code><a href="../reference/nest_router.html">nest_router()</a></code> to add every route in <code>other</code> to <code>router</code>, with <code>path</code> in
 front.
 </p>
 <h2 id="usage">Usage</h2>
@@ -249,16 +249,16 @@ front.
 <tr>
 <td><code>layers</code></td>
 <td>
-<p>List of functions that run before every route in <code>other</code>, and
-before the route's own layers. A route with a <code>cache</code> and a directory of
-files can't have layers, so add those to <code>router</code>.</p>
+<p>List of functions to call before every route in <code>other</code>, and
+before the route's own layers. You can't use layers for a route with a <code>cache</code>
+or a directory of files, so add those to <code>router</code>.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>The layers, state and error handler of <code>other</code> apply to its routes, and so do
-those of <code>router</code>. If both routers have a value with the same name, handlers in
-<code>other</code> get the one from <code>other</code>.
+<p>The layers, state and error handler of both routers apply to the routes in
+<code>other</code>. If both routers have a value with the same name, handlers in <code>other</code> get
+the one from <code>other</code>.
 </p>
 <h2 id="value">Value</h2>
 <p>The router, with the routes added.

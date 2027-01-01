@@ -244,7 +244,7 @@
 <td><code>fallthrough</code></td>
 <td>
 <p>Bool. Send a request to R if there is no such file? If
-<code>FALSE</code>, doorbell sends a 404 response.</p>
+<code>FALSE</code>, clients get a 404 response.</p>
 </td>
 </tr>
 <tr>
@@ -264,7 +264,7 @@ out.</p>
 <td><code>validation</code></td>
 <td>
 <p>String. A header to require in each request, written as
-<code>'"name" == "value"'</code>. doorbell rejects other requests with a 403 response.</p>
+<code>'"name" == "value"'</code>. Clients get a 403 response without it.</p>
 </td>
 </tr>
 <tr>

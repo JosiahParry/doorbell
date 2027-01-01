@@ -1,8 +1,8 @@
 # Read and write other formats
 
 Use `register_content_type()` to convert bodies with a `Content-Type` to R
-objects, R objects to bodies, or both. doorbell calls your functions before its
-own ones for JSON, forms, text, and HTML.
+objects, R objects to bodies, or both. Your functions have priority over the
+ones for JSON, forms, text, and HTML.
 
 ## Usage
 
@@ -17,22 +17,21 @@ register_content_type(
 
 ## Arguments
 
-|                |                                                           |
-|----------------|-----------------------------------------------------------|
-| `router`       | A [`router()`](router.md).                              |
-| `content_type` | Character vector. Types such as `"application/yaml"`.     |
-| `serialize`    | Function. Receives an R object, and returns text or a raw 
-                  vector.                                                    |
-| `deserialize`  | Function. Receives the body as a raw vector, and returns  
-                  an R object.                                               |
+|                |                                                         |
+|----------------|---------------------------------------------------------|
+| `router`       | A [`router()`](router.md).                            |
+| `content_type` | Character vector. Types such as `"application/yaml"`.   |
+| `serialize`    | Function of an R object. Return text or a raw vector.   |
+| `deserialize`  | Function of the body, a raw vector. Return an R object. |
 
 ## Details
 
-`deserialize` returns the `req$body` of a [request](request.md). If it fails, doorbell sends
-a 400 response.
+The value of `deserialize` is the `req$body` of a [request](request.md). If it fails, the
+client gets a 400 response.
 
-`serialize` returns the body of a [`response()`](response.md) with that `content_type`.
-doorbell doesn't call it for text and raw vectors, which are a body already.
+The value of `serialize` is the body of a [`response()`](response.md) with that
+`content_type`. It isn't used for text and raw vectors, which are sent as they
+are.
 
 ## Value
 

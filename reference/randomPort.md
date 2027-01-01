@@ -1,6 +1,6 @@
 # Find a free port
 
-Tries random ports, except those that browsers refuse to open.
+Try random ports, except those that are blocked in browsers.
 
 ## Usage
 

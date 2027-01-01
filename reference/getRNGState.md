@@ -1,6 +1,6 @@
 # Do nothing
 
-Exists because 'httpuv' has a function with this name.
+For compatibility with 'httpuv'.
 
 ## Usage
 

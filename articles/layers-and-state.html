@@ -153,11 +153,11 @@
 <span id="cb2-3"><span class="ex">curl</span> localhost:8080/cars <span class="at">-H</span> <span class="st">'authorization: Bearer secret'</span></span>
 <span id="cb2-4"><span class="co">#&gt; [{"cyl":4.0,"n":11},{"cyl":6.0,"n":7},{"cyl":8.0,"n":14}]</span></span></code></pre></div>
 <h2 id="layers">Layers</h2>
-<p><code>layers</code> are functions that run in order before the handler.
-Return <code>NULL</code> from a layer to continue.
-Return a <code><a href="../reference/response.html">response()</a></code>, or call <code><a href="../reference/abort_request.html">abort_request()</a></code>, to send that and skip the rest.</p>
-<p>Any other value is an error, so the request stops if you return the wrong thing from a check by mistake.</p>
-<p>In a layer, you can store a value in <code>req</code> for the next layers and the handler:</p>
+<p><code>layers</code> are functions to call in order before the handler.</p>
+<p>Return <code>NULL</code> from a layer to continue.
+Return a <code><a href="../reference/response.html">response()</a></code>, or call <code><a href="../reference/abort_request.html">abort_request()</a></code>, to send that and skip the rest.
+Any other value is an error.</p>
+<p>Store a value in <code>req</code> for the next layers and the handler:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">add_user</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">req</span><span class="op">$</span><span class="va">user</span> <span class="op">&lt;-</span> <span class="fu">find_user</span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="fu">header</span><span class="op">(</span><span class="st">"authorization"</span><span class="op">)</span><span class="op">)</span></span>
@@ -169,18 +169,17 @@ Return a <code><a href="../reference/response.html">response()</a></code>, or ca
 <span>    <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="st">"Admins only"</span>, status <span class="op">=</span> <span class="fl">403L</span><span class="op">)</span></span>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>End <code>add_user()</code> with <code>NULL</code>, because an assignment in R returns its value.
-You write <code>find_user()</code> yourself.</p>
+<p>End <code>add_user()</code> with <code>NULL</code>, because the value of an assignment in R is the assigned object.
+Write <code>find_user()</code> yourself.</p>
 <p>You can also use layers for WebSockets and <a href="streams.html">event channels</a>.</p>
-<p>To use the same layers on several routes, keep them in a list:</p>
+<p>Keep layers in a list to use them on several routes:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">members</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">log_request</span>, <span class="va">check_token</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">count_cars</span>, layers <span class="op">=</span> <span class="va">members</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="cn">NULL</span>, layers <span class="op">=</span> <span class="va">members</span><span class="op">)</span></span></code></pre></div>
-<p>To check every route of a router, pass the layers to <code><a href="../reference/nest_router.html">nest_router()</a></code>.
-They run before each route's own layers:</p>
+<p>Pass layers to <code><a href="../reference/nest_router.html">nest_router()</a></code> to check every route of a router, before the route's own layers:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">admin</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/users"</span>, <span class="va">list_users</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -188,21 +187,19 @@ They run before each route's own layers:</p>
 <span></span>
 <span><span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/nest_router.html">nest_router</a></span><span class="op">(</span><span class="st">"/admin"</span>, <span class="va">admin</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="va">log_request</span>, <span class="va">add_user</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
-<p>You can't use both <code>layers</code> and <code>cache</code> on a route, because doorbell sends a cached response without calling R.
-Layers don't run for files from <code><a href="../reference/route_static.html">route_static()</a></code> either.</p>
+<p>You can't use <code>layers</code> with <code>cache</code> or <code><a href="../reference/route_static.html">route_static()</a></code>.</p>
 <h2 id="state">State</h2>
-<p>Use <code><a href="../reference/add_state.html">add_state()</a></code> to store values for the whole app: a connection, a model, a key.
-You get them as a list in the <code>state</code> argument of handlers and layers.</p>
-<p><code>state</code> is the same for every request, so store values for one visitor in the <a href="sessions.html">session</a>.</p>
-<p>In a small app, you can read a variable from the script instead.
-Use state when you write handlers in other files, or test with another database:</p>
+<p>Use <code><a href="../reference/add_state.html">add_state()</a></code> to store values for the whole app, such as a connection, a model, or a key.
+Read them from the <code>state</code> argument of handlers and layers.
+Store values for one visitor in the <a href="sessions.html">session</a>.</p>
+<p>Create the app in a function to test it with another database:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">app_with</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/add_state.html">add_state</a></span><span class="op">(</span>db <span class="op">=</span> <span class="va">db</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, <span class="va">count_cars</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>State doesn't change while the app runs.
+<p>You can't change state while the app runs.
 For a value that changes, such as a counter, store an environment:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">counter</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/environment.html">new.env</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -221,10 +218,11 @@ For a value that changes, such as a counter, store an environment:</p>
 <span id="cb8-2"><span class="co">#&gt; {"visits":1}</span></span>
 <span id="cb8-3"><span class="ex">curl</span> localhost:8080/visits</span>
 <span id="cb8-4"><span class="co">#&gt; {"visits":2}</span></span></code></pre></div>
-<p>The counter starts again when you restart R, and it is separate in each copy of the app, so store anything important in a database.</p>
+<p>The counter is reset when you restart R, and is separate in each copy of the app.
+Store anything important in a database.</p>
 <h2 id="requests-from-other-sites">Requests from other sites</h2>
-<p>A browser blocks a page on one site from reading responses of another.
-Use <code>allow_cors("https://example.com")</code> to let pages on that site call your API, on every route of the app.</p>
+<p>Use <code>allow_cors("https://example.com")</code> to let pages on that site call your API.
+Otherwise, scripts on other sites can't read your responses.</p>
   <p class="next">
     Next: 
     <a href="sessions.html">Sessions and sign-in</a>

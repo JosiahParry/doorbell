@@ -39,14 +39,13 @@ curl localhost:8080/files/2026/notes.txt
 ## Paths
 
 Write `{name}` for one part of a path, and `{*name}` for the rest of it.
-If a request fits both an exact path and one with a parameter, doorbell uses the exact path, even if you added it last.
-
-For an unknown path, doorbell sends a 404 response, and for a known path with another method a 405, both without calling R.
+An exact path has priority over a path with a parameter, whatever the order.
 `/books/` and `/books` are different paths.
 
-Use `route_fallback()` to write your own page for unknown paths.
+Clients get a 404 response for an unknown path, and a 405 for a known path with another method.
+Use `route_fallback()` to send your own page for unknown paths.
 
-For any other method, or for several at once, use `route()`:
+Use `route()` for other methods, or for several at once:
 
 ```r
 router() |>
@@ -55,7 +54,8 @@ router() |>
 
 ## Parameters and queries
 
-Values in `req$params` and `req$query` are strings, so convert them and check the result:
+Every value in `req$params` and `req$query` is a string.
+Convert it and check the result:
 
 ```r
 read_count <- function(req) {
@@ -67,12 +67,12 @@ read_count <- function(req) {
 }
 ```
 
-If the client didn't send a value, you get `NULL`.
-For a repeated key, as in `?tag=a&tag=b`, you get a vector of all the values.
+A missing value is `NULL`.
+A repeated key, as in `?tag=a&tag=b`, is a vector of all the values.
 
 ## Bodies
 
-The type of `req$body` depends on the `Content-Type` of the request:
+The type of `req$body` depends on the `Content-Type`:
 
 | Content type | `req$body` |
 | --- | --- |
@@ -81,8 +81,8 @@ The type of `req$body` depends on the `Content-Type` of the request:
 | `text/*` | a string |
 | anything else | a raw vector |
 
-For a body that isn't valid, such as broken JSON, doorbell sends a 400 response when you read `req$body`.
-You still have to check the fields yourself:
+If you read an invalid body, such as broken JSON, the client gets a 400 response.
+Check the fields yourself:
 
 ```r
 check_book <- function(body) {
@@ -94,8 +94,8 @@ check_book <- function(body) {
 is_string <- function(x) is.character(x) && length(x) == 1
 ```
 
-For a JSON array of numbers or strings, the body is a vector.
-`$` fails on a vector, so check `is.list()` first.
+A JSON array of numbers or strings is a vector.
+Check `is.list()` first, because you can't use `$` on a vector.
 
 A file in a form is a list of `name`, `type`, and `content`:
 
@@ -117,21 +117,21 @@ curl localhost:8080/rows -F data=@points.csv
 #> {"file":"points.csv","rows":2}
 ```
 
-If somebody sends the form without choosing a file, `name` is `""` and `content` is empty.
+If no file was chosen, `name` is `""` and `content` is empty.
 
-To read another format, such as CSV sent as the whole body, use `register_content_type()`.
+Use `register_content_type()` to read other formats, such as CSV sent as the whole body.
 
-With `req$body`, the whole body is in memory.
+`req$body` is the whole body in memory.
 For a large file, [read the upload in chunks](streams.md#large-uploads).
 
 ## Headers, cookies, and the rest
 
-`req$header("user-agent")` is one header, and `req$cookies()` is a list of cookies.
-See [request](../reference/request.md) for everything else.
+Use `req$header("user-agent")` for one header, and `req$cookies()` for a list of cookies.
+See [request](../reference/request.md) for the rest.
 
 ## Split a large app
 
-Give each part of the app its own router, and add it under a path:
+Write a router for each part of the app, and add it under a path:
 
 ```r
 users <- router() |>

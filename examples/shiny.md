@@ -1,10 +1,9 @@
 # shiny.R
 
-An ordinary Shiny app on doorbell. The page is cached for a minute, so R doesn't render it for every visitor.
+An ordinary Shiny app on doorbell, with the page cached for a minute.
 
 ```r
-# An ordinary Shiny app on doorbell. The page is cached for a minute, so R
-# doesn't render it for every visitor.
+# An ordinary Shiny app on doorbell, with the page cached for a minute.
 #
 #   Rscript -e 'source(system.file("examples/shiny.R", package = "doorbell"))'
 

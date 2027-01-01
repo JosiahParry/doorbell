@@ -1,7 +1,7 @@
 # Allow requests from other sites
 
-Adds cross-origin resource sharing (CORS) headers to every response, and
-responds to `OPTIONS` requests without calling R.
+Use `allow_cors()` to add cross-origin resource sharing (CORS) headers to every
+response, and to respond to `OPTIONS` requests without R.
 
 ## Usage
 

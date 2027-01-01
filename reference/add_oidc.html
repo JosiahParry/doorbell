@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Sign people in with OpenID Connect</h1>
-  <p><code><a href="../reference/add_oidc.html">add_oidc()</a></code> signs people in with an identity provider, such as Keycloak,
-Google, or Okta. It adds three routes:
+  <p>Use <code><a href="../reference/add_oidc.html">add_oidc()</a></code> to sign people in with an identity provider, such as Keycloak,
+Google, or Okta. You get three routes:
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -246,14 +246,14 @@ Google, or Okta. It adds three routes:
 <tr>
 <td><code>issuer</code></td>
 <td>
-<p>String. The provider's URL. doorbell reads the provider's
-settings from <code>{issuer}/.well-known/openid-configuration</code> right away.</p>
+<p>String. The provider's URL. The settings are read from
+<code>{issuer}/.well-known/openid-configuration</code> right away.</p>
 </td>
 </tr>
 <tr>
 <td><code>client_id</code></td>
 <td>
-<p>String. The id that the provider gave your app.</p>
+<p>String. The id of your app at the provider.</p>
 </td>
 </tr>
 <tr>
@@ -265,8 +265,8 @@ settings from <code>{issuer}/.well-known/openid-configuration</code> right away.
 <tr>
 <td><code>client_secret</code></td>
 <td>
-<p>String. The secret that the provider gave your app, if
-any. Read it from an environment variable.</p>
+<p>String. The secret of your app at the provider, if any.
+Read it from an environment variable.</p>
 </td>
 </tr>
 <tr>
@@ -286,13 +286,13 @@ any. Read it from an environment variable.</p>
 </table></div>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code style="white-space: pre;">⁠GET /sign-in⁠</code> sends the visitor to the provider.
+<li> <p><code style="white-space: pre;">⁠GET /sign-in⁠</code>: go to the provider.
 </p>
 </li>
-<li> <p><code>GET /callback</code> is where the provider sends the visitor back.
+<li> <p><code>GET /callback</code>: come back from the provider.
 </p>
 </li>
-<li> <p><code>POST /sign-out</code> ends the session here and at the provider.
+<li> <p><code>POST /sign-out</code>: end the session here and at the provider.
 </p>
 </li>
 </ul>
@@ -300,10 +300,11 @@ any. Read it from an environment variable.</p>
 <code>name</code>, <code>email</code>, and <code>picture</code>, or <code>NULL</code> for a visitor who hasn't signed in.
 <code>sub</code> is the provider's id for the person, and never changes.
 </p>
-<p><code><a href="../reference/add_oidc.html">add_oidc()</a></code> uses the authorization code flow with PKCE, and checks the
-provider's signature on every ID token. Requests to the provider don't block R.
-Install the <code>httr2</code> and <code>jose</code> packages, and call <code><a href="add_sessions.html">add_sessions()</a></code> on the same
+<p>Install the <code>httr2</code> and <code>jose</code> packages, and call <code><a href="add_sessions.html">add_sessions()</a></code> on the same
 router.
+</p>
+<p>The authorization code flow with PKCE is used, and the signature on every ID
+token is checked. R isn't blocked during requests to the provider.
 </p>
 <p>The claims and the ID token are stored in the session cookie. Ask for fewer
 <code>scopes</code> if they are too large.

@@ -1,7 +1,7 @@
 # Stream from another framework
 
-`send_stream()` sends a stream in response to a 'fiery' or 'plumber2' request.
-doorbell ignores the response that the framework sends afterward.
+Use `send_stream()` to send a stream in response to a 'fiery' or 'plumber2'
+request. The response that you return afterward is ignored.
 
 ## Usage
 
@@ -17,13 +17,13 @@ handle_events(handler)
 |----|----|
 | `request` | The framework's request object. |
 | `stream` | A [`stream_response()`](stream_response.md) or [`stream_events()`](stream_events.md). |
-| `handler` | Function. Its first argument receives the stream. |
+| `handler` | Function. Its first argument is the stream. |
 
 ## Details
 
-`handle_events()` turns `⁠function(stream, ...)⁠` into a 'plumber2' handler
-that streams events. The function can also have any argument of a 'plumber2'
-handler. In an annotated file, the `⁠@sse⁠` tag does the same:
+Use `handle_events()` to turn `⁠function(stream, ...)⁠` into a 'plumber2' handler
+that streams events. You can also use any argument of a 'plumber2' handler in the
+function. In an annotated file, use the `⁠@sse⁠` tag instead:
 
     #* @get /hello
     #* @sse
@@ -34,8 +34,8 @@ handler. In an annotated file, the `⁠@sse⁠` tag does the same:
 
 ## Value
 
-`send_stream()` returns `TRUE`, invisibly. `handle_events()` returns
-a 'plumber2' handler.
+`TRUE`, invisibly, for `send_stream()`, and a 'plumber2' handler for
+`handle_events()`.
 
 ## See Also
 

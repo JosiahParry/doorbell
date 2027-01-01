@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Build a response</h1>
-  <p>A handler can return a value, and doorbell converts it with <code><a href="as_response.html">as_response()</a></code>.
-Use <code><a href="../reference/response.html">response()</a></code> to choose the status, the headers, or the format.
+  <p>Use <code><a href="../reference/response.html">response()</a></code> to choose the status, the headers, or the format. Any other value
+that you return from a handler is converted with <code><a href="as_response.html">as_response()</a></code>.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -241,8 +241,8 @@ Use <code><a href="../reference/response.html">response()</a></code> to choose t
 <tr>
 <td><code>body</code></td>
 <td>
-<p>Any object, or <code>NULL</code> for no body. doorbell joins the elements of
-a character vector with newlines.</p>
+<p>Any object, or <code>NULL</code> for no body. Each element of a character
+vector is one line.</p>
 </td>
 </tr>
 <tr>
@@ -273,7 +273,7 @@ the body, or from the extension of a file.</p>
 <tr>
 <td><code>download</code></td>
 <td>
-<p>String. Ask the browser to save the file under this name.</p>
+<p>String. The name to save the file under in the browser.</p>
 </td>
 </tr>
 <tr>
@@ -285,13 +285,13 @@ the body, or from the extension of a file.</p>
 </table></div>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code><a href="../reference/response.html">response()</a></code> sends any object
+<li> <p><code><a href="../reference/response.html">response()</a></code>: send any object.
 </p>
 </li>
-<li> <p><code><a href="../reference/response.html">response_file()</a></code> sends a file without reading it into R
+<li> <p><code><a href="../reference/response.html">response_file()</a></code>: send a file without reading it into R.
 </p>
 </li>
-<li> <p><code><a href="../reference/response.html">redirect()</a></code> sends the client to another URL
+<li> <p><code><a href="../reference/response.html">redirect()</a></code>: send the client to another URL.
 </p>
 </li>
 </ul>
@@ -299,17 +299,17 @@ the body, or from the extension of a file.</p>
 <p>A response, for a <code><a href="route.html">route()</a></code> handler to return.
 </p>
 <h2 id="the-content-type">The content type</h2>
-<p>Without a <code>content_type</code>, doorbell chooses it from the body: text is
-<code>text/plain</code>, 'htmltools' tags are <code>text/html</code>, a raw vector is
-<code>application/octet-stream</code>, and any other object is <code>application/json</code>.
+<p>Without a <code>content_type</code>, text is <code>text/plain</code>, 'htmltools' tags are <code>text/html</code>,
+a raw vector is <code>application/octet-stream</code>, and any other object is
+<code>application/json</code>.
 </p>
-<p>With a <code>content_type</code>, doorbell writes the body in that format: JSON, HTML,
-or one you added with <code><a href="register_content_type.html">register_content_type()</a></code>. It sends text and raw
-vectors as they are, so you can also write the body yourself.
+<p>With a <code>content_type</code>, the body is converted to that format: JSON, HTML, or one
+you added with <code><a href="register_content_type.html">register_content_type()</a></code>. Text and raw vectors are sent as they
+are, so you can also write the body yourself.
 </p>
 <p>In JSON, a vector of length one is a single value, unless you wrap it in
-<code><a href="https://rdrr.io/pkg/base/man/I.html">base::I()</a></code>. <code>1L</code> is written as <code>1</code>, and <code>1</code> as <code>1.0</code>. Row names of a data frame
-aren't included.
+<code><a href="https://rdrr.io/pkg/base/man/I.html">base::I()</a></code>. <code>1L</code> is <code>1</code>, and <code>1</code> is <code>1.0</code>. Row names of a data frame aren't
+included.
 </p>
 <h2 id="see-also">See Also</h2>
 <p><code><a href="set_header.html">set_header()</a></code>, <code><a href="set_header.html">set_cookie()</a></code>, <code><a href="abort_request.html">abort_request()</a></code>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start the app that a ⁠_server.yml⁠ file describes | doorbell</title>
+<title>Start an app from a ⁠_server.yml⁠ file | doorbell</title>
 <link rel="alternate" type="text/markdown" href="launch_server.md">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../basecoat.css">
@@ -219,8 +219,9 @@
       </li>
     </ul>
   </nav>
-  <main class="site-main"><h1>Start the app that a ⁠_server.yml⁠ file describes</h1>
-  <p>Hosting platforms that support <code style="white-space: pre;">⁠_server.yml⁠</code> call <code><a href="../reference/launch_server.html">launch_server()</a></code> for you.
+  <main class="site-main"><h1>Start an app from a ⁠_server.yml⁠ file</h1>
+  <p>You don't have to call <code><a href="../reference/launch_server.html">launch_server()</a></code> on a hosting platform that supports
+<code style="white-space: pre;">⁠_server.yml⁠</code>.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -257,7 +258,7 @@ options:
   port: 8000
 </pre></div>
 <p><code>constructor</code> is an R file next to <code style="white-space: pre;">⁠_server.yml⁠</code> that ends with a <code><a href="router.html">router()</a></code>
-or a call to <code><a href="serve.html">serve()</a></code>. Its paths start from that folder. <code>options</code> are
+or a call to <code><a href="serve.html">serve()</a></code>. Write its paths relative to that folder. <code>options</code> are
 optional, and replace the arguments of <code><a href="serve.html">serve()</a></code>.
 </p>
 <h2 id="value">Value</h2>

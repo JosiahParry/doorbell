@@ -1,6 +1,7 @@
-# Start the app that a ⁠_server.yml⁠ file describes
+# Start an app from a ⁠_server.yml⁠ file
 
-Hosting platforms that support `⁠_server.yml⁠` call `launch_server()` for you.
+You don't have to call `launch_server()` on a hosting platform that supports
+`⁠_server.yml⁠`.
 
 ## Usage
 
@@ -26,7 +27,7 @@ launch_server(settings, host = NULL, port = NULL, ...)
       port: 8000
 
 `constructor` is an R file next to `⁠_server.yml⁠` that ends with a [`router()`](router.md)
-or a call to [`serve()`](serve.md). Its paths start from that folder. `options` are
+or a call to [`serve()`](serve.md). Write its paths relative to that folder. `options` are
 optional, and replace the arguments of [`serve()`](serve.md).
 
 ## Value

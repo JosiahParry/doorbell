@@ -54,11 +54,11 @@ curl localhost:8080/broken
 | `NULL` | empty, with status 204 |
 | a promise | its value, when it's ready |
 
-In JSON, `1L` is written as `1`, and `1` as `1.0`.
-Row names of a data frame aren't included, so add a column if you want to send them.
+In JSON, `1L` is `1`, and `1` is `1.0`.
+Row names of a data frame aren't included, so add a column to send them.
 
-doorbell writes a vector of length one as a single value.
-To send an array, wrap it in `I()`:
+A vector of length one is a single value.
+Wrap it in `I()` to send an array:
 
 ```r
 router() |>
@@ -76,8 +76,8 @@ curl localhost:8080/array
 
 ## Status, headers, and cookies
 
-`response()` sets the status and the content type.
-`set_header()`, `set_cookie()`, and `delete_cookie()` change a response, or any value you can return:
+Set the status and the content type with `response()`.
+Use `set_header()`, `set_cookie()`, and `delete_cookie()` on a response, or on any value you can return:
 
 ```r
 remember_theme <- function(req) {
@@ -86,17 +86,16 @@ remember_theme <- function(req) {
 }
 ```
 
-After somebody submits a form, redirect with status 303.
-The browser then loads the next page with `GET`, so a reload doesn't send the form again.
+After a form, redirect with status 303, so that people can reload the page without sending the form again.
 
-For HTML as a string, set the type with `response(page, content_type = "text/html")`.
+Send an HTML string with `response(page, content_type = "text/html")`.
 Escape what users wrote with `htmltools::htmlEscape()`, or build the page from htmltools tags, where text is always escaped.
-Put `HTML("<!doctype html>")` before `tags$html()` in a `tagList()`, because doorbell doesn't add it and browsers use old layout rules without it.
+For a whole page from tags, put `HTML("<!doctype html>")` before `tags$html()` in a `tagList()`.
 
 ## Files and plots
 
-`response_file()` sends a file without reading it into R.
-Set `download` to make the browser save the file.
+Use `response_file()` to send a file without reading it into R.
+Set `download` to have the browser save the file.
 
 ```r
 plot_cars <- function() {
@@ -122,9 +121,8 @@ curl -s -o plot.png -w '%{content_type}\n' localhost:8080/plot.png
 
 ## Errors
 
-Use `abort_request()` when there is a mistake in the request.
-You can call it in the handler, or in any function that you use there, and nothing after it runs.
+Call `abort_request()` to reject a request, in the handler or in any function you call there.
 
-If your code fails, doorbell sends a plain 500 response.
-The error message can contain private details, so doorbell prints it only in the R console.
-Use `set_error_handler()` to change that response, for example to send JSON, or to log more.
+If your code fails, the client gets a plain 500 response, and you get the error message in the R console.
+Use `set_error_handler()` to send another response or to log more.
+Don't send the error message to clients, because it can contain private details.

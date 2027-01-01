@@ -253,7 +253,7 @@ router, use <code><a href="route_static.html">route_static()</a></code>.
 <td><code>fallthrough</code></td>
 <td>
 <p>Bool. Send a request to R if there is no such file? If
-<code>FALSE</code>, doorbell sends a 404 response.</p>
+<code>FALSE</code>, clients get a 404 response.</p>
 </td>
 </tr>
 <tr>
@@ -273,15 +273,15 @@ out.</p>
 <td><code>validation</code></td>
 <td>
 <p>String. A header to require in each request, written as
-<code>'"name" == "value"'</code>. doorbell rejects other requests with a 403 response.</p>
+<code>'"name" == "value"'</code>. Clients get a 403 response without it.</p>
 </td>
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>'Rust' serves the files, so they load while R is busy.
-<code><a href="../reference/staticPath.html">excludeStaticPath()</a></code> sends a path inside a served directory to R instead.
+<p>Files are served without R, so people can load them while R is busy. Use
+<code><a href="../reference/staticPath.html">excludeStaticPath()</a></code> to handle a path inside a served directory in R instead.
 </p>
-<p>If an option is <code>NULL</code>, doorbell uses the value in <code><a href="staticPathOptions.html">staticPathOptions()</a></code>.
+<p>The default for an option that is <code>NULL</code> is in <code><a href="staticPathOptions.html">staticPathOptions()</a></code>.
 </p>
 <h2 id="value">Value</h2>
 <p>A <code>staticPath</code> object.

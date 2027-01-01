@@ -1,10 +1,10 @@
 # dashboard.R
 
-A dashboard that updates itself. R measures once a second, and an event channel sends the numbers to every open page.
+A live dashboard. Measure once a second, and send the numbers to every open page with an event channel.
 
 ```r
-# A dashboard that updates itself. R measures once a second, and an event
-# channel sends the numbers to every open page.
+# A live dashboard. Measure once a second, and send the numbers to every open
+# page with an event channel.
 #
 #   Rscript -e 'source(system.file("examples/dashboard.R", package = "doorbell"))'
 #

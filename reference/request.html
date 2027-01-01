@@ -221,7 +221,7 @@
   </nav>
   <main class="site-main"><h1>Requests</h1>
   <p>Write a <code><a href="route.html">route()</a></code> handler or layer with the argument <code>req</code> to read the request.
-doorbell decodes each part only when you read it.
+Each part is decoded only when you read it.
 </p>
 <h2 id="details">Details</h2>
 <ul>
@@ -291,7 +291,7 @@ vector. A field with several files is a list of those.
 </p>
 </li>
 <li>
-<p> a type from <code><a href="register_content_type.html">register_content_type()</a></code>: what your function returns
+<p> a type from <code><a href="register_content_type.html">register_content_type()</a></code>: the value of your function
 </p>
 </li>
 <li>
@@ -301,8 +301,8 @@ vector. A field with several files is a list of those.
 </ul>
 <p>To read a large body in chunks instead, use <code><a href="stream_request.html">stream_request()</a></code>.
 </p>
-<p>For an empty body, <code>req$body</code> is <code>NULL</code>. For a body that isn't valid for its
-<code>Content-Type</code>, and for JSON with more than 500 levels, doorbell sends a 400
+<p>For an empty body, <code>req$body</code> is <code>NULL</code>. If you read a body that isn't valid for
+its <code>Content-Type</code>, or JSON with more than 500 levels, the client gets a 400
 response.
 </p>
 <h2 id="examples">Examples</h2>

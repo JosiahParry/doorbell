@@ -1,8 +1,8 @@
 # Stream a response
 
-`stream_response()` sends the status and headers, then calls `setup(stream)`
-to send the body in chunks. Use it for large exports, newline-delimited
-JSON or Arrow data.
+Use `stream_response()` to send the body in chunks, for large exports,
+newline-delimited JSON or Arrow data. `setup(stream)` is called after the status
+and headers are sent.
 
 ## Usage
 
@@ -19,7 +19,7 @@ stream_response(
 
 |                |                                                         |
 |----------------|---------------------------------------------------------|
-| `setup`        | Function. Receives the stream.                          |
+| `setup`        | Function of the stream.                                 |
 | `content_type` | String. The `Content-Type`, or `NULL` to choose it from 
                   the body, or from the extension of a file.               |
 | `status`       | Integer. The HTTP status code.                          |
@@ -27,33 +27,32 @@ stream_response(
 
 ## Details
 
-- `stream$send_chunks(next_chunk)` calls `next_chunk()` and sends what it
-  returns, until that is `NULL` or empty. Then it ends the response.
+- `stream$send_chunks(next_chunk)`: call `next_chunk()` and send its value, until
+  that is `NULL` or empty. Then end the response.
 
-- `stream$send(data)` sends one chunk.
+- `stream$send(data)`: send one chunk.
 
-- `stream$close()` ends the response.
+- `stream$close()`: end the response.
 
-- `stream$on_close(callback)` runs a function after you or the client
-  close the stream.
+- `stream$on_close(callback)`: call a function after you or the client close the
+  stream.
 
 A chunk is a raw or character vector, which is sent as it is, or any other
 object, which is sent as a line of JSON.
 
-Use `send_chunks()` for files and rows. If 2 MB wait for a slow client, it
-pauses, and R can handle other requests. It stops when the client leaves.
+Use `send_chunks()` for files and rows. It is paused while 2 MB wait for a slow
+client, so that R is free for other requests, and stopped when the client leaves.
 
 Use `send()` if you wait for something else between chunks, such as a language
 model. Write `setup` with `coro::async()` and call `await(stream$send(data))`,
-which also pauses for a slow client. If the client leaves, `setup` stops, and
-its `on.exit()` code runs. The stream closes when `setup` is done. R needs about
-0.2 ms for each `await()`.
+which is also paused for a slow client. Return from `setup` to close the stream.
+If the client leaves, `setup` is stopped, and its `on.exit()` code is run. Each
+`await()` costs about 0.2 ms.
 
-Without `await()`, `send()` returns at once, and all unsent data stays in memory.
-In a plain function, call `stream$close()` after the last `send()`, or the
-request never ends.
+Without `await()`, all unsent data is kept in memory. In a plain function, call
+`stream$close()` after the last `send()`, or the request never ends.
 
-doorbell doesn't compress or cache streams.
+Streams aren't compressed or cached.
 
 ## Value
 

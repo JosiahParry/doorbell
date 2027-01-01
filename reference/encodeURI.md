@@ -1,8 +1,8 @@
 # Encode and decode URLs
 
-These match the JavaScript functions with the same names. `encodeURI()`
-doesn't encode the characters that separate the parts of a URL, such as `/`,
-`⁠?⁠`, `&`, and `⁠#⁠`, and `decodeURI()` doesn't decode them.
+Use these like the JavaScript functions with the same names. The characters that
+separate the parts of a URL, such as `/`, `⁠?⁠`, `&`, and `⁠#⁠`, aren't encoded by
+`encodeURI()` or decoded by `decodeURI()`.
 
 ## Usage
 

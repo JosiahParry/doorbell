@@ -220,7 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Start a server</h1>
-  <p><code><a href="../reference/serve.html">serve()</a></code> prints the routes and the address, then serves until you press Ctrl-C.
+  <p>Call <code><a href="../reference/serve.html">serve()</a></code> to print the routes and the address, and serve the app until you
+press Ctrl-C.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -255,8 +256,8 @@ this computer only, and <code>"0.0.0.0"</code> for connections from any.</p>
 <tr>
 <td><code>block</code></td>
 <td>
-<p>Bool. Keep serving until you interrupt R? If <code>FALSE</code>, <code><a href="../reference/serve.html">serve()</a></code>
-returns at once, and the server responds to requests whenever R is idle.</p>
+<p>Bool. Keep serving until you interrupt R? If <code>FALSE</code>, you can use the
+console, and requests are handled whenever R is idle.</p>
 </td>
 </tr>
 <tr>
@@ -279,7 +280,7 @@ returns at once, and the server responds to requests whenever R is idle.</p>
 <li> <p><code style="white-space: pre;">⁠$isRunning()⁠</code>: <code>TRUE</code> until you stop it
 </p>
 </li>
-<li> <p><code style="white-space: pre;">⁠$stop()⁠</code>: stop the server and close its connections
+<li> <p><code style="white-space: pre;">⁠$stop()⁠</code>: stop the server and close its connections.
 </p>
 </li>
 </ul>

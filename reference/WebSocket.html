@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>WebSocket connections</h1>
-  <p>The <code>ws</code> argument in <code><a href="route_websocket.html">route_websocket()</a></code> and in the <code>onWSOpen</code> function of an
-'httpuv' app. It replaces the 'httpuv' class of the same name.
+  <p>Use the <code>ws</code> argument in <code><a href="route_websocket.html">route_websocket()</a></code>, or in the <code>onWSOpen</code> function of an
+'httpuv' app, to send and receive messages.
 </p>
 <h2 id="value">Value</h2>
 <p>A <code>WebSocket</code> object.
@@ -277,7 +277,7 @@ app.</p>
 <hr>
 <a id="method-WebSocket-initialize"></a>
 <h4><code>WebSocket$new()</code></h4>
-<p>Create a WebSocket. doorbell calls this for you.
+<p>Create a WebSocket. You don't have to call this.
 </p>
 <h5>Usage</h5>
 <div class="r">
@@ -312,8 +312,8 @@ app.</p>
 <dl>
 <dt><code>func</code></dt>
 <dd>
-<p>Function. Receives <code>binary</code>, which is <code>TRUE</code> for a raw
-vector, and <code>message</code>.</p>
+<p>Function of <code>binary</code>, which is <code>TRUE</code> for a raw vector, and
+<code>message</code>.</p>
 </dd>
 </dl>
 </div>
@@ -358,7 +358,7 @@ vector, and <code>message</code>.</p>
 <hr>
 <a id="method-WebSocket-buffered"></a>
 <h4><code>WebSocket$buffered()</code></h4>
-<p>Count the bytes that the client hasn't taken yet.
+<p>Count the bytes that the client hasn't read yet.
 </p>
 <h5>Usage</h5>
 <div class="r">

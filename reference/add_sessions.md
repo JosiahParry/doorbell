@@ -1,9 +1,8 @@
 # Remember a visitor
 
 After `add_sessions()`, `req$session` is what you stored about the visitor: a
-named list, empty for a new one.
-`set_session()` adds or replaces values in it, and `clear_session()` removes
-them all.
+named list, empty for a new one. Use `set_session()` to add or replace values in
+it, and `clear_session()` to remove them all.
 
 ## Usage
 
@@ -28,39 +27,36 @@ clear_session(response)
 |----|----|
 | `router` | A [`router()`](router.md). |
 | `key` | String. At least 32 characters that nobody can guess. |
-| `max_age` | Number. How many seconds a session lasts after the last
-change to it. |
-| `secure` | Bool. Send the cookie over HTTPS only? `NULL` means yes for a
-request that arrived over HTTPS, which a proxy reports in
-`X-Forwarded-Proto`. |
+| `max_age` | Number. Seconds to keep a session after the last change to it. |
+| `secure` | Bool. Send the cookie over HTTPS only? Use `NULL` to do so for
+requests over HTTPS. Behind a proxy, that is the value of `X-Forwarded-Proto`. |
 | `response` | A [`response()`](response.md) object, any value [`as_response()`](as_response.md) converts, or
 a promise of one. |
-| `...` | Named values. `NULL` removes one. |
+| `...` | Named values. Use `NULL` to remove one. |
 
 ## Details
 
-The browser stores the session in an encrypted cookie. Visitors can't read or
-change it, and it still works after you restart R. Read what you use about a
-user once, when they sign in, and store it with `set_session()`.
+The session is stored in an encrypted cookie. Visitors can't read or change it,
+and it is still valid after you restart R. Read what you use about a user once,
+when they sign in, and store it with `set_session()`.
 
 You can't revoke a cookie. The values stay the same until you change them or the
-session ends, so choose a `max_age` you can live with.
+session expires, so choose a `max_age` you can accept.
 
-Values are stored as JSON, up to 4,000 bytes. Scripts in the page can't read the
-cookie, and browsers don't send it with a form from another site.
+Values are stored as JSON, up to 4,000 bytes. You can't read the cookie in a
+script on the page, and it isn't sent with a form from another site.
 
 ## Value
 
-`add_sessions()` returns the router. `set_session()` and
-`clear_session()` return the response. `create_session_key()` returns a
-string.
+The router for `add_sessions()`, the response for `set_session()` and
+`clear_session()`, and a string for `create_session_key()`.
 
 ## The key
 
-Set the environment variable `DOORBELL_SESSION_KEY`, for example in
-`.Renviron`, and keep it secret. Create one with `create_session_key()`. If you
-change the key, every session ends. Without a key, doorbell creates one each
-time R starts.
+Create a key with `create_session_key()`. Set it as the environment variable
+`DOORBELL_SESSION_KEY`, for example in `.Renviron`, and keep it secret. If you
+change the key, every session is over. Without a key, you get a new one each time
+you start R.
 
 ## Examples
 

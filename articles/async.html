@@ -144,16 +144,16 @@
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/time"</span>, \<span class="op">(</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/format.html">format</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Sys.time.html">Sys.time</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span><span class="va">app</span>, port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
-<p>One request to <code>/simulate</code> is done in about a second, and so are four at the same time.
-You can still use <code>/time</code> while they run:</p>
+<p>You get a response from <code>/simulate</code> in about a second, even if you send four requests at once.
+You can still use <code>/time</code> while you wait:</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><span class="cf">for</span> i <span class="kw">in</span> 1 2 3 4<span class="kw">;</span> <span class="cf">do</span> <span class="ex">curl</span> <span class="at">-s</span> <span class="st">'localhost:8080/simulate?n=10'</span> <span class="at">-o</span> /dev/null <span class="kw">&amp;</span> <span class="cf">done</span></span>
 <span id="cb2-2"><span class="ex">curl</span> <span class="at">-s</span> <span class="at">-o</span> /dev/null <span class="at">-w</span> <span class="st">'%{http_code}\n'</span> <span class="at">--max-time</span> 0.5 localhost:8080/time</span>
 <span id="cb2-3"><span class="co">#&gt; 200</span></span>
 <span id="cb2-4"><span class="bu">wait</span></span></code></pre></div>
-<p><code>daemons(4)</code> starts four more R processes, and <code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> runs code in one of them.
-<code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> returns a promise, and doorbell sends the response when the value is ready.</p>
+<p>Call <code>daemons(4)</code> to start four more R processes, and <code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> to run code in one of them.
+Return the promise from <code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> to send its value when it is ready.</p>
 <h2 id="what-blocks-r">What blocks R</h2>
-<p>R runs one function at a time, so a slow handler delays all the others:</p>
+<p>R can run only one function at a time, so all other handlers have to wait for a slow one:</p>
 <div class="table-scroll"><table class="table">
 <thead><tr>
 <th>In a handler</th>
@@ -173,17 +173,16 @@ You can still use <code>/time</code> while they run:</p>
 </tr>
 <tr>
 <td>cached responses, fixed responses, files, and event delivery</td>
-<td>never use R</td>
+<td>no</td>
 </tr>
 </tbody>
 </table></div>
-<p>If a handler is done in a few milliseconds, leave it as it is.
-If it is slow enough to delay other visitors, move the work out of R.
-If the answer is the same for every visitor, <a href="caching.html">cache it</a> instead, which is simpler.</p>
+<p>Leave a handler as it is if it is done in a few milliseconds.
+If the answer is the same for every visitor, <a href="caching.html">cache it</a>.
+Otherwise, move slow work out of R.</p>
 <h2 id="work-in-another-process">Work in another process</h2>
-<p>The code in <code><a href="https://mirai.r-lib.org/reference/mirai.html">mirai()</a></code> runs in a fresh R process.
-Your variables and packages aren't there, so pass the values you use, and write <code>pkg::fun()</code>.</p>
-<p>You can't pass a database connection to another process, so open one there.</p>
+<p>You can't use your variables, packages, or database connections in the other process.
+Pass the values you need, write <code>pkg::fun()</code>, and open connections there.</p>
 <p>Load large objects once for each process with <code><a href="https://mirai.r-lib.org/reference/everywhere.html">everywhere()</a></code>:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://mirai.r-lib.org/reference/everywhere.html">everywhere</a></span><span class="op">(</span><span class="va">model</span> <span class="op">&lt;&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/lm.html">lm</a></span><span class="op">(</span><span class="va">mpg</span> <span class="op">~</span> <span class="va">wt</span>, <span class="va">mtcars</span><span class="op">)</span><span class="op">)</span></span>
@@ -207,9 +206,9 @@ Your variables and packages aren't there, so pass the values you use, and write 
 <span>  <span class="fu"><a href="https://mirai.r-lib.org/reference/mirai.html">mirai</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html">rnorm</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu">promises</span><span class="fu">::</span><span class="fu"><a href="https://rstudio.github.io/promises/reference/then.html">then</a></span><span class="op">(</span>\<span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, mean <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html">mean</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>Errors in the other process count as errors in the handler, so <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> applies to them too.</p>
+<p>Use <code><a href="../reference/set_error_handler.html">set_error_handler()</a></code> for errors in the other process too.</p>
 <h2 id="call-another-api">Call another API</h2>
-<p>Use <code><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">httr2::req_perform_promise()</a></code> to call another API without blocking R or starting another process:</p>
+<p>Use <code><a href="https://httr2.r-lib.org/reference/req_perform_promise.html">httr2::req_perform_promise()</a></code> to call another API without blocking R:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://httr2.r-lib.org">httr2</a></span><span class="op">)</span></span>
 <span></span>
@@ -224,11 +223,10 @@ Your variables and packages aren't there, so pass the values you use, and write 
 <span>  <span class="fu"><a href="../reference/serve.html">serve</a></span><span class="op">(</span>port <span class="op">=</span> <span class="fl">8080</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb7"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb7-1"><span class="ex">curl</span> localhost:8080/repo</span>
 <span id="cb7-2"><span class="co">#&gt; {"status":200}</span></span></code></pre></div>
-<p>httr2 also exports a function named <code><a href="../reference/response.html">response()</a></code>.
-After <code><a href="https://httr2.r-lib.org">library(httr2)</a></code>, write <code><a href="../reference/response.html">doorbell::response()</a></code> for the one in doorbell.</p>
+<p>After <code><a href="https://httr2.r-lib.org">library(httr2)</a></code>, write <code><a href="../reference/response.html">doorbell::response()</a></code>, because httr2 also has a <code><a href="../reference/response.html">response()</a></code>.</p>
 <h2 id="jobs-that-run-for-minutes">Jobs that run for minutes</h2>
-<p>A request that runs for minutes often ends with a timeout in the browser or the proxy.
-For a long job, send an id at once, and store the result when it is ready.
+<p>Don't wait for minutes in one request, because of timeouts in browsers and proxies.
+Send an id at once, and store the result when it is ready.
 Then add a route for the result, or <a href="streams.html">stream the progress</a>.</p>
 <p>For work on a schedule, use a <a href="https://docs.ricochet.rs/latest/user/tasks/2-scheduling/">ricochet task</a>.</p>
   <p class="next">

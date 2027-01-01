@@ -175,14 +175,14 @@
     </ul>
   </nav>
   <main class="site-main"><h1>api-keys.R</h1>
-  <p class="lead">API keys. You see a key once, and only its hash is stored, so nobody can read the keys from the database.</p>
+  <p class="lead">API keys. You see a key once. Only its hash is stored, so nobody can read the keys from the database.</p>
   <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="co"># API keys. You see a key once, and only its hash is stored, so nobody can read</span></span>
-<span><span class="co"># the keys from the database.</span></span>
+<code class="sourceCode R"><span><span class="co"># API keys. You see a key once. Only its hash is stored, so nobody can read the</span></span>
+<span><span class="co"># keys from the database.</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   Rscript -e 'source(system.file("examples/api-keys.R", package = "doorbell"))'</span></span>
 <span><span class="co">#</span></span>
-<span><span class="co"># The app prints a key for Ann when it starts. Use it here:</span></span>
+<span><span class="co"># You get a key for Ann in the console when you start the app. Use it here:</span></span>
 <span><span class="co">#</span></span>
 <span><span class="co">#   curl -i localhost:8080/me</span></span>
 <span><span class="co">#   curl -i localhost:8080/me -H 'authorization: Bearer key_...'</span></span>

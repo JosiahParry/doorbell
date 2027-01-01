@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Offer routes as tools for language models</h1>
-  <p><code><a href="../reference/add_mcp.html">add_mcp()</a></code> adds an endpoint for the Model Context Protocol (MCP). A client such
-as an AI assistant can list the tools of your app there, and call them.
+  <p>Use <code><a href="../reference/add_mcp.html">add_mcp()</a></code> to add an endpoint for the Model Context Protocol (MCP). You can
+then list and call the tools of your app from a client such as an AI assistant.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -261,8 +261,7 @@ as an AI assistant can list the tools of your app there, and call them.
 </table></div>
 <h2 id="details">Details</h2>
 <p>Write <code style="white-space: pre;">⁠@tool⁠</code> in the comment above a <code><a href="route.html">route()</a></code> to make it a tool. The other
-tags are the same as for <code><a href="add_openapi.html">add_openapi()</a></code>, which you can also use, but don't
-need:
+tags are the same as for <code><a href="add_openapi.html">add_openapi()</a></code>, which you don't need for this:
 </p>
 <ul>
 <li>
@@ -271,7 +270,7 @@ name, write one, as in <code style="white-space: pre;">⁠@tool find_car⁠</cod
 </p>
 </li>
 <li>
-<p> The text is the description. A model reads it to decide when to call the tool.
+<p> The text is the description. Write in it when to use the tool.
 </p>
 </li>
 <li> <p><code style="white-space: pre;">⁠@param⁠</code>, <code style="white-space: pre;">⁠@query⁠</code> and <code style="white-space: pre;">⁠@body⁠</code> are the arguments. Each field of a <code style="white-space: pre;">⁠@body⁠</code> list is
@@ -280,28 +279,28 @@ route.
 </p>
 </li>
 </ul>
-<p>For each call, doorbell runs the layers of the endpoint, then those of the route,
-then the handler. A layer from <code><a href="add_layer.html">add_layer()</a></code> that applies to both runs once. <code>req</code>
-has the path, query and body from the arguments, and the headers and cookies that
-the client sent to the endpoint. So a layer that checks a token also protects the
-tool.
+<p>For each call, the layers of the endpoint are run first, then those of the route,
+then the handler. A layer from <code><a href="add_layer.html">add_layer()</a></code> that applies to both is run once.
+<code>req</code> has the path, query and body from the arguments, and the headers and cookies
+of the request to the endpoint. So a tool is protected by the layer that checks a
+token for its route.
 </p>
-<p>The client gets the text, JSON, or image that the route sends. For a status of 400
-or higher, it gets an error. It never sees the message of an R error, so use
-<code><a href="abort_request.html">abort_request()</a></code> to tell a model what to change.
+<p>The result is the text, JSON, or image that you return, or an error for a status
+of 400 or higher. The message of an R error isn't sent, so use <code><a href="abort_request.html">abort_request()</a></code>
+to tell a model what to change.
 </p>
-<p>Event channels, <code><a href="stream_request.html">stream_request()</a></code> and WebSockets can't be tools, and a tool can't
-return a stream.
+<p>Event channels, <code><a href="stream_request.html">stream_request()</a></code> and WebSockets can't be tools, and you can't
+return a stream from a tool.
 </p>
 <h2 id="value">Value</h2>
 <p>The router.
 </p>
 <h2 id="who-can-call-the-tools">Who can call the tools</h2>
-<p>Anyone who can reach the endpoint can call a tool without layers. Use <code>layers</code> to
-check a token for the whole endpoint.
+<p>Anyone who can connect to the endpoint can call a tool without layers. Use
+<code>layers</code> to check a token for the whole endpoint.
 </p>
-<p>Web pages can also send requests to <code style="white-space: pre;">⁠127.0.0.1⁠</code>. The endpoint refuses requests
-from a browser, unless <code><a href="allow_cors.html">allow_cors()</a></code> allows the site.
+<p>Requests from a browser are refused, even to <code style="white-space: pre;">⁠127.0.0.1⁠</code>, unless you allow the
+site with <code><a href="allow_cors.html">allow_cors()</a></code>.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">

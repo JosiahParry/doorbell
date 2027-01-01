@@ -220,9 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Broadcast events to many clients</h1>
-  <p>Use an event channel as a <code><a href="route.html">route()</a></code> handler. 'Rust' subscribes each client
-and delivers each event, so publishing costs R the same for one client or
-ten thousand.
+  <p>Use an event channel as a <code><a href="route.html">route()</a></code> handler. Publish an event once to send it to
+every client, at the same cost in R for one client or ten thousand.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -232,18 +231,18 @@ ten thousand.
 <td><code>capacity</code></td>
 <td>
 <p>Integer. How many events a slow client may fall behind.
-If it is further behind, doorbell skips the oldest and sends the number of
+Clients that are further behind miss the oldest events, and get the number of
 missed events in a comment.</p>
 </td>
 </tr></table></div>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code>channel$publish(data, event = NULL, id = NULL)</code> sends an event to every
-client and returns how many there are. It converts <code>data</code> as
-<code><a href="stream_events.html">stream_events()</a></code> does.
+<li> <p><code>channel$publish(data, event = NULL, id = NULL)</code>: send an event to every client.
+The value is the number of clients. <code>data</code> is converted as in
+<code><a href="stream_events.html">stream_events()</a></code>.
 </p>
 </li>
-<li> <p><code>channel$subscribers()</code> counts the clients.
+<li> <p><code>channel$subscribers()</code>: count the clients.
 </p>
 </li>
 </ul>

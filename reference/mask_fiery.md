@@ -1,7 +1,7 @@
 # Run a web framework on doorbell
 
-Call one of these before you start an app, and doorbell serves the app
-instead of 'httpuv'. You don't have to change the app.
+Call one of these before you start an app, to serve it with doorbell instead of
+'httpuv'. You don't have to change the app.
 
 ## Usage
 
@@ -19,13 +19,13 @@ mask_ambiorix()
 
 |  |  |
 |----|----|
-| `cache_page` | Number. Seconds to cache the page 'shiny' builds from `ui`,
-or `NULL`. Leave it `NULL` if `ui` is a function that reads the request. |
+| `cache_page` | Number. Seconds to cache the page from `ui`, or `NULL`. Leave
+it `NULL` if `ui` is a function and you read the request in it. |
 
 ## Details
 
-`mask_plumber2()` is also for 'fiery', which 'plumber2' runs on.
-`mask_ambiorix()` changes 'httpuv' for every package in the session.
+`mask_plumber2()` is also for 'fiery', which 'plumber2' runs on. With
+`mask_ambiorix()`, 'httpuv' is changed for every package in the session.
 
 ## Value
 
@@ -33,12 +33,12 @@ The names of the replaced functions, invisibly.
 
 ## Differences from 'httpuv'
 
-- doorbell rejects malformed requests that 'httpuv' accepts, such as a raw
-  backslash in the path.
+- Malformed requests that 'httpuv' accepts are rejected, such as a raw backslash
+  in the path.
 
-- Static files support range requests.
+- Range requests work for static files.
 
-- The Rook environment has one more field, `doorbell.request`.
+- There is one more field in the Rook environment, `doorbell.request`.
 
 ## See Also
 

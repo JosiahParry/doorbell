@@ -1,8 +1,8 @@
 # Process requests
 
-`service()` processes waiting requests and WebSocket messages, and runs
-[`later::later()`](https://rdrr.io/pkg/later/man/later.html) callbacks. R does this by itself when the console is idle.
-Call `service()` when R is busy running your code.
+Call `service()` in long-running code to process waiting requests, WebSocket
+messages, and [`later::later()`](https://rdrr.io/pkg/later/man/later.html) callbacks. You don't need it while the console is
+idle.
 
 ## Usage
 
@@ -16,17 +16,16 @@ interrupt()
 
 |  |  |
 |----|----|
-| `timeoutMs` | Number. Milliseconds to wait for a request. `0` or `Inf`
-processes requests until you call `interrupt()`, and `NA` doesn't wait. |
+| `timeoutMs` | Number. Milliseconds to wait for a request. Use `0` or `Inf`
+to process requests until you call `interrupt()`, and `NA` not to wait. |
 
 ## Details
 
-`interrupt()` makes `service(0)`, [`serve()`](serve.md) or [`runServer()`](runServer.md) return.
+Call `interrupt()` to return from `service(0)`, [`serve()`](serve.md) or [`runServer()`](runServer.md).
 
 ## Value
 
-`service()` returns `TRUE`, invisibly. `interrupt()` returns `NULL`,
-invisibly.
+`TRUE` for `service()`, and `NULL` for `interrupt()`, both invisibly.
 
 ## Examples
 

@@ -1,7 +1,7 @@
 # Add a route
 
-`route_get()`, `route_post()`, `route_put()`, `route_patch()` and
-`route_delete()` call `route()` with that method.
+Use `route_get()`, `route_post()`, `route_put()`, `route_patch()` and
+`route_delete()` for one method, and `route()` for any.
 
 ## Usage
 
@@ -35,7 +35,7 @@ route_delete(router, path, handler, layers = list(), docs = TRUE)
 | `method` | Character vector. HTTP methods, such as `"GET"`. |
 | `path` | String. A path that starts with `/`. |
 | `handler` | A function, an [`event_channel()`](event_channel.md), or a fixed response. |
-| `layers` | List of functions that run before `handler`. |
+| `layers` | List of functions to call before `handler`. |
 | `cache` | Number. Seconds to cache responses, or `NULL`. |
 | `docs` | Bool. Show the route in the documentation from [`add_openapi()`](add_openapi.md)? To
 describe it, write a comment above it. |
@@ -48,9 +48,8 @@ The router, with the route added.
 
 Write `{name}` for one path segment and `⁠{*name}⁠` for the rest of the path,
 as in `"/users/{id}"` and `"/files/{*path}"`.
-For an unknown path, doorbell sends a 404 response, and for a known path with
-another method a 405. Neither calls R.
-`GET` routes also work for `HEAD` requests.
+Clients get a 404 response for an unknown path, and a 405 for a known path with
+another method. `GET` routes are also for `HEAD` requests.
 
 ## Handlers
 
@@ -60,42 +59,41 @@ Write a handler with any of these arguments, in any order:
 
 - `state`, the values from [`add_state()`](add_state.md)
 
-`serve()` stops with an error for any other argument without a default.
+Any other argument without a default is an error in [`serve()`](serve.md).
 
 To read a large upload in chunks, wrap the handler in [`stream_request()`](stream_request.md).
 
-[`as_response()`](as_response.md) converts the return value: text is sent as it is, a data frame
-or list as JSON, and 'htmltools' tags as HTML.
-Use [`response()`](response.md) to set the status, the headers, or the format. A handler can also return a
-promise, a [`stream_response()`](stream_response.md) or a [`stream_events()`](stream_events.md).
+Return text to send it as it is, a data frame or list to send JSON, and
+'htmltools' tags to send HTML, as in [`as_response()`](as_response.md). Use [`response()`](response.md) to set the
+status, the headers, or the format. You can also return a promise, a
+[`stream_response()`](stream_response.md) or a [`stream_events()`](stream_events.md).
 
-Any other handler is a fixed response. doorbell converts it once and never
-calls R for that route.
+Any other handler is a fixed response. It is converted once and sent without R.
 
 ## Layers
 
-`layers` run before the handler, in order, with the same arguments. Use them for
-a check on several routes, such as whether somebody is signed in.
+Use `layers` to check requests before the handler, such as whether somebody is
+signed in. They are called in order, with the same arguments.
 
 Return `NULL` from a layer to continue. Return a [`response()`](response.md), or call
 [`abort_request()`](abort_request.md), to send that and skip the rest. Any other value is an error.
-A layer can also return a promise.
+You can also return a promise.
 
 To store a value for the next layers and the handler, write
-`req$user <- find_user(req)`, and end the layer with `NULL`, because an
-assignment in R returns its value.
+`req$user <- find_user(req)`, and end the layer with `NULL`, because the value of
+an assignment in R is the assigned object.
 
 To use a layer for every route below a line, see [`add_layer()`](add_layer.md).
 
 ## Caching
 
 Set `cache` to store successful `GET` responses in memory for that many seconds,
-one per path, query string and `Accept` header. For many requests at once, R
-runs the handler once.
+one per path, query string and `Accept` header. For many requests at once, the
+handler is called once.
 
-doorbell doesn't cache a response with a cookie, a `Vary` header for anything
-but `Accept`, or a `Cache-Control` of `no-store`, `no-cache` or `private`.
-Requests with an `Authorization` header skip the cache. Don't cache a handler if
+A response isn't cached if it has a cookie, a `Vary` header for anything but
+`Accept`, or a `Cache-Control` of `no-store`, `no-cache` or `private`. The cache
+isn't used for requests with an `Authorization` header. Don't cache a handler if
 you read cookies in it.
 
 ## Examples

@@ -122,7 +122,7 @@
   </nav>
   <main class="site-main"><h1>Test an app</h1>
   <p class="lead">Test handlers as functions, then test the whole app with real requests.</p>
-  <p>Put the app in a function, so that a test can make one without starting a server:</p>
+  <p>Create the app in a function, so that you can test it without <code><a href="../reference/serve.html">serve()</a></code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://josiahparry.github.io/doorbell/">doorbell</a></span><span class="op">)</span></span>
 <span></span>
@@ -137,10 +137,9 @@
 <span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>    <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/users/{id}"</span>, <span class="va">find_user</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>The last line of <code>app.R</code> is then <code>serve(make_app(), port = 8080)</code>.</p>
+<p>End <code>app.R</code> with <code>serve(make_app(), port = 8080)</code>.</p>
 <h2 id="test-a-handler">Test a handler</h2>
-<p>A handler is an ordinary function.
-Call it with a list of the parts of <code>req</code> that you use in it:</p>
+<p>Call the handler with a list of the parts of <code>req</code> that you use in it:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html">library</a></span><span class="op">(</span><span class="va"><a href="https://testthat.r-lib.org">testthat</a></span><span class="op">)</span></span>
 <span></span>
@@ -153,11 +152,10 @@ Call it with a list of the parts of <code>req</code> that you use in it:</p>
 <span>  <span class="va">req</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>id <span class="op">=</span> <span class="st">"8"</span><span class="op">)</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/expect_error.html">expect_error</a></span><span class="op">(</span><span class="fu">find_user</span><span class="op">(</span><span class="va">req</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>These tests are fast because you don't start a server, and most of your tests can look like this.</p>
+<p>Write most of your tests like this, because you don't have to start a server.</p>
 <h2 id="test-the-whole-app">Test the whole app</h2>
 <p>To test routes, layers, and JSON, start the app on a free port and send requests.
-The server and the test run in the same R process, so you have to let R process requests during the test.
-Use these two functions for that.
+R has to be free to handle them during the test, so use these two functions.
 In a package, save them in a <code>testthat</code> helper file:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Serve `app` until the test ends, and return its URL.</span></span>
@@ -197,10 +195,10 @@ In a package, save them in a <code>testthat</code> helper file:</p>
 <span>    <span class="fu">send</span><span class="op">(</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_status.html">resp_status</a></span><span class="op">(</span><span class="va">resp</span><span class="op">)</span>, <span class="fl">404</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
-<p>You can't use <code><a href="https://httr2.r-lib.org/reference/req_perform.html">httr2::req_perform()</a></code> or <code><a href="https://rdrr.io/pkg/curl/man/curl_fetch.html">curl::curl_fetch_memory()</a></code> here, because they block R.
-The handler never runs, and the test never ends.</p>
+<p>Don't use <code><a href="https://httr2.r-lib.org/reference/req_perform.html">httr2::req_perform()</a></code> or <code><a href="https://rdrr.io/pkg/curl/man/curl_fetch.html">curl::curl_fetch_memory()</a></code> here.
+They block R, so the handler is never called and the test never ends.</p>
 <h2 id="use-another-database">Use another database</h2>
-<p>Add an argument to <code>make_app()</code> for what you replace in tests, and pass it to <code><a href="../reference/add_state.html">add_state()</a></code>:</p>
+<p>Add an argument to <code>make_app()</code> for the database, and pass it to <code><a href="../reference/add_state.html">add_state()</a></code>:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">make_app</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">db</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
@@ -217,8 +215,8 @@ The handler never runs, and the test never ends.</p>
 <span>  <span class="fu"><a href="https://testthat.r-lib.org/reference/equality-expectations.html">expect_equal</a></span><span class="op">(</span><span class="fu">httr2</span><span class="fu">::</span><span class="fu"><a href="https://httr2.r-lib.org/reference/resp_body_raw.html">resp_body_string</a></span><span class="op">(</span><span class="va">resp</span><span class="op">)</span>, <span class="st">'{"tables":[]}'</span><span class="op">)</span></span>
 <span><span class="op">}</span><span class="op">)</span></span></code></pre></div>
 <h2 id="test-in-the-browser">Test in the browser</h2>
-<p>For pages, start the app in another process with <code><a href="https://callr.r-lib.org/reference/r_bg.html">callr::r_bg()</a></code>, and open its URL with <a href="https://rstudio.github.io/chromote/"><code>chromote</code></a>.
-There you can use a client that blocks R, because the app runs in another R process.</p>
+<p>Start the app in another process with <code><a href="https://callr.r-lib.org/reference/r_bg.html">callr::r_bg()</a></code>, and open its URL with <a href="https://rstudio.github.io/chromote/"><code>chromote</code></a>.
+You can use a client that blocks R here.</p>
   <p class="next">
     Next: 
     <a href="deploy.html">Deploy an app</a>

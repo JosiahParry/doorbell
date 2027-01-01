@@ -220,7 +220,7 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Stream server-sent events</h1>
-  <p><code><a href="../reference/stream_events.html">stream_events()</a></code> sends events to one client. A browser reads them with
+  <p>Use <code><a href="../reference/stream_events.html">stream_events()</a></code> to send events to one client. Read them in a browser with
 <code style="white-space: pre;">⁠new EventSource(url)⁠</code>.
 </p>
 <h2 id="usage">Usage</h2>
@@ -230,30 +230,29 @@
 <div class="table-scroll"><table role="presentation" class="table"><tr>
 <td><code>setup</code></td>
 <td>
-<p>Function. Receives the stream.</p>
+<p>Function of the stream.</p>
 </td>
 </tr></table></div>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code>stream$send(data, event = NULL, id = NULL, retry = NULL)</code> sends an event.
+<li> <p><code>stream$send(data, event = NULL, id = NULL, retry = NULL)</code>: send an event.
 Text is sent as it is, tags as HTML, and other objects as JSON, as in
 <code><a href="as_response.html">as_response()</a></code>.
 </p>
 </li>
-<li> <p><code>stream$comment(text)</code> sends a line that clients ignore.
+<li> <p><code>stream$comment(text)</code>: send a line that clients ignore.
 </p>
 </li>
-<li> <p><code>stream$close()</code> and <code>stream$on_close(callback)</code> do the same as in
-<code><a href="stream_response.html">stream_response()</a></code>.
+<li> <p><code>stream$close()</code> and <code>stream$on_close(callback)</code>: see <code><a href="stream_response.html">stream_response()</a></code>.
 </p>
 </li>
 </ul>
 <p>Write <code>setup</code> with <code><a href="https://coro.r-lib.org/reference/async.html">coro::async()</a></code> and call <code>await(stream$send(data))</code>, as in
-<code><a href="stream_response.html">stream_response()</a></code>. It stops when the client leaves.
+<code><a href="stream_response.html">stream_response()</a></code>. It is stopped when the client leaves.
 </p>
-<p>doorbell sends a comment every 15 seconds without an event, so that proxies
-don't close the connection. When a browser reconnects, the last <code>id</code> it got is
-in <code>req$header("last-event-id")</code>.
+<p>A comment is sent after every 15 seconds without an event, so that proxies don't
+close the connection. After a browser reconnects, read the last <code>id</code> it got from
+<code>req$header("last-event-id")</code>.
 </p>
 <h2 id="value">Value</h2>
 <p>A stream, for a <code><a href="route.html">route()</a></code> handler to return.

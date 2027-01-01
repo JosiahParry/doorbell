@@ -1,7 +1,7 @@
 # Server classes
 
-[`startServer()`](startServer.md) returns a `WebServer` and [`startPipeServer()`](startServer.md) returns a
-`PipeServer`. Both inherit from `Server`.
+Create a `WebServer` with [`startServer()`](startServer.md), and a `PipeServer` with
+[`startPipeServer()`](startServer.md). Both inherit from `Server`.
 
 ## Value
 

@@ -1,10 +1,10 @@
 # predict.R
 
-Predictions from a model as a JSON API. R fits the model once, when the app starts, and checks every request before it predicts.
+Predictions from a model as a JSON API. Fit the model once, when you start the app, and check every request before you predict.
 
 ```r
-# Predictions from a model as a JSON API. R fits the model once, when the app
-# starts, and checks every request before it predicts.
+# Predictions from a model as a JSON API. Fit the model once, when you start the
+# app, and check every request before you predict.
 #
 #   Rscript -e 'source(system.file("examples/predict.R", package = "doorbell"))'
 #

@@ -1,10 +1,10 @@
 # chat.R
 
-A chat page. The browser sends messages with ordinary POST requests, and an event channel broadcasts each one to every open page.
+A chat page. Send messages with ordinary POST requests, and broadcast each one to every open page with an event channel.
 
 ```r
-# A chat page. The browser sends messages with ordinary POST requests, and an
-# event channel broadcasts each one to every open page.
+# A chat page. Send messages with ordinary POST requests, and broadcast each one
+# to every open page with an event channel.
 #
 #   Rscript -e 'source(system.file("examples/chat.R", package = "doorbell"))'
 #

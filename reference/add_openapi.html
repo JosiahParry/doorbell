@@ -220,10 +220,9 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Document an API</h1>
-  <p><code><a href="../reference/add_openapi.html">add_openapi()</a></code> serves an OpenAPI 3.1 document that describes the routes, and
-a page to read it, made with <a href="https://scalar.com">Scalar</a>. doorbell writes
-both when the server starts, so they include routes you add later and never
-call R.
+  <p>Use <code><a href="../reference/add_openapi.html">add_openapi()</a></code> to serve an OpenAPI 3.1 document of the routes, and a page to
+read it, made with <a href="https://scalar.com">Scalar</a>. Routes that you add later are
+included.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -271,7 +270,7 @@ call R.
 <tr>
 <td><code>layers</code></td>
 <td>
-<p>List of functions that run before both, such as a check that
+<p>List of functions to call before both, such as a check that
 somebody is signed in.</p>
 </td>
 </tr>
@@ -292,9 +291,9 @@ tasks". Files, WebSockets and <code><a href="route_fallback.html">route_fallback
 <p>The router.
 </p>
 <h2 id="comments">Comments</h2>
-<p>Write a comment that starts with <code style="white-space: pre;">⁠#'⁠</code> directly above a route to describe it. The
-first paragraph is the summary, and the rest is the description, in Markdown.
-Then come the tags:
+<p>Write a comment that starts with <code style="white-space: pre;">⁠#'⁠</code> directly above a route to describe it.
+Write the summary in the first paragraph, then the description, in Markdown, then
+the tags:
 </p>
 <ul>
 <li> <p><code style="white-space: pre;">⁠@param id 1L⁠</code>: a path parameter
@@ -303,15 +302,14 @@ Then come the tags:
 <li> <p><code style="white-space: pre;">⁠@query n 10L⁠</code>: a query parameter
 </p>
 </li>
-<li> <p><code style="white-space: pre;">⁠@body list(name = "Ann")⁠</code>: an example of <code>req$body</code>, which the client sends
+<li> <p><code style="white-space: pre;">⁠@body list(name = "Ann")⁠</code>: an example of <code>req$body</code>
 </p>
 </li>
 <li> <p><code style="white-space: pre;">⁠@returns mtcars⁠</code>: an example of what the handler returns. The status is 200,
 unless you write another one, as in <code style="white-space: pre;">⁠@returns 201 mtcars⁠</code>.
 </p>
 </li>
-<li> <p><code style="white-space: pre;">⁠@error 404 "No such car"⁠</code>: an error status, and an example of what the client
-gets
+<li> <p><code style="white-space: pre;">⁠@error 404 "No such car"⁠</code>: an error status, and an example of the response
 </p>
 </li>
 <li> <p><code style="white-space: pre;">⁠@tag name⁠</code>: the group to show the route in. By default, this is the path from
@@ -326,24 +324,25 @@ gets
 </p>
 </li>
 </ul>
-<p>Each value is an example in R code, which also sets the type: <code>1L</code> is an integer,
-<code>1</code> is a number, and a data frame is an array of objects. Text after <code style="white-space: pre;">⁠#⁠</code>
-describes it. doorbell doesn't check requests or responses against the comment.
+<p>Write each value as an example in R code. The type is that of the example: <code>1L</code> is
+an integer, <code>1</code> is a number, and a data frame is an array of objects. Describe the
+value after <code style="white-space: pre;">⁠#⁠</code>. Requests and responses aren't checked against the comment.
 </p>
 <p>Lists and data frames are JSON, and strings are plain text. For another content
 type, use <code style="white-space: pre;">⁠@body("text/csv")⁠</code>, <code style="white-space: pre;">⁠@returns("image/png")⁠</code> or
 <code style="white-space: pre;">⁠@error("text/html") 404⁠</code>. The example is optional there. To document several types
 for one status, write a line for each.
 </p>
-<p>doorbell reads the comments from your file when the server starts. That works for
-<code>Rscript</code>, <code><a href="https://rdrr.io/r/base/source.html">source()</a></code> and <code><a href="launch_server.html">launch_server()</a></code>. If you paste a route into the
-console, you may get a warning that doorbell ignores its comment.
+<p>The comments are read from your file when you start the server with <code>Rscript</code>,
+<code><a href="https://rdrr.io/r/base/source.html">source()</a></code> or <code><a href="launch_server.html">launch_server()</a></code>. Comments on routes that you paste into the
+console are ignored, with a warning if possible.
 </p>
 <p>In a package, write <code style="white-space: pre;">⁠#*⁠</code> instead of <code style="white-space: pre;">⁠#'⁠</code>, which 'roxygen2' reads, and add
 <code>KeepSource: yes</code> to <code>DESCRIPTION</code>.
 </p>
 <h2 id="the-page">The page</h2>
-<p>The page loads Scalar from the internet. The document doesn't.
+<p>You need an internet connection to load Scalar on the page, but not for the
+document.
 </p>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">

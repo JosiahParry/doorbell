@@ -1,8 +1,7 @@
 # Create a router
 
 Add routes with [`route()`](route.md), then start the app with [`serve()`](serve.md).
-'Rust' matches each request to a route, and calls R only for routes with a
-function handler.
+R is used only for routes with a function handler.
 
 ## Usage
 

@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Add a route</h1>
-  <p><code><a href="../reference/route.html">route_get()</a></code>, <code><a href="../reference/route.html">route_post()</a></code>, <code><a href="../reference/route.html">route_put()</a></code>, <code><a href="../reference/route.html">route_patch()</a></code> and
-<code><a href="../reference/route.html">route_delete()</a></code> call <code><a href="../reference/route.html">route()</a></code> with that method.
+  <p>Use <code><a href="../reference/route.html">route_get()</a></code>, <code><a href="../reference/route.html">route_post()</a></code>, <code><a href="../reference/route.html">route_put()</a></code>, <code><a href="../reference/route.html">route_patch()</a></code> and
+<code><a href="../reference/route.html">route_delete()</a></code> for one method, and <code><a href="../reference/route.html">route()</a></code> for any.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -273,7 +273,7 @@
 <tr>
 <td><code>layers</code></td>
 <td>
-<p>List of functions that run before <code>handler</code>.</p>
+<p>List of functions to call before <code>handler</code>.</p>
 </td>
 </tr>
 <tr>
@@ -296,9 +296,8 @@ describe it, write a comment above it.</p>
 <h2 id="paths">Paths</h2>
 <p>Write <a href="https://github.com/christopherkenny/name">name</a> for one path segment and <code style="white-space: pre;">⁠{*name}⁠</code> for the rest of the path,
 as in <code>"/users/{id}"</code> and <code>"/files/{*path}"</code>.
-For an unknown path, doorbell sends a 404 response, and for a known path with
-another method a 405. Neither calls R.
-<code>GET</code> routes also work for <code>HEAD</code> requests.
+Clients get a 404 response for an unknown path, and a 405 for a known path with
+another method. <code>GET</code> routes are also for <code>HEAD</code> requests.
 </p>
 <h2 id="handlers">Handlers</h2>
 <p>Write a handler with any of these arguments, in any order:
@@ -311,40 +310,39 @@ another method a 405. Neither calls R.
 </p>
 </li>
 </ul>
-<p><code><a href="../reference/serve.html">serve()</a></code> stops with an error for any other argument without a default.
+<p>Any other argument without a default is an error in <code><a href="serve.html">serve()</a></code>.
 </p>
 <p>To read a large upload in chunks, wrap the handler in <code><a href="stream_request.html">stream_request()</a></code>.
 </p>
-<p><code><a href="as_response.html">as_response()</a></code> converts the return value: text is sent as it is, a data frame
-or list as JSON, and 'htmltools' tags as HTML.
-Use <code><a href="response.html">response()</a></code> to set the status, the headers, or the format. A handler can also return a
-promise, a <code><a href="stream_response.html">stream_response()</a></code> or a <code><a href="stream_events.html">stream_events()</a></code>.
+<p>Return text to send it as it is, a data frame or list to send JSON, and
+'htmltools' tags to send HTML, as in <code><a href="as_response.html">as_response()</a></code>. Use <code><a href="response.html">response()</a></code> to set the
+status, the headers, or the format. You can also return a promise, a
+<code><a href="stream_response.html">stream_response()</a></code> or a <code><a href="stream_events.html">stream_events()</a></code>.
 </p>
-<p>Any other handler is a fixed response. doorbell converts it once and never
-calls R for that route.
+<p>Any other handler is a fixed response. It is converted once and sent without R.
 </p>
 <h2 id="layers">Layers</h2>
-<p><code>layers</code> run before the handler, in order, with the same arguments. Use them for
-a check on several routes, such as whether somebody is signed in.
+<p>Use <code>layers</code> to check requests before the handler, such as whether somebody is
+signed in. They are called in order, with the same arguments.
 </p>
 <p>Return <code>NULL</code> from a layer to continue. Return a <code><a href="response.html">response()</a></code>, or call
 <code><a href="abort_request.html">abort_request()</a></code>, to send that and skip the rest. Any other value is an error.
-A layer can also return a promise.
+You can also return a promise.
 </p>
 <p>To store a value for the next layers and the handler, write
-<code>req$user &lt;- find_user(req)</code>, and end the layer with <code>NULL</code>, because an
-assignment in R returns its value.
+<code>req$user &lt;- find_user(req)</code>, and end the layer with <code>NULL</code>, because the value of
+an assignment in R is the assigned object.
 </p>
 <p>To use a layer for every route below a line, see <code><a href="add_layer.html">add_layer()</a></code>.
 </p>
 <h2 id="caching">Caching</h2>
 <p>Set <code>cache</code> to store successful <code>GET</code> responses in memory for that many seconds,
-one per path, query string and <code>Accept</code> header. For many requests at once, R
-runs the handler once.
+one per path, query string and <code>Accept</code> header. For many requests at once, the
+handler is called once.
 </p>
-<p>doorbell doesn't cache a response with a cookie, a <code>Vary</code> header for anything
-but <code>Accept</code>, or a <code>Cache-Control</code> of <code>no-store</code>, <code>no-cache</code> or <code>private</code>.
-Requests with an <code>Authorization</code> header skip the cache. Don't cache a handler if
+<p>A response isn't cached if it has a cookie, a <code>Vary</code> header for anything but
+<code>Accept</code>, or a <code>Cache-Control</code> of <code>no-store</code>, <code>no-cache</code> or <code>private</code>. The cache
+isn't used for requests with an <code>Authorization</code> header. Don't cache a handler if
 you read cookies in it.
 </p>
 <h2 id="examples">Examples</h2>

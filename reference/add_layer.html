@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Run a function before every route below | doorbell</title>
+<title>Call a function before every route below | doorbell</title>
 <link rel="alternate" type="text/markdown" href="add_layer.md">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../basecoat.css">
@@ -219,9 +219,9 @@
       </li>
     </ul>
   </nav>
-  <main class="site-main"><h1>Run a function before every route below</h1>
-  <p><code><a href="../reference/add_layer.html">add_layer()</a></code> runs <code>layer</code> before the handler of each route that you add after
-it. Routes above it stay as they are.
+  <main class="site-main"><h1>Call a function before every route below</h1>
+  <p>Use <code><a href="../reference/add_layer.html">add_layer()</a></code> to call <code>layer</code> before the handler of each route that you add
+after it. Routes above it aren't affected.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -242,16 +242,16 @@ it. Routes above it stay as they are.
 </tr>
 </table></div>
 <h2 id="details">Details</h2>
-<p>Layers run from top to bottom. The <code>layers</code> of a single <code><a href="route.html">route()</a></code> run after them.
+<p>Layers are called from top to bottom, and then the <code>layers</code> of a single <code><a href="route.html">route()</a></code>.
 </p>
 <p>A layer also applies to what you add below it with <code><a href="nest_router.html">nest_router()</a></code>,
 <code><a href="route_websocket.html">route_websocket()</a></code>, <code><a href="route_fallback.html">route_fallback()</a></code>, <code><a href="add_openapi.html">add_openapi()</a></code>, <code><a href="add_mcp.html">add_mcp()</a></code> and
-<code><a href="add_oidc.html">add_oidc()</a></code>. So write <code><a href="../reference/add_oidc.html">add_oidc()</a></code> above a layer that sends visitors to the
-sign-in page. A layer you add to a nested router stays in that router.
+<code><a href="add_oidc.html">add_oidc()</a></code>. So write <code><a href="../reference/add_oidc.html">add_oidc()</a></code> above a layer that redirects visitors to the
+sign-in page. A layer that you add to a nested router applies only to that router.
 </p>
-<p>doorbell sends files and cached responses without calling R, so a layer can't
-protect them. Write <code><a href="route_static.html">route_static()</a></code> and routes with a <code>cache</code> above
-<code><a href="../reference/add_layer.html">add_layer()</a></code>. Below it, they are an error.
+<p>You can't protect files and cached responses with a layer, because they are sent
+without R. Write <code><a href="route_static.html">route_static()</a></code> and routes with a <code>cache</code> above <code><a href="../reference/add_layer.html">add_layer()</a></code>.
+Below it, they are an error.
 </p>
 <h2 id="value">Value</h2>
 <p>The router. The layer applies to what you add next.

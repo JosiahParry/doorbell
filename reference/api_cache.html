@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Answer 'plumber2' routes from 'Rust' | doorbell</title>
+<title>Send 'plumber2' responses without R | doorbell</title>
 <link rel="alternate" type="text/markdown" href="api_cache.md">
 <link rel="icon" href="../favicon.svg">
 <link rel="stylesheet" href="../basecoat.css">
@@ -219,8 +219,8 @@
       </li>
     </ul>
   </nav>
-  <main class="site-main"><h1>Answer 'plumber2' routes from 'Rust'</h1>
-  <p>With these, 'Rust' can send a response without running 'plumber2'. Call
+  <main class="site-main"><h1>Send 'plumber2' responses without R</h1>
+  <p>Use these to send a response without running 'plumber2'. Call
 <code><a href="mask_fiery.html">mask_plumber2()</a></code> first, and add them before you start the API.
 </p>
 <h2 id="usage">Usage</h2>
@@ -271,15 +271,15 @@
 </table></div>
 <h2 id="details">Details</h2>
 <ul>
-<li> <p><code><a href="../reference/api_cache.html">api_cache()</a></code> caches successful <code>GET</code> responses in memory, with the rules
-in <code><a href="route.html">route()</a></code>. In an annotated file, <code style="white-space: pre;">⁠#* @cache 60⁠</code> does the same for the
-route below it.
+<li> <p><code><a href="../reference/api_cache.html">api_cache()</a></code>: cache successful <code>GET</code> responses in memory, with the rules
+in <code><a href="route.html">route()</a></code>. In an annotated file, write <code style="white-space: pre;">⁠#* @cache 60⁠</code> above the route
+instead.
 </p>
 </li>
-<li> <p><code><a href="../reference/api_cache.html">api_respond()</a></code> always sends the same response.
+<li> <p><code><a href="../reference/api_cache.html">api_respond()</a></code>: always send the same response.
 </p>
 </li>
-<li> <p><code><a href="../reference/api_cache.html">api_channel()</a></code> subscribes clients to an <code><a href="event_channel.html">event_channel()</a></code>.
+<li> <p><code><a href="../reference/api_cache.html">api_channel()</a></code>: subscribe clients to an <code><a href="event_channel.html">event_channel()</a></code>.
 </p>
 </li>
 </ul>

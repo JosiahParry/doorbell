@@ -220,8 +220,8 @@
     </ul>
   </nav>
   <main class="site-main"><h1>Start an 'httpuv' app</h1>
-  <p><code><a href="../reference/startServer.html">startServer()</a></code> and <code><a href="../reference/startServer.html">startPipeServer()</a></code> replace the 'httpuv' functions with
-the same names. For a new app, use <code><a href="router.html">router()</a></code> and <code><a href="serve.html">serve()</a></code>.
+  <p>Use <code><a href="../reference/startServer.html">startServer()</a></code> and <code><a href="../reference/startServer.html">startPipeServer()</a></code> in place of the 'httpuv' functions
+with the same names. For a new app, use <code><a href="router.html">router()</a></code> and <code><a href="serve.html">serve()</a></code>.
 </p>
 <h2 id="usage">Usage</h2>
 <pre class="downlit sourceCode r">
@@ -253,7 +253,7 @@ the same names. For a new app, use <code><a href="router.html">router()</a></cod
 <tr>
 <td><code>quiet</code></td>
 <td>
-<p>Not used. doorbell always reports a failure as an error.</p>
+<p>Not used. A failure is always an error.</p>
 </td>
 </tr>
 <tr>
@@ -266,8 +266,8 @@ named pipe, such as <code>"\\\\.\\pipe\\myapp"</code>.</p>
 <tr>
 <td><code>mask</code></td>
 <td>
-<p>Integer. The umask for creating the socket, or <code>NULL</code>. Windows
-ignores it.</p>
+<p>Integer. The umask for creating the socket, or <code>NULL</code>. Ignored on
+Windows.</p>
 </td>
 </tr>
 </table></div>
@@ -275,19 +275,19 @@ ignores it.</p>
 <p><code>app</code> is a list or environment with any of these elements:
 </p>
 <ul>
-<li> <p><code>call(req)</code> returns <code>list(status, headers, body)</code>, or a promise of one.
-<code>body</code> is a string, a raw vector, <code>NULL</code>, or <code>list(file = path)</code>. Add
+<li> <p><code>call(req)</code>: a function. Return <code>list(status, headers, body)</code>, or a promise of
+one. <code>body</code> is a string, a raw vector, <code>NULL</code>, or <code>list(file = path)</code>. Add
 <code>owned = TRUE</code> to delete the file after sending it.
 </p>
 </li>
-<li> <p><code>onHeaders(req)</code> runs before the body of the request arrives. It returns
-<code>NULL</code> to call <code>call</code>, or a response.
+<li> <p><code>onHeaders(req)</code>: a function to call before the body of the request is read.
+Return <code>NULL</code> to go on to <code>call</code>, or a response.
 </p>
 </li>
-<li> <p><code>onWSOpen(ws)</code> receives a <a href="WebSocket.html">WebSocket</a>.
+<li> <p><code>onWSOpen(ws)</code>: a function of a <a href="WebSocket.html">WebSocket</a>.
 </p>
 </li>
-<li> <p><code>staticPaths</code> and <code>staticPathOptions</code> (see <code><a href="staticPath.html">staticPath()</a></code>).
+<li> <p><code>staticPaths</code> and <code>staticPathOptions</code>: see <code><a href="staticPath.html">staticPath()</a></code>.
 </p>
 </li>
 </ul>

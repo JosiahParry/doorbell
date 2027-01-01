@@ -1,15 +1,14 @@
 # htmx.R
 
-Search as you type and change one row, without writing JavaScript. htmx sends the requests, and you send back the piece of HTML that changes.
+Search as you type and change one row, without writing JavaScript. Send back only the piece of HTML that changes.
 
 ```r
-# Search as you type and change one row, without writing JavaScript. htmx sends
-# the requests, and you send back the piece of HTML that changes.
+# Search as you type and change one row, without writing JavaScript. Send back
+# only the piece of HTML that changes.
 #
 #   Rscript -e 'source(system.file("examples/htmx.R", package = "doorbell"))'
 #
-# Open http://127.0.0.1:8080. The page loads htmx from a CDN, and the browser
-# checks its hash.
+# Open http://127.0.0.1:8080. You need an internet connection to load htmx.
 #
 # The packages: pak::pak("ricochet-rs/basecoat").
 

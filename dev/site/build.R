@@ -34,7 +34,40 @@ pandoc <- function(text, from, to) {
   paste(html, collapse = "\n")
 }
 
-to_html <- function(md) pandoc(md, "gfm", "html")
+to_html <- function(md) pandoc(md, "gfm+fenced_divs", "html")
+
+# Run the R chunks of an article, and put their output under them.
+run_article <- function(md) {
+  if (!"package:doorbell" %in% search()) {
+    if (requireNamespace("doorbell", quietly = TRUE)) {
+      library(doorbell)
+    } else {
+      pkgload::load_all(quiet = TRUE)
+    }
+  }
+  # Promises print after their chunk ends, so a hidden chunk waits for them.
+  wait <- c(
+    "",
+    "```{r, echo=FALSE}",
+    "for (i in 1:50) if (!later::loop_empty()) later::run_now(0.1)",
+    "```"
+  )
+  lines <- strsplit(md, "\n")[[1]]
+  fences <- grep("^```", lines)
+  ends <- fences[c(FALSE, TRUE)]
+  ends <- ends[startsWith(lines[fences[c(TRUE, FALSE)]], "```{r")]
+  lines[ends] <- paste(c("```", wait), collapse = "\n")
+  litedown::reactor(comment = "#> ", print = NA)
+  md <- litedown::fuse(
+    text = lines,
+    output = "markdown",
+    envir = new.env(parent = globalenv()),
+    quiet = TRUE
+  )
+  # pandoc reads "```r", not "``` {.r}".
+  md <- paste(md, collapse = "\n")
+  gsub("(^|\n)``` \\{\\.([a-z]+)[^}\n]*\\}", "\\1```\\2", md)
+}
 
 # Pages ------------------------------------------------------------------------
 
@@ -86,6 +119,23 @@ write_page <- function(path, title, body, md, section = "", groups = list()) {
   )
   main <- xml2::read_html(as.character(tags$main(class = "site-main", body)))
   main <- xml2::xml_find_first(main, "//main")
+
+  # A Quarto callout. Its heading is a title, not a section of the page.
+  for (callout in xml2::xml_find_all(
+    main,
+    ".//*[starts-with(@class, 'callout-')]"
+  )) {
+    type <- sub("^callout-([a-z]+).*", "\\1", xml2::xml_attr(callout, "class"))
+    xml2::xml_set_name(callout, "div")
+    xml2::xml_set_attr(callout, "class", paste0("callout callout-", type))
+    heading <- xml2::xml_find_first(callout, "./h1 | ./h2 | ./h3 | ./h4")
+    if (inherits(heading, "xml_missing")) {
+      label <- paste0(toupper(substr(type, 1, 1)), substring(type, 2))
+      heading <- xml2::xml_add_child(callout, "p", label, .where = 0)
+    }
+    xml2::xml_set_name(heading, "p")
+    xml2::xml_set_attr(heading, "class", "callout-title")
+  }
 
   # Code written by pandoc is in a <div> with a link on every line.
   xml2::xml_remove(xml2::xml_find_all(main, ".//pre//a[@aria-hidden]"))
@@ -357,14 +407,15 @@ articles <- lapply(config$articles, function(group) {
   list(
     title = group$title,
     items = lapply(group$contents, function(name) {
-      text <- read_text(file.path("vignettes", paste0(name, ".Rmd")))
+      files <- file.path("vignettes", paste0(name, c(".qmd", ".Rmd")))
+      text <- read_text(files[file.exists(files)][[1]])
       parts <- regmatches(text, regexec("^---\n(.*?)\n---\n(.*)$", text))[[1]]
       about <- yaml::yaml.load(parts[[2]])
       list(
         href = paste0(basename(name), ".html"),
         title = about$title,
         desc = about$description,
-        md = parts[[3]]
+        md = run_article(parts[[3]])
       )
     })
   )
@@ -514,7 +565,7 @@ hero <- tags$div(
     tags$p(
       tags$a(
         class = "btn",
-        href = "articles/get-started.html",
+        href = "articles/handlers.html",
         "Get started"
       ),
       tags$a(

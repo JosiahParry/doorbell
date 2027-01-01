@@ -20,13 +20,36 @@ This router defines:
 - `/ping`: a health status endpoint 
 - `/penguins`: fixed JSON response
 - `/`: a basic HTML landing page
-s
+
 ```{r}
-router() |>
+app <- router() |>
   route_get("/ping", list(status = 200L)) |>
   route_get("/penguins", penguins) |>
   route_get("/", htmltools::h1("Hello, world!")) |>
-  serve()
+  serve(block = FALSE)
+```
+
+
+With the app running in the background and using fixed responses we can actually call this API directly.
+```{r}
+# health check
+httr2::request("localhost:8080/ping") |>
+  httr2::req_perform() |>
+  httr2::resp_body_json()
+
+# get the penguins dataset
+httr2::request("localhost:8080/penguins") |>
+  httr2::req_perform() |>
+  httr2::resp_body_json(simplifyVector = TRUE) |>
+  head()
+
+# read the html
+httr2::request("localhost:8080") |>
+  httr2::req_perform() |>
+  httr2::resp_body_html()
+
+# stop the server
+app$stop()
 ```
 
 All of these routes are served without ever touching R so we can get a huge performance boost by leaving R free to do computation on the routes that need it.
@@ -58,6 +81,42 @@ Support types are:
 
 Note that `{*path}` cannot be typed.
 
+```{r}
+app <- router() |>
+  route_get("/penguins/{island}", \(req) {
+    subset(penguins, island == req$params$island)
+  }) |>
+  route_get("/return-path/{*path}", \(req) {
+    req$params$path
+  }) |>
+  serve(block = FALSE)
+```
+
+:::{.callout-note}
+These routes need R to create the response, so `req_perform()` would hang: R can't wait for a response and create it at the same time.
+Use `req_perform_promise()` to call them from the same session.
+:::
+
+```{r}
+# penguins from one island
+httr2::request("localhost:8080/penguins/Torgersen") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_json(resp, simplifyVector = TRUE) |>
+      head() |>
+      print()
+  })
+
+# the rest of the path
+httr2::request("localhost:8080/return-path/files/2026/a.txt") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) print(httr2::resp_body_string(resp)))
+```
+
+```{r}
+# stop the server after the responses arrive
+app$stop()
+```
 
 ## Query parameters
 
@@ -69,15 +128,30 @@ Query parameters are available via `req$query`
 For example we can return a specified species from the `penguins` dataset
 
 ```{r}
-router() |>
+app <- router() |>
   route_get("/penguins", \(req) {
     subset(penguins, species == req$query$species)
   }) |>
-  serve()
+  serve(block = FALSE)
 ```
 
 ```shell
 curl http://127.0.0.1:8080/penguins?species=Adelie | jq
+```
+
+```{r}
+httr2::request("http://localhost:8080/penguins") |>
+  httr2::req_url_query(species = "Adelie") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_json(resp, simplifyVector = TRUE) |>
+      head() |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
 ```
 
 
@@ -101,15 +175,25 @@ greet_person <- function(req) {
   sprintf("Hello, %s!", req$body$name)
 }
 
-router() |>
+app <- router() |>
   route_post("/greet", greet_person) |>
-  serve()
+  serve(block = FALSE)
 ```
 
 ```shell
 curl localhost:8080/greet -H 'content-type: application/json' -d '{"name":"Josiah"}'
 ```
 
-## Async handlers
+```{r}
+httr2::request("localhost:8080/greet") |>
+  httr2::req_body_json(list(name = "Josiah")) |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) print(httr2::resp_body_string(resp)))
+```
+
+```{r}
+app$stop()
+```
+
 
 ## Responses

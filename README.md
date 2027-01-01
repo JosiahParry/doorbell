@@ -158,7 +158,7 @@ server <- router() |>
 sightings$publish(list(species = "Gentoo", body_mass = 5000))
 ```
 
-Use [streams](https://josiahparry.github.io/doorbell/articles/streams.html) for one client, and [WebSockets](https://josiahparry.github.io/doorbell/articles/websockets.html) for messages in both directions.
+Use streams for one client, and WebSockets for messages in both directions.
 
 ## Protect routes
 
@@ -177,7 +177,7 @@ router() |>
   route_get("/penguins", \() penguins)
 ```
 
-To sign people in, use [sessions or OpenID Connect](https://josiahparry.github.io/doorbell/articles/sessions.html).
+To sign people in, use sessions or OpenID Connect.
 
 ## Document routes and offer them to AI models
 

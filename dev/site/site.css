@@ -114,6 +114,19 @@ body { margin: 0; }
 .site-main .table :is(th, td) { padding: 0.5rem 0.75rem 0.5rem 0; white-space: normal; vertical-align: top; }
 .site-main .table td p:last-child { margin: 0; }
 
+.callout {
+  --callout: var(--label-1);
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--callout);
+  background: color-mix(in oklab, var(--callout) 8%, transparent);
+}
+.callout-tip { --callout: var(--label-2); }
+.callout-warning, .callout-caution { --callout: var(--label-3); }
+.callout-important, .callout-danger { --callout: var(--label-4); }
+.site-main .callout-title { margin: 0 0 0.25rem; color: var(--callout); font-weight: 600; }
+.site-main .callout > :last-child { margin-bottom: 0; }
+
 /* ---- code ---- */
 
 .site-main code { font-family: var(--font-mono); font-size: 0.875em; }

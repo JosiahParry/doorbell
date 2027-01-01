@@ -208,6 +208,33 @@ test_that("a range request gets the whole file unless doorbell can answer it", {
   }
 })
 
+test_that("route_static() says how long to keep a file", {
+  dir <- withr::local_tempdir()
+  cat("a", file = file.path(dir, "a.txt"))
+  s <- local_app(
+    router() |>
+      route_static("/default", dir) |>
+      route_static("/long", dir, max_age = 1e8) |>
+      route_static("/zero", dir, max_age = 0) |>
+      route_static("/none", dir, max_age = NULL) |>
+      route_static("/other", dir, headers = c("X-A" = "b"), max_age = 60) |>
+      route_static("/own", dir, headers = list("cache-control" = "no-cache"))
+  )
+  kept <- \(path) ask(s, paste0(path, "/a.txt"))$headers[["cache-control"]]
+  expect_identical(kept("/default"), "public, max-age=86400")
+  expect_identical(kept("/long"), "public, max-age=100000000")
+  expect_identical(kept("/zero"), "public, max-age=0")
+  expect_null(kept("/none"))
+  expect_identical(kept("/other"), "public, max-age=60")
+  expect_identical(ask(s, "/other/a.txt")$headers[["x-a"]], "b")
+  expect_identical(kept("/own"), "no-cache")
+
+  expect_snapshot(error = TRUE, {
+    route_static(router(), "/", ".", max_age = -1)
+    route_static(router(), "/", ".", max_age = "1 day")
+  })
+})
+
 test_that("If-None-Match counts more than If-Modified-Since", {
   dir <- withr::local_tempdir()
   cat("a", file = file.path(dir, "a.txt"))

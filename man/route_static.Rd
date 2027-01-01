@@ -4,7 +4,7 @@
 \alias{route_static}
 \title{Serve a directory of files}
 \usage{
-route_static(router, path, dir, ...)
+route_static(router, path, dir, ..., max_age = 86400)
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -14,6 +14,9 @@ route_static(router, path, dir, ...)
 \item{dir}{String. The directory.}
 
 \item{...}{Options for \code{\link[=staticPath]{staticPath()}}, such as \code{headers}.}
+
+\item{max_age}{Number. How long browsers can keep a file, in seconds. Use \code{NULL}
+to let the browser choose. A \code{Cache-Control} in \code{headers} is used instead.}
 }
 \value{
 The router, with the directory added.
@@ -26,10 +29,13 @@ file for a path, your other routes are used.
 Every file in \code{dir} is public, including hidden files such as \code{.Renviron} and the
 targets of symbolic links. Use a directory that contains only public files.
 
-By default, people can get an old copy of a file for a while. To check for a new
-version each time, use \code{headers = list("Cache-Control" = "no-cache")}.
+By default, browsers keep a file for a day, so people can get an old copy after
+you change it. To check for a new version each time, use \code{max_age = 0}.
 }
 \examples{
 site <- system.file("example-static-site", package = "doorbell")
 router() |> route_static("/", site)
+
+# Keep files for an hour
+router() |> route_static("/", site, max_age = 3600)
 }

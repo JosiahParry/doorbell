@@ -367,22 +367,33 @@ route_websocket <- function(
 #' Every file in `dir` is public, including hidden files such as `.Renviron` and the
 #' targets of symbolic links. Use a directory that contains only public files.
 #'
-#' By default, people can get an old copy of a file for a while. To check for a new
-#' version each time, use `headers = list("Cache-Control" = "no-cache")`.
+#' By default, browsers keep a file for a day, so people can get an old copy after
+#' you change it. To check for a new version each time, use `max_age = 0`.
 #'
 #' @inheritParams route
 #' @param path String. The path where the files start, such as `"/assets"`.
 #' @param dir String. The directory.
 #' @param ... Options for [staticPath()], such as `headers`.
+#' @param max_age Number. How long browsers can keep a file, in seconds. Use `NULL`
+#'   to let the browser choose. A `Cache-Control` in `headers` is used instead.
 #' @return The router, with the directory added.
 #' @examples
 #' site <- system.file("example-static-site", package = "doorbell")
 #' router() |> route_static("/", site)
+#'
+#' # Keep files for an hour
+#' router() |> route_static("/", site, max_age = 3600)
 #' @export
-route_static <- function(router, path, dir, ...) {
+route_static <- function(router, path, dir, ..., max_age = 86400) {
   check_router(router)
   check_path(path)
   check_string(dir)
+  check_number_whole(
+    max_age,
+    min = 0,
+    allow_infinite = FALSE,
+    allow_null = TRUE
+  )
   if (!file.exists(dir)) {
     cli::cli_abort(c(
       "Can't find directory {.path {dir}}.",
@@ -399,6 +410,13 @@ route_static <- function(router, path, dir, ...) {
   options <- list(...)
   if (is.null(options$fallthrough)) {
     options$fallthrough <- TRUE
+  }
+  is_set <- "cache-control" %in% tolower(names(options$headers))
+  if (!is.null(max_age) && !is_set) {
+    options$headers <- c(
+      as.list(options$headers),
+      list("Cache-Control" = sprintf("public, max-age=%.0f", max_age))
+    )
   }
   router$static[[path]] <- inject(staticPath(dir, !!!options))
   router

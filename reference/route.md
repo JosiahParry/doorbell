@@ -13,18 +13,55 @@ route(
   handler,
   layers = list(),
   cache = NULL,
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 )
 
-route_get(router, path, handler, layers = list(), cache = NULL, docs = TRUE)
+route_get(
+  router,
+  path,
+  handler,
+  layers = list(),
+  cache = NULL,
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_post(router, path, handler, layers = list(), docs = TRUE)
+route_post(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_put(router, path, handler, layers = list(), docs = TRUE)
+route_put(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_patch(router, path, handler, layers = list(), docs = TRUE)
+route_patch(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_delete(router, path, handler, layers = list(), docs = TRUE)
+route_delete(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 ```
 
 ## Arguments
@@ -39,6 +76,8 @@ route_delete(router, path, handler, layers = list(), docs = TRUE)
 | `cache` | Number. Seconds to cache responses, or `NULL`. |
 | `docs` | Bool. Show the route in the documentation from [`add_openapi()`](add_openapi.md)? To
 describe it, write a comment above it. |
+| `content_type` | String. The `Content-Type` of the values you return, unless you
+return a [`response()`](response.md). |
 
 ## Value
 
@@ -114,7 +153,8 @@ app <- router() |>
   route_get("/users/{id}", \(req) list(id = req$params$id)) |>
   route_get("/search", \(req) paste("Results for", req$query$q)) |>
   route_post("/users", \(req) response(req$body, status = 201L)) |>
-  route_get("/cars", \() mtcars, cache = 60)
+  route_get("/cars", \() mtcars, cache = 60) |>
+  route_get("/page", \() "<h1>Hello</h1>", content_type = "text/html")
 app
 
 check_token <- function(req) {

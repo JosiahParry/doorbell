@@ -232,18 +232,55 @@
 <span>  <span class="va">handler</span>,</span>
 <span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  cache <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  docs <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  content_type <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, cache <span class="op">=</span> <span class="cn">NULL</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span></span>
+<span>  <span class="va">router</span>,</span>
+<span>  <span class="va">path</span>,</span>
+<span>  <span class="va">handler</span>,</span>
+<span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  cache <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  content_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span></span>
+<span>  <span class="va">router</span>,</span>
+<span>  <span class="va">path</span>,</span>
+<span>  <span class="va">handler</span>,</span>
+<span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  content_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_put</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_put</a></span><span class="op">(</span></span>
+<span>  <span class="va">router</span>,</span>
+<span>  <span class="va">path</span>,</span>
+<span>  <span class="va">handler</span>,</span>
+<span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  content_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_patch</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/route.html">route_patch</a></span><span class="op">(</span></span>
+<span>  <span class="va">router</span>,</span>
+<span>  <span class="va">path</span>,</span>
+<span>  <span class="va">handler</span>,</span>
+<span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  content_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span><span class="va">router</span>, <span class="va">path</span>, <span class="va">handler</span>, layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>, docs <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre>
+<span><span class="fu"><a href="../reference/route.html">route_delete</a></span><span class="op">(</span></span>
+<span>  <span class="va">router</span>,</span>
+<span>  <span class="va">path</span>,</span>
+<span>  <span class="va">handler</span>,</span>
+<span>  layers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span><span class="op">)</span>,</span>
+<span>  docs <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  content_type <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre>
 <h2 id="arguments">Arguments</h2>
 <div class="table-scroll"><table role="presentation" class="table">
 <tr>
@@ -287,6 +324,13 @@
 <td>
 <p>Bool. Show the route in the documentation from <code><a href="add_openapi.html">add_openapi()</a></code>? To
 describe it, write a comment above it.</p>
+</td>
+</tr>
+<tr>
+<td><code>content_type</code></td>
+<td>
+<p>String. The <code>Content-Type</code> of the values you return, unless you
+return a <code><a href="response.html">response()</a></code>.</p>
 </td>
 </tr>
 </table></div>
@@ -367,7 +411,8 @@ you read cookies in it.
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/users/{id}"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html">list</a></span><span class="op">(</span>id <span class="op">=</span> <span class="va">req</span><span class="op">$</span><span class="va">params</span><span class="op">$</span><span class="va">id</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/search"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html">paste</a></span><span class="op">(</span><span class="st">"Results for"</span>, <span class="va">req</span><span class="op">$</span><span class="va">query</span><span class="op">$</span><span class="va">q</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="../reference/route.html">route_post</a></span><span class="op">(</span><span class="st">"/users"</span>, \<span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="fu"><a href="../reference/response.html">response</a></span><span class="op">(</span><span class="va">req</span><span class="op">$</span><span class="va">body</span>, status <span class="op">=</span> <span class="fl">201L</span><span class="op">)</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">mtcars</span>, cache <span class="op">=</span> <span class="fl">60</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/cars"</span>, \<span class="op">(</span><span class="op">)</span> <span class="va">mtcars</span>, cache <span class="op">=</span> <span class="fl">60</span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="../reference/route.html">route_get</a></span><span class="op">(</span><span class="st">"/page"</span>, \<span class="op">(</span><span class="op">)</span> <span class="st">"&lt;h1&gt;Hello&lt;/h1&gt;"</span>, content_type <span class="op">=</span> <span class="st">"text/html"</span><span class="op">)</span></span>
 <span><span class="va">app</span></span>
 <span></span>
 <span><span class="va">check_token</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">req</span><span class="op">)</span> <span class="op">{</span></span>

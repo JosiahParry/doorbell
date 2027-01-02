@@ -1,0 +1,41 @@
+---
+title: Requests in depth
+description: Low-level request handling
+---
+
+
+Each `route()` [handler](handlers.html) or [layer](../reference/add_layer.html) can optionally have the `req` argument.
+This argument is an [**environment**](https://adv-r.hadley.nz/environments.html) with methods and named elements.
+The `req` environment provides access to each part of the incoming request.
+
+## Named Elements
+
+- `req$params`: path parameters as a named list
+- `req$query`: query elements as a named list
+- `req$body`: [deserialized](responses.html) body from either JSON, form bodies, raw streams, or plain text
+- `req$session`: any session data associated with the user from `set_session()`
+
+See the sessions article for how to set session data. 
+
+## Methods
+
+For everything else, methods are provided.
+They fetch the requested data on demand to prevent storing too much in memory or wasting compute that isn't needed.
+
+
+:::{.callout-note}
+The word "method" is used loosely here.
+These mimic [R6](https://r6.r-lib.org) methods as they are functions stored in the environment that can be called from itself.
+They **are not** formal S3/S4/S7 methods.
+:::
+
+- `req$method()`: the HTTP method—e.g. `GET`, `POST`, `HEAD`, `PUT`, etc.
+- `req$path()`: the path of the request without URL decoding
+- `req$headers()`: fetch every header as a named list
+- `req$header(name)`: a single header by its name
+- `req$cookies()`: all cookies as a named list
+- `req$query_string()`: the query string with its ⁠`?` otherwis ean empty string""
+- `req$body_raw()`: the body, as a raw vector
+- `req$body_length()`: the size of the body in bytes
+- `req$elapsed()`: seconds since the request arrived
+- `req$remote_addr()`, `req$remote_port()`: the client's address

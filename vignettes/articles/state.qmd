@@ -1,0 +1,251 @@
+---
+title: Keeping state
+description: Share data and connections between your handlers
+---
+
+You may need to store "state" for an entire router that can be utilized for each and every request.
+Most commonly you'll need eithe  a [**database**](https://dbi.r-dbi.org), [session-storage](../reference/add_sessions.html), or perhaps things like encryption keys.
+
+Doorbell provides an optional `state` argument on all [handlers](handlers.html) and [layers](../reference/add_layer.html) that can be used at all levels of requests.
+
+
+## Creating statefulness
+
+Addign state is rather simple.
+First, you must create the R object that you want to have available to all of your routers.
+Then, use named arguments to `add_state()` on your `router()`.
+Following, all handlers and layers can use that state in their computation.
+
+
+### Storing usernames and passwords
+
+For example, you may want to build a super thin and integrated registration and signup page for your tool and store their passwords in a database. 
+
+To do this, we will create a [database](https://rsqlite.r-dbi.org) with a table that contains: 
+
+- `username`: the registered username
+- `email`: the registered email
+- `password`: the [**hash**](https://docs.ropensci.org/sodium/reference/password.html) of the password
+
+:::{.callout-warning}
+[Never store the password in plain text](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
+Instead, we store an ecrypted hash so that if the database is ever breached, they also need the key to get the passwords out.
+:::
+
+
+```{r}
+encryption_key <- Sys.getenv("ENCRYPTION_HASH", "super-secret-default")
+
+con <- DBI::dbConnect(RSQLite::SQLite(), ":memory:")
+
+# prototype for the databse table
+ptype <- data.frame(
+  username = character(),
+  email = character(),
+  password = character()
+)
+
+DBI::dbCreateTable(con, "users", ptype)
+```
+
+### Create the router
+
+Now we can create a simple router that holds state for: 
+
+- the [database connection](https://dbi.r-dbi.org/reference/dbConnect.html) and
+- encryption key.
+
+It will have two routes: 
+
+- `/register` where a new users can sign up
+- `/login` users "sign in" with username and password 
+
+
+```{r}
+router <- router() |>
+  add_state(db = con, salt = encryption_key)
+```
+
+
+Here we've added the state to the router and saved it to a new variable.
+But we still lack any handlers that can _use_ the state.
+
+## Using state from handlers
+
+Using state from a handler is quite straight forward.
+The `state` argument is a named list based on the state provided to the router.
+To access the database connection we can wrie `state$db` and `state$salt` for the encryption key.
+
+```{r}
+app <- router |>
+  route_post("/register", \(req, state) {
+    user <- req$body
+
+    # check that username and email aren't taken
+    taken <- DBI::dbGetQuery(
+      state$db,
+      "SELECT username FROM users WHERE username = ? OR email = ?",
+      params = list(user$username, user$email)
+    )
+
+    if (nrow(taken) > 0) {
+      abort_request(409L, list(error = "Username or email is already taken"))
+    }
+
+    # combine the password with our key, then hash it
+    keyed <- openssl::sha256(user$password, key = state$salt)
+    user$password <- sodium::password_store(keyed)
+
+    # write the new user to the database
+    DBI::dbAppendTable(
+      state$db,
+      "users",
+      as.data.frame(user[c("username", "email", "password")])
+    )
+
+    response(list(username = user$username), status = 201L)
+  }) |>
+  route_post("/login", \(req, state) {
+    user <- DBI::dbGetQuery(
+      state$db,
+      "SELECT username, password FROM users WHERE username = ?",
+      params = list(req$body$username)
+    )
+
+    # check the password against the stored hash
+    keyed <- openssl::sha256(req$body$password, key = state$salt)
+
+    if (nrow(user) == 0 || !sodium::password_verify(user$password, keyed)) {
+      abort_request(401L, list(error = "Wrong username or password"))
+    }
+
+    list(username = user$username)
+  }) |>
+  serve(block = FALSE)
+```
+
+First, register a new user.
+
+```{r}
+httr2::request("localhost:8080/register") |>
+  httr2::req_body_json(list(
+    username = "josiah",
+    email = "josiah@example.com",
+    password = "correct-password"
+  )) |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+The database has the hash of the password.
+
+```{r}
+DBI::dbReadTable(con, "users")
+```
+
+Now the user can log in.
+
+```{r}
+httr2::request("localhost:8080/login") |>
+  httr2::req_body_json(list(
+    username = "josiah",
+    password = "correct-password"
+  )) |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+With the wrong password, the response is an error.
+[httr2](https://httr2.r-lib.org) turns error responses into R errors, so we use [`req_error()`](https://httr2.r-lib.org/reference/req_error.html) to read the body instead.
+
+```{r}
+httr2::request("localhost:8080/login") |>
+  httr2::req_body_json(list(
+    username = "josiah",
+    password = "wrong-password"
+  )) |>
+  httr2::req_error(is_error = \(resp) FALSE) |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+DBI::dbDisconnect(con)
+```
+
+
+## Alternative state storage approaches
+
+It is possible to use a [`storr`](https://richfitz.github.io/storr/) as a storage backend for your state.
+This may include a database, in memory store, or some altnenative.
+However `storr` hasn't seen development for 2 years so it may be somewhat out of date.
+
+```{r}
+store <- storr::storr_environment()
+store$set("theme", "dark")
+
+router() |>
+  add_state(store = store) |>
+  route_get("/settings/{key}", \(req, state) {
+    state$store$get(req$params$key)
+  })
+```
+
+
+Often [`redis`](https://redis.io) is used to store state as well.
+For this I recommend [`RcppRedis`](https://github.com/eddelbuettel/rcppredis).
+
+```{r}
+#| eval: false
+router() |>
+  add_state(redis = new(RcppRedis::Redis)) |>
+  route_post("/visits", \(state) {
+    list(visits = state$redis$exec("INCR visits"))
+  })
+```
+
+Redis runs outside of R, so it keeps your state when R restarts.
+If you run several copies of your app, they can share it.
+
+## What's next?
+
+State alone can be quite useful.
+However, typically state is paired with [user sessions](../reference/add_sessions.html).
+These work synergistally to store session-specific information in a database and fetch it as needed.
+For example, `/login` can save the username in the session with `set_session()`.
+
+
+```{r}
+#| eval: false
+router |>
+  add_sessions() |>
+  route_post("/login", \(req, state) {
+    # check the password as before
+    list(username = req$body$username) |>
+      set_session(username = req$body$username)
+  }) |>
+  route_get("/me", \(req, state) {
+    if (is.null(req$session$username)) {
+      abort_request(401L)
+    }
+
+    DBI::dbGetQuery(
+      state$db,
+      "SELECT username, email FROM users WHERE username = ?",
+      params = list(req$session$username)
+    )
+  })
+```
+
+
+Read more in the session article.

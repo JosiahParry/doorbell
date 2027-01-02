@@ -3,17 +3,17 @@ title: Custom responses
 description: Manage responses, headers, cookies, and custom (de)serializers
 ---
 
-The last object in a [**handler**](TODO) is automatically converted into an appropriate response.
+The last object in a [**handler**](handlers.html) is automatically converted into an appropriate response.
 Doorbell supports JSON, HTML, text, and binary streams out of the box.
 
 | Object | `Content-Type` |
 | ----- | ------ |
 | Character | `text/plain` |
 | Lists and other vectors | `application/json` |
-| `htmltools` tags | `text/html` |
+| [`htmltools`](https://rstudio.github.io/htmltools/) tags | `text/html` |
 | Raw vector | `application/octet-stream` |
 
-It is possible to customize responses and support additional `Content-Type`s.
+It is possible to customize responses and support additional [`Content-Type`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Type)s.
 
 ## Creating responses
 
@@ -22,7 +22,7 @@ If you want to customize your responses there are 3 ways to do so:
 
 - Create an individual `response()`
 - Support new content types via `register_content_type()`
-- Make a method for an S3 class via `as_response()`.
+- Make a method for an [S3 class](https://adv-r.hadley.nz/s3.html) via `as_response()`.
 
 
 ### Individual responses
@@ -94,7 +94,7 @@ httr2::request("localhost:8080/cars") |>
 app$stop()
 ```
 
-However, we still don't have a way to _receive_ the CSV as a tibble directly.
+However, we still don't have a way to _receive_ the CSV as a [tibble](https://tibble.tidyverse.org) directly.
 Without a deserializer, the body of the request has to be read and converted manually like so:
 
 ```{r}
@@ -148,7 +148,7 @@ app$stop()
 
 ## Redirects
 
-You may find the need to perform a redirect, perhaps after a page has been moved or after a form.
+You may find the need to perform a [redirect](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Redirections), perhaps after a page has been moved or after a form.
 
 ```{r}
 app <- router() |>
@@ -157,7 +157,7 @@ app <- router() |>
   serve(block = FALSE)
 ```
 
-If we call the retired page with `{httr2}` we'll get the response from the new page.
+If we call the retired page with [`{httr2}`](https://httr2.r-lib.org) we'll get the response from the new page.
 ```{r}
 httr2::request("localhost:8080/retired-page") |>
   httr2::req_perform_promise() |>
@@ -171,7 +171,7 @@ httr2::request("localhost:8080/retired-page") |>
 app$stop()
 ```
 
-Most often, though, this will happen after performing some action using shared state.
+Most often, though, this will happen after performing some action using [shared state](state.html).
 
 ```{r}
 app <- router() |>
@@ -212,12 +212,12 @@ app$stop()
 
 ## Headers
 
-Every HTTP request and response has associated **headers**.
+Every HTTP request and response has associated [**headers**](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers).
 Headers are key-value pairs that get sent between the **server** (doorbell, in this case) and the **client** (the browser, or httr2, for example).
 There are **request** and **response** headers respectively.
 
 Response headers provide information to the client about what to do with it.
-One such resopnse header is `Content-Disposition`.
+One such resopnse header is [`Content-Disposition`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Disposition).
 When used with a response in the browser we can set the header so that it downloads as an attachment with a predefined name.
 
 ```{r}
@@ -250,7 +250,7 @@ app$stop()
 
 ## Cookies
 
-A cookie is a small piece of text that the browser stores and sends back with each and every request.
+A [cookie](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Cookies) is a small piece of text that the browser stores and sends back with each and every request.
 Doorbell provides utilies to read, write, and remove cookies.
 
 - `req$cookies()`: fetch cookies from the request

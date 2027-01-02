@@ -11,7 +11,7 @@ Handlers define how to _handle_ the response and produce a **response**.
 
 The simplest type of route is a "fixed response" route.
 These are routes where the value of it never changes.
-These are **the fastest** type of route because no computation never needs to be called and the responses are stored **in-memory** and served from Rust without ever having to call R.
+These are **the fastest** type of route because no computation never needs to be called and the responses are stored **in-memory** and served from [Rust](https://rust-lang.org) without ever having to call R.
 
 To create a fixed response, the handle must be an **object**.
 
@@ -93,8 +93,8 @@ app <- router() |>
 ```
 
 :::{.callout-note}
-These routes need R to create the response, so `req_perform()` would hang: R can't wait for a response and create it at the same time.
-Use `req_perform_promise()` to call them from the same session.
+These routes need R to create the response, so [`req_perform()`](https://httr2.r-lib.org/reference/req_perform.html) would hang: R can't wait for a response and create it at the same time.
+Use [`req_perform_promise()`](https://httr2.r-lib.org/reference/req_perform_promise.html) to call them from the same session.
 :::
 
 ```{r}
@@ -161,7 +161,7 @@ HTTP requests with content in their bodies are accessed via `req$body` and are i
 
 | Content Type | `req$body` |
 | ------ | ---- |
-| JSON | Parsed into an S3 object via yyjsonr |
+| JSON | Parsed into an S3 object via [yyjsonr](https://github.com/coolbutuseless/yyjsonr) |
 | Form | returns a named list |
 | Text | character scalar |
 | Everything else | raw vector | 

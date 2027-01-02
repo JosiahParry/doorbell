@@ -15,7 +15,7 @@ Note that _every single file_ in the provided directory will be accessible.
 ## Sensitive files
 
 Do not include sensitive files in any directory that is served from `route_static()`.
-Middleware and layers do not apply to static routes.
+Middleware and [layers](../reference/add_layer.html) do not apply to static routes.
 :::
 
 ```{r}
@@ -59,7 +59,7 @@ curl localhost:8080/style.css
 
 By default, browsers will cache requests for one full day.
 You can use the `max_age` argument to change how long files are cached by the browser.
-This is distinctly different than using the `cache` argument on a router in that the `max_age` is caching client-side and the `cache` argument is server-side.
+This is distinctly different than using the [`cache` argument](caching.html) on a router in that the `max_age` is caching client-side and the `cache` argument is server-side.
 
 For example, to refresh the cache every hour set  `max_age = 3600`.
 

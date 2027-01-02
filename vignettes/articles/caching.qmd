@@ -22,11 +22,12 @@ For example we may want to cache a parameterized `GET` route for one hour:
 
 
 ```{r}
-route_get(
-  "/penguins/{island}",
-  \(req) subset(penguins, island == req$params$island),
-  cache = 60 * 60
-)
+router() |>
+  route_get(
+    "/penguins/{island}",
+    \(req) subset(penguins, island == req$params$island),
+    cache = 60 * 60
+  )
 ```
 
 
@@ -87,11 +88,12 @@ In the event that you want to instruct browsers to cache a GET request instead o
 
 Here we tell the **browser** to cache the response instead of relying on the server.
 ```{r}
-route_get("/penguins/{island}", \(req) {
-  res <- subset(penguins, island == req$params$island)
-  response(res) |>
-    set_header("Cache-Control", "private, max-age=3600")
-})
+router() |>
+  route_get("/penguins/{island}", \(req) {
+    res <- subset(penguins, island == req$params$island)
+    response(res) |>
+      set_header("Cache-Control", "private, max-age=3600")
+  })
 ```
 
 ## Limiting thread usage

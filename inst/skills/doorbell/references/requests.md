@@ -59,7 +59,7 @@ app <- router() |>
     serialize = \(x) capture.output(write.csv(x, row.names = FALSE)),
     deserialize = \(bytes) read.csv(text = rawToChar(bytes))
   ) |>
-  route_get("/cars", \() response(mtcars, content_type = "text/csv")) |>
+  route_get("/cars", \() mtcars, content_type = "text/csv") |>
   route_post("/rows", \(req) nrow(req$body))
 ```
 

@@ -1,0 +1,303 @@
+---
+title: Custom responses
+description: Set the status, headers, and body of a response
+---
+
+The last object in a [**handler**](TODO) is automatically converted into an appropriate response.
+Doorbell supports JSON, HTML, text, and binary streams out of the box.
+
+| Object | `Content-Type` |
+| ----- | ------ |
+| Character | `text/plain` |
+| Lists and other vectors | `application/json` |
+| `htmltools` tags | `text/html` |
+| Raw vector | `application/octet-stream` |
+
+It is possible to customize responses and support additional `Content-Type`s.
+
+## Creating responses
+
+Doorbell uses the generic function `as_response()` to turn R objects into HTTP responses.
+If you want to customize your responses there are 3 ways to do so: 
+
+- Create an individual `response()`
+- Support new content types via `register_content_type()`
+- Make a method for an S3 class via `as_response()`.
+
+
+### Individual responses
+
+One off responses can be created using the `response()` function.
+For example, we can create a handler that returns `n` rows from `cars` as a `csv`.
+
+```{r}
+app <- router() |>
+  route_get("/cars", \(req) {
+    n <- rlang::try_fetch(as.integer(req$query$n), warning = \(cnd) NULL)
+
+    dat <- if (length(n) == 0) {
+      cars
+    } else {
+      cars[1:n, ]
+    }
+
+    readr::format_csv(dat) |>
+      response(content_type = "text/csv")
+  }) |>
+  serve(block = FALSE)
+```
+
+```{r}
+app$stop()
+```
+
+### Custom (de)serializers
+
+Taking a request and converting into R objects requires **de**serializers.
+Whereas converting _from_ R to an HTTP response is the process of **serializing**.
+
+The `register_content_type()` is used to support your own `Content-Type`s.
+
+To automatically return a response a CSV the `content_type = "text/csv"` would need to be added to the route as well as register the serializer.
+
+:::{.callout-note}
+It isn't required to implement both directions.
+:::
+
+
+`register_content_type()` needs to be called onto the router
+Continuing with the CSV example, we can create a serializer.
+
+```{r}
+app <- router() |>
+  register_content_type(
+    "text/csv",
+    serialize = \(x) readr::format_csv(x)
+  ) |>
+  route_get("/cars", \() cars, content_type = "text/csv") |>
+  serve(block = FALSE)
+```
+
+With the serializer implemented we can call the endpoint and see that the response is a CSV.
+
+```{r}
+httr2::request("localhost:8080/cars") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+However, we still don't have a way to _receive_ the CSV as a tibble directly.
+Without a deserializer, the body of the request has to be read and converted manually like so:
+
+```{r}
+app <- router() |>
+  route_post("/nrow", \(req) {
+    nrow(readr::read_csv(I(req$body), ))
+  }) |>
+  serve(block = FALSE)
+
+
+httr2::request("localhost:8080/nrow") |>
+  httr2::req_body_raw(readr::format_csv(cars), "text/csv") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+
+Instead, we can register a deserializer so that a `text/csv` is converted directly into a tibble automatically.
+
+```{r}
+app <- router() |>
+  register_content_type(
+    "text/csv",
+    deserialize = \(x) readr::read_csv(x, show_col_types = FALSE)
+  ) |>
+  route_post("/nrow", \(req) nrow(req$body)) |>
+  serve(block = FALSE)
+```
+
+We can read result back using the same approach
+```{r}
+httr2::request("localhost:8080/nrow") |>
+  httr2::req_body_raw(readr::format_csv(cars), "text/csv") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+## Redirects
+
+You may find the need to perform a redirect, perhaps after a page has been moved or after a form.
+
+```{r}
+app <- router() |>
+  route_get("/retired-page", \() redirect("/new-landing-page")) |>
+  route_get("/new-landing-page", "Welcome to the new one!") |>
+  serve(block = FALSE)
+```
+
+If we call the retired page with `{httr2}` we'll get the response from the new page.
+```{r}
+httr2::request("localhost:8080/retired-page") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+Most often, though, this will happen after performing some action using shared state.
+
+```{r}
+app <- router() |>
+  add_state(users = new.env()) |>
+  route_post("/signup", \(req, state) {
+    user <- req$body
+    user$signup_time <- Sys.time()
+
+    # mimic saving to a database
+    state$users[[req$body$name]] <- user
+    message("Added new user to the database")
+
+    # redirect to the newly created user
+    redirect(sprintf("/user/%s", req$body$name))
+  }) |>
+  route_get("/user/{name}", \(req, state) {
+    # extract and return the user info
+    list(user = state$users[[req$params$name]])
+  }) |>
+  serve(block = FALSE)
+```
+
+Here we can see that that the user is saved into the `state` variable then redirected to the `/user/{name}` route returning the data we just saved.
+
+```{r}
+httr2::request("localhost:8080/signup") |>
+  httr2::req_body_json(list(name = "josiah parry")) |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+## Headers
+
+Every HTTP request and response has associated **headers**.
+Headers are key-value pairs that get sent between the **server** (doorbell, in this case) and the **client** (the browser, or httr2, for example).
+There are **request** and **response** headers respectively.
+
+Response headers provide information to the client about what to do with it.
+One such resopnse header is `Content-Disposition`.
+When used with a response in the browser we can set the header so that it downloads as an attachment with a predefined name.
+
+```{r}
+app <- router() |>
+  route_get("/cars", \() {
+    cars |>
+      set_header(
+        "Content-Disposition",
+        'attachment; filename="new-file-name.json"'
+      )
+  }) |>
+  serve(block = FALSE)
+```
+
+If you open `http://localhost:8080/cars` it will now prompt to download the json as `new-file-name.json`.
+
+```{r}
+httr2::request("localhost:8080/cars") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_header(resp, "Content-Disposition") |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+
+## Cookies
+
+A cookie is a small piece of text that the browser stores and sends back with each and every request.
+Doorbell provides utilies to read, write, and remove cookies.
+
+- `req$cookies()`: fetch cookies from the request
+- `set_cookie()`: sets a cookie by name
+- `delete_cookie()`: remove a cookie based on its name
+
+This example 
+
+
+```{r}
+app <- router() |>
+  # reports a theme
+  route_get("/", \(req) {
+    theme <- req$cookies()$theme
+    if (is.null(theme)) {
+      "No theme yet"
+    } else {
+      paste("Your theme is", theme)
+    }
+  }) |>
+  # set a theme based on its name
+  route_get("/theme/{name}", \(req) {
+    redirect("/") |>
+      set_cookie("theme", req$params$name, max_age = 86400)
+  }) |>
+  # reset the set theme
+  route_get("/reset", \() {
+    redirect("/") |>
+      delete_cookie("theme")
+  }) |>
+  serve(block = FALSE)
+```
+
+By default, the browser clears any cookie after being closed.
+However, we can set `max_age = 86400` to set the duration of the cookie to be a full day.
+
+When we call `/theme/dark`, httr2 stores the `theme` cookie as `dark` and redirects the request.
+
+```{r}
+httr2::request("localhost:8080/theme/dark") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_body_string(resp) |>
+      print()
+  })
+```
+
+
+```{r}
+app$stop()
+```

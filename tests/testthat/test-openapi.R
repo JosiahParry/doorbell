@@ -350,3 +350,23 @@ test_that("mistakes in docs are errors", {
     start(fails)
   })
 })
+
+test_that("add_openapi() knows the content type of a route", {
+  s <- local_app(
+    router() |>
+      route_get("/plain", \() "a,b", content_type = "text/csv") |>
+      #' @returns "a,b"
+      route_get("/example", \() "a,b", content_type = "text/csv") |>
+      #' @returns("image/png")
+      route_get("/other", \() "a,b", content_type = "text/csv") |>
+      #' @returns 204
+      route_get("/empty", \() NULL, content_type = "text/csv") |>
+      add_openapi("Types")
+  )
+  paths <- read_openapi(s)$paths
+  content <- \(path) paths[[path]]$get$responses$`200`$content
+  expect_named(content("/plain"), "text/csv")
+  expect_identical(content("/example")$`text/csv`$example, "a,b")
+  expect_named(content("/other"), "image/png")
+  expect_null(paths$`/empty`$get$responses$`204`$content)
+})

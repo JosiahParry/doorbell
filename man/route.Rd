@@ -16,18 +16,55 @@ route(
   handler,
   layers = list(),
   cache = NULL,
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 )
 
-route_get(router, path, handler, layers = list(), cache = NULL, docs = TRUE)
+route_get(
+  router,
+  path,
+  handler,
+  layers = list(),
+  cache = NULL,
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_post(router, path, handler, layers = list(), docs = TRUE)
+route_post(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_put(router, path, handler, layers = list(), docs = TRUE)
+route_put(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_patch(router, path, handler, layers = list(), docs = TRUE)
+route_patch(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 
-route_delete(router, path, handler, layers = list(), docs = TRUE)
+route_delete(
+  router,
+  path,
+  handler,
+  layers = list(),
+  docs = TRUE,
+  content_type = NULL
+)
 }
 \arguments{
 \item{router}{A \code{\link[=router]{router()}}.}
@@ -44,6 +81,9 @@ route_delete(router, path, handler, layers = list(), docs = TRUE)
 
 \item{docs}{Bool. Show the route in the documentation from \code{\link[=add_openapi]{add_openapi()}}? To
 describe it, write a comment above it.}
+
+\item{content_type}{String. The \code{Content-Type} of the values you return, unless you
+return a \code{\link[=response]{response()}}.}
 }
 \value{
 The router, with the route added.
@@ -119,7 +159,8 @@ app <- router() |>
   route_get("/users/{id}", \(req) list(id = req$params$id)) |>
   route_get("/search", \(req) paste("Results for", req$query$q)) |>
   route_post("/users", \(req) response(req$body, status = 201L)) |>
-  route_get("/cars", \() mtcars, cache = 60)
+  route_get("/cars", \() mtcars, cache = 60) |>
+  route_get("/page", \() "<h1>Hello</h1>", content_type = "text/html")
 app
 
 check_token <- function(req) {

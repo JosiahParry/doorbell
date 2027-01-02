@@ -351,6 +351,15 @@ RouterServer <- R6Class(
             })
           )
         }
+        direct <- handler$direct
+        # Wrapping the handler here costs nothing for the other routes.
+        if (r$type == "handler" && !is.null(r$sends)) {
+          untyped <- finish
+          finish <- \(req) with_type(untyped(req), r$sends)
+          direct <- \(ptr, params) {
+            with_type(handler$direct(ptr, params), r$sends)
+          }
+        }
 
         run <- if (isTRUE(r$is_mcp)) {
           function(ptr, params) {
@@ -375,7 +384,7 @@ RouterServer <- R6Class(
             finish(req)
           }
         } else {
-          handler$direct
+          direct
         }
 
         handlers[[length(handlers) + 1L]] <<- list(

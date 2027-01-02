@@ -101,6 +101,8 @@ router <- function() {
 #' @param cache Number. Seconds to cache responses, or `NULL`.
 #' @param docs Bool. Show the route in the documentation from [add_openapi()]? To
 #'   describe it, write a comment above it.
+#' @param content_type String. The `Content-Type` of the values you return, unless you
+#'   return a [response()].
 #' @return The router, with the route added.
 #' @examples
 #' app <- router() |>
@@ -108,7 +110,8 @@ router <- function() {
 #'   route_get("/users/{id}", \(req) list(id = req$params$id)) |>
 #'   route_get("/search", \(req) paste("Results for", req$query$q)) |>
 #'   route_post("/users", \(req) response(req$body, status = 201L)) |>
-#'   route_get("/cars", \() mtcars, cache = 60)
+#'   route_get("/cars", \() mtcars, cache = 60) |>
+#'   route_get("/page", \() "<h1>Hello</h1>", content_type = "text/html")
 #' app
 #'
 #' check_token <- function(req) {
@@ -126,9 +129,10 @@ route <- function(
   handler,
   layers = list(),
   cache = NULL,
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 ) {
-  add_route(router, method, path, handler, layers, cache, docs)
+  add_route(router, method, path, handler, layers, cache, docs, content_type)
 }
 
 #' @rdname route
@@ -139,9 +143,10 @@ route_get <- function(
   handler,
   layers = list(),
   cache = NULL,
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 ) {
-  add_route(router, "GET", path, handler, layers, cache, docs)
+  add_route(router, "GET", path, handler, layers, cache, docs, content_type)
 }
 
 #' @rdname route
@@ -151,9 +156,18 @@ route_post <- function(
   path,
   handler,
   layers = list(),
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 ) {
-  add_route(router, "POST", path, handler, layers, docs = docs)
+  add_route(
+    router,
+    "POST",
+    path,
+    handler,
+    layers,
+    docs = docs,
+    content_type = content_type
+  )
 }
 
 #' @rdname route
@@ -163,9 +177,18 @@ route_put <- function(
   path,
   handler,
   layers = list(),
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 ) {
-  add_route(router, "PUT", path, handler, layers, docs = docs)
+  add_route(
+    router,
+    "PUT",
+    path,
+    handler,
+    layers,
+    docs = docs,
+    content_type = content_type
+  )
 }
 
 #' @rdname route
@@ -175,9 +198,18 @@ route_patch <- function(
   path,
   handler,
   layers = list(),
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 ) {
-  add_route(router, "PATCH", path, handler, layers, docs = docs)
+  add_route(
+    router,
+    "PATCH",
+    path,
+    handler,
+    layers,
+    docs = docs,
+    content_type = content_type
+  )
 }
 
 #' @rdname route
@@ -187,9 +219,18 @@ route_delete <- function(
   path,
   handler,
   layers = list(),
-  docs = TRUE
+  docs = TRUE,
+  content_type = NULL
 ) {
-  add_route(router, "DELETE", path, handler, layers, docs = docs)
+  add_route(
+    router,
+    "DELETE",
+    path,
+    handler,
+    layers,
+    docs = docs,
+    content_type = content_type
+  )
 }
 
 add_route <- function(
@@ -200,6 +241,7 @@ add_route <- function(
   layers = list(),
   cache = NULL,
   docs = TRUE,
+  content_type = NULL,
   call = caller_env()
 ) {
   check_router(router, call = call)
@@ -213,6 +255,7 @@ add_route <- function(
   check_layers(layers, call = call)
   layers <- c(router$layers, layers)
   check_bool(docs, call = call)
+  check_string(content_type, allow_null = TRUE, call = call)
   # What the caller wrote for `handler`.
   name <- substitute(handler, call)
   type <- if (is.function(handler)) {
@@ -231,7 +274,16 @@ add_route <- function(
       call = call
     )
   }
+  if (type == "channel" && !is.null(content_type)) {
+    cli::cli_abort(
+      "{.arg content_type} can't change the type of an {.fn event_channel}.",
+      call = call
+    )
+  }
   if (type == "fixed") {
+    if (!is.null(content_type)) {
+      handler <- with_type(handler, content_type)
+    }
     handler <- as_response(handler)
     if (!inherits(handler, "doorbell_response")) {
       cli::cli_abort(
@@ -304,6 +356,7 @@ add_route <- function(
       layers = layers,
       cache = cache,
       docs = docs,
+      sends = content_type,
       written = written,
       name = if (is.symbol(name)) as.character(name)
     )

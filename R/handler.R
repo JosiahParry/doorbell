@@ -204,3 +204,14 @@ reply_error <- function(ptr, error, handler, params) {
     }
   )
 }
+
+# The `content_type` of a route is for the values that don't have their own.
+with_type <- function(value, content_type) {
+  if (is.null(value) || is_response(value)) {
+    return(value)
+  }
+  if (is_promising(value)) {
+    return(promises::then(value, \(value) with_type(value, content_type)))
+  }
+  response(value, content_type = content_type)
+}

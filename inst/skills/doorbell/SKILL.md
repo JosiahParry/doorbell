@@ -72,6 +72,7 @@ Write a handler with the arguments `req`, `state`, both, or neither.
 | `stream_response()`, `stream_events()` | a stream |
 
 - Send an HTML string with `response(html, content_type = "text/html")`.
+  To send every value of a handler in one format, use `route_get("/page", make_page, content_type = "text/html")`.
 - doorbell adds no doctype. For a whole page from htmltools, return `tagList(HTML("<!doctype html>"), tags$html(...))`.
 - Anybody can send any path, query, and body. Convert and check them.
 - `abort_request(status, body)` stops a handler, even from a function that the handler calls.

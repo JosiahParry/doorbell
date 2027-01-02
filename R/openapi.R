@@ -433,6 +433,14 @@ add_described_routes <- function(router, read = TRUE) {
             documented <- c(documented, key)
           }
         } else if (name %in% c("body", "returns", "error")) {
+          if (
+            is.null(type) &&
+              name == "returns" &&
+              !is.null(example) &&
+              !is_response(example)
+          ) {
+            type <- if (!is.null(r$sends)) media_type(r$sends)
+          }
           content <- if (is.null(type)) {
             if (!is.null(example)) describe_body(example)
           } else if (is.null(example)) {
@@ -465,7 +473,8 @@ add_described_routes <- function(router, read = TRUE) {
     type <- switch(
       r$type,
       channel = "text/event-stream",
-      fixed = header_type(r$handler$headers)
+      fixed = header_type(r$handler$headers),
+      handler = r$sends
     )
     # The value of a fixed response stays out, because `layers` may protect it.
     content <- if (!is.null(type)) {
@@ -478,7 +487,7 @@ add_described_routes <- function(router, read = TRUE) {
         sprintf("%s%s", toupper(substr(words, 1, 1)), substring(words, 2))
       },
       tags = as.list(r$tag),
-      responses = if (r$type != "handler") {
+      responses = if (r$type != "handler" || !is.null(type)) {
         set_names(list(describe_response(status, content)), status)
       }
     )

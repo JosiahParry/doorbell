@@ -1,0 +1,135 @@
+---
+title: Caching and performance
+description: Tips and tricks to make doorbell even faster
+---
+
+Doorbell is built to be fast out of the box.
+It does have additional bells and whistles to make it purr even more.
+
+## Server-side caching
+
+It is posisble to cache GET requests.
+This, though, comes with some stipulations: 
+
+- There's no `Authorization` header
+- The response doesn't set a cookie
+- `Cache-Control` header permits it
+- The reponse must be 200 status
+- The response is not a stream
+
+This is useful when you have an endpoint where the response is fixed based on it's parameters and query.
+For example we may want to cache a parameterized `GET` route for one hour:
+
+
+```{r}
+route_get(
+  "/penguins/{island}",
+  \(req) subset(penguins, island == req$params$island),
+  cache = 60 * 60
+)
+```
+
+
+This stores each variant of `/penguins/Torgersen`, `/penguins/Biscoe`, and `/penguins/Adelie` in memory.
+The first request computes the response and stores it in memory.
+Subsequent requests are sent the result from the in-memory cache and never touch R itself—again, keeping R free to do work where it is actually needed.
+
+Additionally, doorbell batches requests so that caching can be even more efficient.
+Take this contrived example where we sleep for 2 seconds in the route.
+
+```{r}
+library(doorbell)
+
+make_report <- function() {
+  Sys.sleep(2)
+  list(made_at = format(Sys.time()), rows = nrow(mtcars))
+}
+
+app <- router() |>
+  route_get("/report", make_report, cache = 60) |>
+  route_get("/health", "ok") |>
+  serve(block = FALSE)
+```
+
+The first request takes 2 seconds.
+Then subsequent requests are nearly instantaneous.
+
+```{r}
+httr2::request("localhost:8080/report") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_timing(resp)[["total"]] |>
+      print()
+  })
+```
+
+```{r}
+httr2::request("localhost:8080/report") |>
+  httr2::req_perform_promise() |>
+  promises::then(\(resp) {
+    httr2::resp_timing(resp)[["total"]] |>
+      print()
+  })
+```
+
+```{r}
+app$stop()
+```
+
+## Browser caching
+
+When we send a response from doorbell it is also possible to instruct the browser itself to store and cache repsonses so that future requests do not call the server.
+
+The `route_static()` function is used to serve static files that do not change often.
+It has an argument `max_age`—which defualts to one day—that instructs the browser to store its responses for that long.
+
+In the event that you want to instruct browsers to cache a GET request instead of storing it in memory, we can use the `set_header()` function on the response.
+
+Here we tell the **browser** to cache the response instead of relying on the server.
+```{r}
+route_get("/penguins/{island}", \(req) {
+  res <- subset(penguins, island == req$params$island)
+  response(res) |>
+    set_header("Cache-Control", "private, max-age=3600")
+})
+```
+
+## Limiting thread usage
+
+Doorbell is built upon [Rust](todo) via extendr.
+This enables us to offload work that R isn't needed for to multiple threads.
+Doorbell is not _that_ greedy by default.
+It requests one thread per core up to a maximum of 4 threads to handle incoming connections.
+
+The number of thread can be overriden by the `DOORBELL_THREADS` environment variable.
+
+## Scaling
+
+Beyond what is described here, it is possible to further improve the capabilities of doorbell—though, for most purposes a single R process should suffice!
+
+See the [async]() article to learn how to use `{mirai}` with doorbell to send computation to a background process and handle promises.
+
+Additionally, you can deploy to [ricochet](https://ricochet.rs) which will deploy the app, add authentication, security, and scaling to it.
+
+See the [deployment guide](TODO)
+
+
+## Speeding up the event loop
+
+Doorbell uses an internal event loop to check if requests have come in or not.
+Every 200 microseconds (0.0002 seconds), doorbell checks for any activity.
+In the event that your API is super high volume and needs to be very reactive set `DOORBELL_SPIN_US=0`. This can result in less CPU usage.
+
+
+## Settings
+
+
+### Max body size
+
+Set `options(doorbell.max_body_bytes = 10e6)` to reject larger requests with status 413.
+There is no limit by default, so it is recommended to set this for any app you deploy into the wild.
+
+
+### Max cache size 
+
+Set `options(doorbell.cache_max_bytes = 256e6)` for more memory per cached route than the default 64 MB.s

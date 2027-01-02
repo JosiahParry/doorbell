@@ -143,14 +143,24 @@ To use a layer for every route below a line, see \code{\link[=add_layer]{add_lay
 }
 
 \section{Caching}{
-Set \code{cache} to store successful \code{GET} responses in memory for that many seconds,
-one per path, query string and \code{Accept} header. For many requests at once, the
-handler is called once.
+Use the \code{cache} argument to store a response in memory on the server. For
+example, set \code{cache = 60} to cache the response for 60 seconds. Doorbell serves
+cached responses from Rust without calling R.
 
-A response isn't cached if it has a cookie, a \code{Vary} header for anything but
-\code{Accept}, or a \code{Cache-Control} of \code{no-store}, \code{no-cache} or \code{private}. The cache
-isn't used for requests with an \code{Authorization} header. Don't cache a handler if
-you read cookies in it.
+Doorbell caches each path, query string, and \code{Accept} header separately.
+Simultaneous requests for the same response only call the handler once.
+
+Note that every client gets the same cached response. Do not use cookies in a
+cached handler.
+
+Doorbell does not cache:
+\itemize{
+\item requests with an \code{Authorization} header
+\item responses that set a cookie
+\item responses with a \code{Cache-Control} of \code{no-store}, \code{no-cache}, or \code{private}
+\item responses with a \code{Vary} header other than \code{Accept}
+\item errors, files, and streams
+}
 }
 
 \examples{

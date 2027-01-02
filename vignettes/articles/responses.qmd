@@ -1,6 +1,6 @@
 ---
 title: Custom responses
-description: Set the status, headers, and body of a response
+description: Manage responses, headers, cookies, and custom (de)serializers
 ---
 
 The last object in a [**handler**](TODO) is automatically converted into an appropriate response.
@@ -33,6 +33,7 @@ For example, we can create a handler that returns `n` rows from `cars` as a `csv
 ```{r}
 app <- router() |>
   route_get("/cars", \(req) {
+    cat(capture.output(str(req)))
     n <- rlang::try_fetch(as.integer(req$query$n), warning = \(cnd) NULL)
 
     dat <- if (length(n) == 0) {

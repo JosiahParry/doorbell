@@ -86,7 +86,7 @@ test_that("the cookie is Secure over HTTPS", {
 
 test_that("sessions report mistakes", {
   withr::local_envvar(DOORBELL_SESSION_KEY = NA)
-  expect_message(add_sessions(router()), "Sessions end when R stops")
+  expect_message(add_sessions(router()), "to ensure sessions persist across")
   expect_snapshot(error = TRUE, {
     add_sessions(router(), key = "short")
     route_get(router(), "/", "a" |> set_session(a = 1))

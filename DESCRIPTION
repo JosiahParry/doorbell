@@ -51,8 +51,8 @@ Suggests:
     yaml
 Config/Needs/check: DBI, duckdb, ellmer, ggplot2, mirai,
     RSQLite, svglite, ricochet-rs/basecoat
-Config/Needs/website: downlit, htmltools, litedown, xml2, yaml,
-    ricochet-rs/basecoat
+Config/Needs/website: DBI, downlit, htmltools, litedown, readr, RSQLite,
+    storr, xml2, yaml, ricochet-rs/basecoat
 Config/rextendr/version: 0.5.0
 Config/roxygen2/version: 8.1.0
 Config/testthat/edition: 3

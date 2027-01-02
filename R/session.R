@@ -52,8 +52,8 @@ add_sessions <- function(
   if (key == "") {
     key <- create_session_key()
     cli::cli_inform(c(
-      "!" = "Sessions end when R stops, because
-             {.envvar DOORBELL_SESSION_KEY} is not set.",
+      "!" = "Set {.envvar DOORBELL_SESSION_KEY} to ensure sessions persist across
+             restarts.",
       i = "Make a key with {.run doorbell::create_session_key()}."
     ))
   }

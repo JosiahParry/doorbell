@@ -136,14 +136,27 @@ To use a layer for every route below a line, see [`add_layer()`](add_layer.md).
 
 ## Caching
 
-Set `cache` to store successful `GET` responses in memory for that many seconds,
-one per path, query string and `Accept` header. For many requests at once, the
-handler is called once.
+Use the `cache` argument to store a response in memory on the server. For
+example, set `cache = 60` to cache the response for 60 seconds. Doorbell serves
+cached responses from Rust without calling R.
 
-A response isn't cached if it has a cookie, a `Vary` header for anything but
-`Accept`, or a `Cache-Control` of `no-store`, `no-cache` or `private`. The cache
-isn't used for requests with an `Authorization` header. Don't cache a handler if
-you read cookies in it.
+Doorbell caches each path, query string, and `Accept` header separately.
+Simultaneous requests for the same response only call the handler once.
+
+Note that every client gets the same cached response. Do not use cookies in a
+cached handler.
+
+Doorbell does not cache:
+
+- requests with an `Authorization` header
+
+- responses that set a cookie
+
+- responses with a `Cache-Control` of `no-store`, `no-cache`, or `private`
+
+- responses with a `Vary` header other than `Accept`
+
+- errors, files, and streams
 
 ## Examples
 

@@ -395,15 +395,40 @@ an assignment in R is the assigned object.
 <p>To use a layer for every route below a line, see <code><a href="add_layer.html">add_layer()</a></code>.
 </p>
 <h2 id="caching">Caching</h2>
-<p>Set <code>cache</code> to store successful <code>GET</code> responses in memory for that many seconds,
-one per path, query string and <code>Accept</code> header. For many requests at once, the
-handler is called once.
+<p>Use the <code>cache</code> argument to store a response in memory on the server. For
+example, set <code>cache = 60</code> to cache the response for 60 seconds. Doorbell serves
+cached responses from Rust without calling R.
 </p>
-<p>A response isn't cached if it has a cookie, a <code>Vary</code> header for anything but
-<code>Accept</code>, or a <code>Cache-Control</code> of <code>no-store</code>, <code>no-cache</code> or <code>private</code>. The cache
-isn't used for requests with an <code>Authorization</code> header. Don't cache a handler if
-you read cookies in it.
+<p>Doorbell caches each path, query string, and <code>Accept</code> header separately.
+Simultaneous requests for the same response only call the handler once.
 </p>
+<p>Note that every client gets the same cached response. Do not use cookies in a
+cached handler.
+</p>
+<p>Doorbell does not cache:
+</p>
+<ul>
+<li>
+<p> requests with an <code>Authorization</code> header
+</p>
+</li>
+<li>
+<p> responses that set a cookie
+</p>
+</li>
+<li>
+<p> responses with a <code>Cache-Control</code> of <code>no-store</code>, <code>no-cache</code>, or <code>private</code>
+</p>
+</li>
+<li>
+<p> responses with a <code>Vary</code> header other than <code>Accept</code>
+</p>
+</li>
+<li>
+<p> errors, files, and streams
+</p>
+</li>
+</ul>
 <h2 id="examples">Examples</h2>
 <pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">app</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/router.html">router</a></span><span class="op">(</span><span class="op">)</span> <span class="op">|&gt;</span></span>
